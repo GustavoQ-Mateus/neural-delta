@@ -1,0 +1,80 @@
+import sys
+from enum import IntEnum
+from pathlib import Path
+from typing import Annotated
+
+import structlog
+import typer
+
+from neural_delta.cli.smoke import SAMPLE_COUNT, smoke_metrics
+from neural_delta.platform.config import InvalidSettingsError, LogLevel, Settings, load_settings
+from neural_delta.platform.data_manifest import manifest_sha256
+from neural_delta.platform.logs import configure_logging
+from neural_delta.platform.provenance import environment_versions, git_commit, git_dirty
+
+SMOKE_EXPERIMENT_NAME = "smoke"
+
+
+class ExitCode(IntEnum):
+    UNEXPECTED_ERROR = 1
+    CONFIG_INVALID = 3
+    RUN_REJECTED = 4
+
+
+logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
+app = typer.Typer(add_completion=False, no_args_is_help=True, pretty_exceptions_enable=False)
+experiment_app = typer.Typer(no_args_is_help=True)
+app.add_typer(experiment_app, name="experiment")
+
+
+def main() -> None:
+    configure_logging(LogLevel.INFO)
+    try:
+        app()
+    except Exception:
+        logger.exception("command_failed")
+        sys.exit(ExitCode.UNEXPECTED_ERROR)
+
+
+@experiment_app.command()
+def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.platform.experiments import ExperimentRecord, IncompleteRecordError, experiment_run
+
+    working_directory = Path.cwd()
+    record = ExperimentRecord(
+        seed=seed,
+        hyperparameters={"sample_count": SAMPLE_COUNT},
+        git_commit=git_commit(working_directory),
+        git_dirty=git_dirty(working_directory),
+        data_manifest_sha256=manifest_sha256(settings.data_dir),
+        environment=environment_versions(),
+    )
+    try:
+        with experiment_run(
+            tracking_uri=settings.mlflow_tracking_uri,
+            data_dir=settings.data_dir,
+            experiment_name=SMOKE_EXPERIMENT_NAME,
+            record=record,
+        ) as run:
+            logger.info("run_started", experiment=SMOKE_EXPERIMENT_NAME, seed=seed)
+            metrics = smoke_metrics(seed, SAMPLE_COUNT)
+            for name, value in metrics.items():
+                run.log_metric(name, value)
+            logger.info("run_finished", metrics=metrics)
+    except IncompleteRecordError as error:
+        logger.error("run_rejected", missing_fields=list(error.missing_fields))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    typer.echo(run.run_id)
+
+
+def _load_settings_or_exit() -> Settings:
+    configure_logging(LogLevel.INFO)
+    try:
+        settings = load_settings()
+    except InvalidSettingsError as error:
+        logger.error("config_invalid", variables=list(error.variables))
+        raise typer.Exit(ExitCode.CONFIG_INVALID) from None
+    configure_logging(settings.log_level)
+    return settings
