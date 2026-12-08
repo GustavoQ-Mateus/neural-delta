@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 
 from neural_delta.platform.data_manifest import add_file, manifest_sha256
 
@@ -120,3 +121,61 @@ def test_download_time_without_time_zone_is_refused(data_dir: Path) -> None:
             license_name="CC0-1.0",
             downloaded_at=datetime(2026, 12, 8, 9, 30),
         )
+
+
+def synthetic_entry(**changes: object) -> dict[str, object]:
+    entry: dict[str, object] = {
+        "path": "lap.csv",
+        "source": "synthetic",
+        "url": "https://example.invalid/lap.csv",
+        "downloaded_at": "2026-12-08T12:30:00Z",
+        "license": "CC0-1.0",
+        "sha256": "0" * 64,
+    }
+    return entry | changes
+
+
+def manifest_with(*entries: dict[str, object]) -> dict[str, object]:
+    return {"schema_version": "1.0.0", "files": list(entries)}
+
+
+def write_manifest(data_dir: Path, document: dict[str, object]) -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "manifest.json").write_text(json.dumps(document), encoding="utf-8")
+
+
+REFUSED_MANIFESTS: dict[str, dict[str, object]] = {
+    "empty object": {},
+    "without files": {"schema_version": "1.0.0"},
+    "without schema version": {"files": []},
+    "repeated path": manifest_with(synthetic_entry(), synthetic_entry(sha256="1" * 64)),
+    "path starting with dot": manifest_with(synthetic_entry(path="./lap.csv")),
+    "path with dot segment": manifest_with(synthetic_entry(path="tracks/./lap.csv")),
+    "path with double slash": manifest_with(synthetic_entry(path="tracks//lap.csv")),
+    "path ending with slash": manifest_with(synthetic_entry(path="tracks/")),
+    "path of the data directory": manifest_with(synthetic_entry(path=".")),
+    "time that is not a date": manifest_with(synthetic_entry(downloaded_at="garbageZ")),
+    "time with impossible month": manifest_with(synthetic_entry(downloaded_at="2026-13-08T12:30:00Z")),
+    "time without zero padding": manifest_with(synthetic_entry(downloaded_at="2026-1-8T1:2:3Z")),
+    "season as text": manifest_with(synthetic_entry(season="2026")),
+    "null optional field": manifest_with(synthetic_entry(event=None)),
+}
+
+
+@pytest.mark.parametrize("document", REFUSED_MANIFESTS.values(), ids=REFUSED_MANIFESTS.keys())
+def test_manifest_that_is_not_canonical_is_refused(data_dir: Path, document: dict[str, object]) -> None:
+    write_manifest(data_dir, document)
+
+    with pytest.raises(ValidationError):
+        manifest_sha256(data_dir)
+
+
+def test_two_manifests_with_the_same_entries_in_another_order_have_the_same_hash(tmp_path: Path) -> None:
+    first = synthetic_entry(path="tracks/a.csv", season=2026, event="synthetic", session="race")
+    second = synthetic_entry(path="tracks/b.csv")
+    write_manifest(tmp_path / "one", manifest_with(first, second))
+    write_manifest(tmp_path / "other", manifest_with(second, first))
+
+    digests = {manifest_sha256(tmp_path / "one"), manifest_sha256(tmp_path / "other")}
+
+    assert len(digests) == 1

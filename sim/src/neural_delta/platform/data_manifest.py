@@ -2,13 +2,14 @@ import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MANIFEST_FILE_NAME = "manifest.json"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION: Final = "1.0.0"
 RELATIVE_POSIX_PATH_PATTERN = r"^(?!/)(?!.*(^|/)\.\.(/|$))[^\\]+$"
+NON_CANONICAL_PATH_SEGMENTS = frozenset({"", "."})
 UTC_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 FIRST_CHAMPIONSHIP_SEASON = 1950
 
@@ -16,30 +17,58 @@ NonEmptyText = Annotated[str, Field(min_length=1)]
 
 
 class ManifestEntry(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", regex_engine="python-re")
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True, regex_engine="python-re")
 
     path: Annotated[str, Field(min_length=1, pattern=RELATIVE_POSIX_PATH_PATTERN)]
     source: NonEmptyText
     url: Annotated[str, Field(pattern=r"^https?://")]
-    downloaded_at: Annotated[str, Field(pattern=r"Z$")]
+    downloaded_at: str
     license: NonEmptyText
     sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     season: Annotated[int, Field(ge=FIRST_CHAMPIONSHIP_SEASON)] | None = None
     event: NonEmptyText | None = None
     session: NonEmptyText | None = None
 
+    @field_validator("path")
+    @classmethod
+    def require_canonical_path(cls, path: str) -> str:
+        if any(segment in NON_CANONICAL_PATH_SEGMENTS for segment in path.split("/")):
+            raise ValueError("path must not have empty or '.' segments")
+        return path
+
+    @field_validator("downloaded_at")
+    @classmethod
+    def require_utc_timestamp(cls, downloaded_at: str) -> str:
+        parsed = datetime.strptime(downloaded_at, UTC_TIMESTAMP_FORMAT)
+        if parsed.strftime(UTC_TIMESTAMP_FORMAT) != downloaded_at:
+            raise ValueError("downloaded_at must be written as YYYY-MM-DDTHH:MM:SSZ")
+        return downloaded_at
+
+    @field_validator("season", "event", "session", mode="before")
+    @classmethod
+    def refuse_explicit_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("optional field must be absent instead of null")
+        return value
+
 
 class DataManifest(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
-    schema_version: Literal["1.0.0"] = SCHEMA_VERSION
-    files: tuple[ManifestEntry, ...] = ()
+    schema_version: Literal["1.0.0"]
+    files: tuple[ManifestEntry, ...]
+
+    @model_validator(mode="after")
+    def require_unique_paths(self) -> Self:
+        if len({entry.path for entry in self.files}) != len(self.files):
+            raise ValueError("path must be unique in the manifest")
+        return self
 
 
 def load_manifest(data_dir: Path) -> DataManifest:
     manifest_path = data_dir / MANIFEST_FILE_NAME
     if not manifest_path.exists():
-        return DataManifest()
+        return DataManifest(schema_version=SCHEMA_VERSION, files=())
     return DataManifest.model_validate_json(manifest_path.read_bytes())
 
 
@@ -75,6 +104,6 @@ def add_file(
         sha256=digest,
     )
     other_entries = tuple(existing for existing in load_manifest(data_dir).files if existing.path != entry.path)
-    manifest = DataManifest(files=(*other_entries, entry))
+    manifest = DataManifest(schema_version=SCHEMA_VERSION, files=(*other_entries, entry))
     (data_dir / MANIFEST_FILE_NAME).write_bytes(canonical_bytes(manifest))
     return entry
