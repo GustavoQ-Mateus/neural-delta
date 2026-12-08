@@ -1,0 +1,120 @@
+[project]
+name = "neural-delta"
+version = "0.1.0"
+description = "Racing simulator in which neural networks drive cars with real physics"
+license = "MIT"
+requires-python = "==3.14.*"
+dependencies = [
+    "mlflow==3.18.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "structlog==26.1.0",
+    "typer==0.29.3",
+]
+
+[project.scripts]
+neural-delta = "neural_delta.cli.app:main"
+
+[dependency-groups]
+dev = [
+    "import-linter==2.17",
+    "jsonschema==4.26.0",
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "SIM", "UP", "W"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+
+[tool.pytest]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib", "--strict-markers"]
+markers = [
+    "integration: uses a real MLflow store on SQLite",
+    "e2e: exercises the whole flow from the outside",
+]
+
+[tool.importlinter]
+root_package = "neural_delta"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain contexts stay free of infrastructure"
+type = "forbidden"
+source_modules = [
+    "neural_delta.aero",
+    "neural_delta.driving",
+    "neural_delta.track",
+    "neural_delta.vehicle",
+]
+forbidden_modules = [
+    "neural_delta.cli",
+    "neural_delta.learning",
+    "neural_delta.platform",
+    "neural_delta.telemetry",
+    "mlflow",
+    "torch",
+    "aiohttp",
+    "boto3",
+    "botocore",
+    "fastf1",
+    "httpx",
+    "requests",
+    "urllib3",
+    "asyncio",
+    "ftplib",
+    "http",
+    "imaplib",
+    "poplib",
+    "smtplib",
+    "socket",
+    "socketserver",
+    "ssl",
+    "urllib",
+    "webbrowser",
+    "xmlrpc",
+    "bz2",
+    "dbm",
+    "fileinput",
+    "glob",
+    "gzip",
+    "io",
+    "lzma",
+    "mmap",
+    "os",
+    "pathlib",
+    "shelve",
+    "shutil",
+    "sqlite3",
+    "subprocess",
+    "tarfile",
+    "tempfile",
+    "zipfile",
+]
+
+[[tool.importlinter.contracts]]
+name = "No context depends on the command line"
+type = "forbidden"
+source_modules = [
+    "neural_delta.aero",
+    "neural_delta.driving",
+    "neural_delta.learning",
+    "neural_delta.platform",
+    "neural_delta.telemetry",
+    "neural_delta.track",
+    "neural_delta.vehicle",
+]
+forbidden_modules = ["neural_delta.cli"]
