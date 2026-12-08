@@ -41,7 +41,10 @@ pythonVersion = "3.15"
 [tool.pytest]
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib", "--strict-markers"]
-markers = ["integration: uses a real MLflow store on SQLite"]
+markers = [
+    "integration: uses a real MLflow store on SQLite",
+    "e2e: exercises the whole flow from the outside",
+]
 
 [tool.importlinter]
 root_package = "neural_delta"

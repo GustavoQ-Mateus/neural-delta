@@ -17,6 +17,7 @@ SMOKE_EXPERIMENT_NAME = "smoke"
 
 class ExitCode(IntEnum):
     UNEXPECTED_ERROR = 1
+    USAGE_ERROR = 2
     CONFIG_INVALID = 3
     RUN_REJECTED = 4
 

@@ -44,7 +44,7 @@ def configure_logging(level: LogLevel) -> None:
 
 def _redact_home_directory(_logger: WrappedLogger, _method_name: str, event_dict: EventDict) -> EventDict:
     home = Path.home()
-    if len(home.parts) < 2:
+    if home == Path(home.anchor):
         return event_dict
     spellings = (str(home), home.as_posix())
     for key, value in event_dict.items():

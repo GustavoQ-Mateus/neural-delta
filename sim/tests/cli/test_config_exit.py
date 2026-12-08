@@ -45,5 +45,5 @@ def test_missing_or_invalid_variable_exits_naming_it(
 def test_absent_or_negative_seed_is_a_usage_error(arguments: list[str], data_dir: Path) -> None:
     result = CliRunner().invoke(app, arguments)
 
-    assert result.exit_code == 2
+    assert result.exit_code == ExitCode.USAGE_ERROR
     assert not data_dir.exists()
