@@ -41,7 +41,12 @@ def main() -> None:
 def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
     settings = _load_settings_or_exit()
 
-    from neural_delta.platform.experiments import ExperimentRecord, IncompleteRecordError, experiment_run
+    from neural_delta.platform.experiments import (
+        DeletedExperimentError,
+        ExperimentRecord,
+        IncompleteRecordError,
+        experiment_run,
+    )
 
     working_directory = Path.cwd()
     record = ExperimentRecord(
@@ -66,6 +71,9 @@ def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
             logger.info("run_finished", metrics=metrics)
     except IncompleteRecordError as error:
         logger.error("run_rejected", missing_fields=list(error.missing_fields))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except DeletedExperimentError as error:
+        logger.error("experiment_deleted", experiment=error.experiment_name)
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
     typer.echo(run.run_id)
 

@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from mlflow import MlflowClient
+from mlflow.entities import ViewType
 from typer.testing import CliRunner
 
 from neural_delta.cli.app import ExitCode, app
@@ -117,6 +118,23 @@ def test_recorded_metrics_depend_only_on_the_seed(git_repository: Path, data_dir
     first, repeated, other = [client.get_run(run_id).data.metrics for run_id in run_ids]
     assert first == repeated
     assert first != other
+
+
+def test_deleted_experiment_refuses_the_run_without_restoring_it(git_repository: Path, data_dir: Path) -> None:
+    (data_dir / "mlflow").mkdir(parents=True)
+    client = tracking_client(data_dir)
+    experiment_id = client.create_experiment("smoke")
+    client.delete_experiment(experiment_id)
+
+    result = CliRunner().invoke(app, ["experiment", "smoke", "--seed", "7"])
+
+    assert result.exit_code == ExitCode.RUN_REJECTED
+    (line,) = [json.loads(line) for line in result.stderr.splitlines()]
+    assert line["event"] == "experiment_deleted"
+    assert line["experiment"] == "smoke"
+    assert result.stdout == ""
+    assert client.get_experiment(experiment_id).lifecycle_stage == "deleted"
+    assert list(client.search_runs([experiment_id], run_view_type=ViewType.ALL)) == []
 
 
 def test_outside_a_git_repository_the_run_is_refused(data_dir: Path) -> None:

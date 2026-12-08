@@ -11,6 +11,7 @@ os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
 os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
 
 from mlflow import MlflowClient
+from mlflow.entities import LifecycleStage
 
 REGULATION_EDITION = "2026-C-Iss21"
 PHYSICS_MODEL_VERSION = "none"
@@ -35,6 +36,12 @@ class IncompleteRecordError(Exception):
     def __init__(self, missing_fields: tuple[str, ...]) -> None:
         super().__init__(f"experiment run refused, missing required fields: {', '.join(missing_fields)}")
         self.missing_fields = missing_fields
+
+
+class DeletedExperimentError(Exception):
+    def __init__(self, experiment_name: str) -> None:
+        super().__init__(f"experiment run refused, experiment is deleted: {experiment_name}")
+        self.experiment_name = experiment_name
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,10 +88,12 @@ def experiment_run(
 
 def _find_or_create_experiment(client: MlflowClient, name: str, data_dir: Path) -> str:
     existing = client.get_experiment_by_name(name)
-    if existing:
-        return existing.experiment_id
-    artifact_location = (data_dir / ARTIFACTS_DIRECTORY).resolve().as_uri()
-    return client.create_experiment(name, artifact_location=artifact_location)
+    if not existing:
+        artifact_location = (data_dir / ARTIFACTS_DIRECTORY).resolve().as_uri()
+        return client.create_experiment(name, artifact_location=artifact_location)
+    if existing.lifecycle_stage != LifecycleStage.ACTIVE:
+        raise DeletedExperimentError(name)
+    return existing.experiment_id
 
 
 def _tags(record: ExperimentRecord) -> dict[str, str]:
