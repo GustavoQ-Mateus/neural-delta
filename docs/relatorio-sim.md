@@ -7,7 +7,7 @@ Código verificado: commit `888cb05`
 Situação: tudo entregue, menos um passo da verificação, bloqueado por permissão (pendência 1)
 
 ## Pendências para a orquestradora
-1. **Verificação com o `.env` do exemplo não foi feita.** A regra de permissão `Read(./.env.*)` barra a leitura do `.env.example`, e o `cp .env.example .env` foi negado. Não criei o arquivo por outro caminho. Os valores do `.env.example` nunca foram lidos por esta sessão. Falta rodar, na raiz:
+1. **Verificação com o `.env` do exemplo não foi feita.** A regra de permissão `Read(./.env.*)` barra a leitura do `.env.example`, e o `cp .env.example .env` foi negado. Não criei o arquivo por outro caminho. Os valores do `.env.example` nunca foram lidos por esta sessão. Como foi uma negativa de permissão, o passo é do autor, para rodar ou autorizar, e não de outra sessão no lugar desta. Os comandos, na raiz:
    ```
    cp .env.example .env
    uv run --project sim neural-delta experiment smoke --seed 7
