@@ -8,7 +8,7 @@ export function LocaleRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace(`/${chooseLocale(navigator.language)}/`);
+    router.replace(`/${chooseLocale(navigator.languages)}/`);
   }, [router]);
 
   return null;
