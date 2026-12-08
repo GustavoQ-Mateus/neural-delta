@@ -2,6 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from mlflow import MlflowClient
 
 from neural_delta.platform.experiments import (
     ExperimentRecord,
@@ -56,3 +57,24 @@ def test_missing_required_field_refuses_the_run_and_names_it(
 
     assert raised.value.missing_fields == (field,)
     assert not data_dir.exists()
+
+
+@pytest.mark.integration
+def test_error_during_the_run_marks_it_as_failed(data_dir: Path) -> None:
+    data_dir.mkdir()
+    tracking_uri = f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}"
+    run_ids: list[str] = []
+
+    with (
+        pytest.raises(ZeroDivisionError),
+        experiment_run(
+            tracking_uri=tracking_uri,
+            data_dir=data_dir,
+            experiment_name="smoke",
+            record=COMPLETE_RECORD,
+        ) as run,
+    ):
+        run_ids.append(run.run_id)
+        raise ZeroDivisionError
+
+    assert MlflowClient(tracking_uri=tracking_uri).get_run(run_ids[0]).info.status == "FAILED"

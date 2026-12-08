@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sysconfig
@@ -20,8 +21,10 @@ ENTRY_POINT = Path(sysconfig.get_path("scripts")) / "neural-delta"
 
 
 def run_command(seed: int) -> subprocess.CompletedProcess[str]:
+    user_environment = {name: value for name, value in os.environ.items() if not name.startswith("MLFLOW_")}
     return subprocess.run(
         [str(ENTRY_POINT), "experiment", "smoke", "--seed", str(seed)],
+        env=user_environment,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -75,6 +78,17 @@ def test_every_log_line_is_json_and_carries_the_run_id_during_the_run(git_reposi
     assert {line["run_id"] for line in during_run} == {run_id}
     assert str(Path.home()) not in result.stderr.replace("\\\\", "\\")
     assert Path.home().as_posix() not in result.stderr
+
+
+def test_unexpected_failure_is_still_logged_as_json(git_repository: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ND_MLFLOW_TRACKING_URI", "unsupported-scheme://tracking")
+
+    result = run_command(7)
+
+    assert result.returncode == ExitCode.UNEXPECTED_ERROR
+    lines: list[dict[str, Any]] = [json.loads(line) for line in result.stderr.splitlines()]
+    assert lines[-1]["event"] == "command_failed"
+    assert result.stdout == ""
 
 
 def test_artifacts_are_kept_inside_the_data_directory(git_repository: Path, data_dir: Path) -> None:

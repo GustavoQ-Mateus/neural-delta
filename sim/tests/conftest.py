@@ -9,6 +9,10 @@ import structlog
 
 COMMITTER_OPTIONS = ("-c", "user.name=Synthetic Driver", "-c", "user.email=driver@example.invalid")
 
+os.environ["MLFLOW_CONFIGURE_LOGGING"] = "false"
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+
 
 @pytest.fixture(autouse=True)
 def isolated_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
