@@ -43,6 +43,7 @@ Estrutura de `docs/`:
 
 Regras:
 - Fluxo da spec: `Status: Draft`, o autor aprova e passa para `Aprovada`, vem o código, e ela fecha como `Entregue` com changelog e o resultado da verificação de cada critério.
+- A spec 0.1.0 é sempre o alicerce, classificada como `Interno`: estrutura, ambiente que sobe com um comando, configuração, logs, testes de exemplo e de arquitetura, CI completo e a documentação de base. Funcionalidade de produto começa na 0.2.0.
 - SemVer: MAJOR quebra contrato ou arquitetura, MINOR adiciona escopo compatível, PATCH corrige detalhe. Cada versão é um arquivo novo. Spec entregue nunca é reescrita.
 - Critérios de aceite são dominantes. Código que diverge da spec é corrigido, ou a spec ganha versão nova antes. Nunca o contrário em silêncio.
 - Toda spec traz, na medida do que ela toca: critérios de aceite testáveis, impacto em contrato e schema, impacto em segurança, o que observar em produção e como verificar.
