@@ -43,6 +43,7 @@ Estrutura de `docs/`:
 
 Regras:
 - Fluxo da spec: `Status: Draft`, o autor aprova e passa para `Aprovada`, vem o código, e ela fecha como `Entregue` com changelog e o resultado da verificação de cada critério.
+- A spec 0.1.0 é sempre o alicerce, classificada como `Interno`: estrutura, ambiente que sobe com um comando, configuração, logs, testes de exemplo e de arquitetura, CI completo e a documentação de base. Funcionalidade de produto começa na 0.2.0.
 - SemVer: MAJOR quebra contrato ou arquitetura, MINOR adiciona escopo compatível, PATCH corrige detalhe. Cada versão é um arquivo novo. Spec entregue nunca é reescrita.
 - Critérios de aceite são dominantes. Código que diverge da spec é corrigido, ou a spec ganha versão nova antes. Nunca o contrário em silêncio.
 - Toda spec traz, na medida do que ela toca: critérios de aceite testáveis, impacto em contrato e schema, impacto em segurança, o que observar em produção e como verificar.
@@ -139,6 +140,8 @@ Regras:
 - Desligamento gracioso, terminando o trabalho em andamento.
 - SLO definido para o fluxo principal, com alerta.
 - Runbook em `docs/operacao/` para cada alerta.
+- Backup automático do que não pode ser perdido, com a restauração testada e descrita no runbook.
+- Entrega com volta à versão anterior em um comando. Migration compatível com a versão anterior do código durante a troca.
 
 ## 10. Front-end
 - Componente funcional, um por arquivo, TypeScript estrito, sem `any`.
@@ -220,7 +223,25 @@ Todo projeto do autor é escrito do zero, só com conhecimento público. Nada ve
 - Mídia publicada é própria, sintética ou de licença livre que permita o uso, com placas de veículo e rostos borrados.
 - Dúvida sobre a origem de uma ideia, para e pergunta ao autor antes de seguir.
 
-## 18. Próprio deste projeto
+## 18. Desempenho e escala
+- Medir antes de otimizar. Otimização entra com o benchmark de antes e depois registrado na spec.
+- Fluxo crítico tem orçamento de desempenho na spec, como latência p99, quadros por segundo ou tempo de treino, verificado em teste.
+- Cache só onde uma medição justifique, com chave, prazo de expiração e invalidação definidos. Cache nunca é a fonte da verdade.
+- Serviço sem estado guardado na memória local, para escalar horizontalmente. O estado fica no banco, na fila ou no cache compartilhado.
+- Limite explícito em tudo que cresce, como fila, lote, upload, memória e concorrência.
+- Capacidade só é afirmada depois de teste de carga no fluxo crítico.
+
+## 19. Dados, experimentos e modelos
+Vale para projeto com aprendizado de máquina, simulação ou pipeline de dados.
+- Experimento reproduzível. Semente, versão do código, versão dos dados, hiperparâmetros e ambiente ficam registrados no rastreador de experimentos, como o MLflow.
+- Dataset versionado, por DVC ou por manifesto com hash. O conjunto de avaliação é fixo e nunca entra no treino.
+- Modelo só é promovido com a métrica comparada à versão anterior e a um baseline simples, registrada na spec.
+- Modelo publicado com ficha, contendo dados de treino, métricas, limitações e licença.
+- Artefato pesado, como dataset, checkpoint e modelo exportado, fica fora do git, com script que baixa ou gera.
+- Treino longo salva checkpoint e retoma depois de interrupção, para rodar em máquina gratuita ou de tempo limitado.
+- Resultado de modelo ou simulação só é divulgado junto com a métrica e o método que o produziram.
+
+## 20. Próprio deste projeto
 - Pilotos, equipes e campeonato têm nomes fictícios, cada um ligado por dentro ao dado real que o alimenta. Nada de logo, nome ou identidade visual da Fórmula 1, da FIA ou das equipes. O README avisa que o projeto é não oficial e sem fins comerciais.
 - Dados reais vêm de fontes públicas, como FastF1 e OpenF1, baixados por script na máquina de quem roda. Dado baixado nunca entra no repositório.
 - A física é validada contra o real. Modelo físico novo vem com o teste que compara o resultado simulado com o dado medido, e o README só afirma o que esse teste mostrou.
