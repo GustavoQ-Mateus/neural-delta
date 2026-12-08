@@ -13,7 +13,7 @@ O projeto Next.js em `web/` está implementado, com página estática em `pt-BR`
 |---|---|
 | `web/package.json`, `web/package-lock.json` | Dependências com versão exata, `engines` em 26.14.0 e scripts `dev`, `build`, `lint` e `test`. Lockfile gerado dentro da imagem de Node 26.14.0 |
 | `web/.nvmrc` | 26.14.0 |
-| `web/.gitignore` | `node_modules/`, `.next/`, `out/`, `next-env.d.ts` e `*.tsbuildinfo` |
+| `web/.gitignore` | `node_modules/`, `.next/`, `out/`, `next-env.d.ts`, `cache/` e `*.tsbuildinfo` |
 | `web/.prettierrc.json` | `printWidth` 120 |
 | `web/tsconfig.json` | TypeScript em modo `strict`, sem alias de caminho |
 | `web/eslint.config.mjs` | `eslint-config-next` (`core-web-vitals` e `typescript`), `react/jsx-no-literals` e `no-restricted-syntax` para texto literal em atributos |
@@ -29,7 +29,7 @@ O projeto Next.js em `web/` está implementado, com página estática em `pt-BR`
 | `web/Dockerfile`, `web/.dockerignore` | Estágios `dependencies` e `dev`, usuário `node`, `/app/.next` criado na imagem |
 | `.github/workflows/ci-typescript.yml` | Job `lint-test-build`, sem `name`, com os seis passos do handoff |
 
-Commits: `5482095`, `0c47f8a`, `b9c08f5`, `b968d0c` e o deste relatório. Sem push.
+Commits: `5482095`, `0c47f8a`, `b9c08f5`, `b968d0c`, `acd9529` e os deste relatório. Sem push.
 
 ## Versões fixadas e documentação consultada
 Consultas em 2026-12-08.
@@ -133,7 +133,11 @@ Chrome da máquina, no tema escuro do sistema, e Chrome sem janela com `prefers-
 Não foi visto em aparelho real.
 
 ### Recarregamento no Docker
-Não funciona no Docker Desktop para Windows. Com o compose no ar, mudei uma mensagem e um componente. O contêiner enxergava o arquivo novo, mas a página não mudou. O empacotador padrão é o Turbopack, que não usa o `WATCHPACK_POLLING`, variável do Webpack. Não testei em host Linux. A documentação do Next recomenda rodar `npm run dev` fora do Docker nesse caso e usar `watchOptions.pollIntervalMs` só em último recurso, por isso não mudei nada.
+Não funciona com o empacotador padrão, o Turbopack, no Docker Desktop para Windows. Com o compose no ar, mudei uma mensagem e um componente. O contêiner enxergava o arquivo novo, mas a página não mudou.
+
+Repeti com a mesma imagem, as mesmas montagens, o mesmo `WATCHPACK_POLLING=true` e `next dev --webpack`: dez segundos depois a mensagem e o componente já tinham mudado. A causa é o empacotador, e o `WATCHPACK_POLLING` só tem efeito com o Webpack.
+
+Não testei em host Linux. Não mudei o `Dockerfile`, porque o handoff pede só o registro. As opções estão em "Em aberto".
 
 ## Design
 
@@ -145,9 +149,11 @@ Não funciona no Docker Desktop para Windows. Com o compose no ar, mudei uma men
 | Pilha de fontes do sistema, peso 800 no nome | Restrição do handoff, passada à `taste-skill` com `--keep type` |
 | Uma linha em paisagem larga e duas em retrato | `taste-skill`, que pede o título ocupando a largura. Ajustado depois de ver a captura |
 | `14vw` sem `nowrap` no título largo | Revisão de `impeccable audit`. A `15vw` e com `nowrap`, uma fonte larga (testada com Verdana) estourava a tela em até 18 px |
-| Foco visível, área de toque, destaque no hover só com ponteiro | `impeccable audit` |
+| Foco visível, área de toque e destaque no hover só com ponteiro | Escritos junto com o CSS, a partir da seção 10 do `AGENTS.md`. A `impeccable audit` depois os conferiu |
 
-Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o movimento e os scripts de inspeção, porque pedem conteúdo e animação que o handoff exclui. A `impeccable audit` rodou sobre o código, sem `PRODUCT.md` nem `DESIGN.md`, e não criei esses arquivos. O detector dela retornou zero achados.
+Resultado da `impeccable audit`: detector com zero achados. Contraste de 6,72:1 no mínimo, foco visível, área de toque de 55x50 px ou mais e nenhuma rolagem horizontal. A única mudança que saiu dela foi o título largo.
+
+Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o movimento e os scripts de inspeção, porque pedem conteúdo e animação que o handoff exclui. A `impeccable audit` rodou sobre o código, sem `PRODUCT.md` nem `DESIGN.md`, e não criei esses arquivos.
 
 ## Desvios e decisões a revisar
 1. **`setRequestLocale`.** Usado como o handoff pede. A documentação atual do `next-intl` o chama de legado e recomenda `next/root-params`. Migrar exigiria `next typegen` antes do `tsc` no CI.
@@ -161,6 +167,8 @@ Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o
 9. **Compose testado com `-p neural-delta-web-check`**, para não mexer em contêineres do projeto `neural-delta` de outra sessão. Removi o que subi.
 
 ## Linhas prontas para `docs/referencias.md`
+
+A linha do Next.js abaixo atualiza a que já existe lá, "Next.js, exportação estática", em vez de criar outra. As linhas que juntam dois pacotes podem ser separadas, se a tabela pedir um por linha.
 
 | Item | Onde é usado | Referência pública | Licença | Consultado em |
 |---|---|---|---|---|
@@ -178,11 +186,11 @@ Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o
 
 ## Em aberto
 - **Para a orquestradora:** CA-01 num clone limpo, CA-11 no PR e as linhas de referência acima.
-- **`compose.yaml`:** o `WATCHPACK_POLLING` não tem efeito com o Turbopack. Pode sair.
+- **Recarregamento no Docker:** três caminhos. Usar `--webpack` no `CMD` do estágio `dev`, o que foi testado e funciona, mas faz o desenvolvimento usar um empacotador diferente do build. Rodar `npm run dev` fora do Docker, que é o que a documentação do Next recomenda no Windows e no macOS. Ou usar `watchOptions.pollIntervalMs`, que ela indica só em último recurso e não testei. Se ficar o Turbopack, o `WATCHPACK_POLLING` do `compose.yaml` não tem efeito.
 - **Aviso diferente entre idiomas:** seguindo o handoff, o português vem da visão do produto e é mais curto. O inglês vem do README e também cita nomes fictícios e telemetria. Vale o autor decidir se os dois devem dizer o mesmo.
 - **Sem favicon:** o navegador registra um 404. O handoff não pede ícone.
 - **Página 404:** é a padrão do Next, só em inglês.
 - **GitHub Pages:** publicar num subcaminho vai exigir `basePath`.
 - **Build no Windows:** os arquivos de pré-busca saem com nome diferente e geram 404 no console quando servidos. No Linux saem certos, então CI e hospedagem não são afetados.
-- **Pasta `web/cache`:** o `next dev` no contêiner cria essa pasta vazia. O `.gitignore` da raiz já a ignora.
+- **Pasta `web/cache`:** o `next dev` no contêiner cria essa pasta vazia. Está no `web/.gitignore`.
 - **npm 12:** o npm avisa que os scripts de instalação de `@parcel/watcher` e `@swc/core`, trazidos pelo `next-intl`, não estão aprovados. Hoje instala normalmente. Rever quando o npm subir de major.
