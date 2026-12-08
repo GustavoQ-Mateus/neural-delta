@@ -3,7 +3,7 @@
 Handoff: `docs/handoff-sim.md`
 Branch: `feature/alicerce-sim`, sem push e sem PR
 Data: 2026-12-08
-Código verificado: commit `30be8a5`
+Código verificado: commit `ddf73ba`, já com as correções do code-review
 Situação: tudo entregue, menos um passo da verificação, bloqueado por permissão (pendência 1)
 
 ## Pendências para a orquestradora
@@ -18,6 +18,7 @@ Situação: tudo entregue, menos um passo da verificação, bloqueado por permis
 2. **`artifact_location` é um caminho absoluto de quem criou o experimento.** Criado no host, grava `file:///G:/...`. Criado no contêiner, `file:///workspace/...`. Um não enxerga os artefatos do outro. Na 0.1.0 não há artefato. A primeira spec que gravar um precisa decidir isso.
 3. **`add_file` não recebe `season`, `event` nem `session`.** O manifesto lê e preserva esses campos, mas o handoff só pediu fonte, URL, data e licença. A ADR 0010 cita os três, então a spec que baixar dados precisa incluí-los.
 4. **`.gitignore`:** rodar `lint-imports` à mão em `sim/` pode criar `.import_linter_cache/`. Os testes usam `--no-cache`. Vale acrescentar a linha.
+5. **O contrato do manifesto ficou mais frouxo que o código.** O `data-manifest.schema.json` aceita `./a`, `a//b`, `a/` e fração de segundo em `downloaded_at`, e a unicidade de `path` só está na descrição. O `sim` agora recusa tudo isso. Não mexi no contrato. Vale apertar o `pattern` de `path` e o de `downloaded_at` numa mudança de contrato.
 
 ## O que foi feito
 | Caminho | Conteúdo |
@@ -30,13 +31,47 @@ Situação: tudo entregue, menos um passo da verificação, bloqueado por permis
 | `platform/provenance.py` | Commit, alteração não commitada e versões do ambiente |
 | `platform/experiments.py` | `ExperimentRecord` imutável, recusa antes de tocar no MLflow, execução por `MlflowClient`, que não grava usuário nem origem |
 | `cli/app.py`, `cli/smoke.py` | `neural-delta experiment smoke --seed <n>`, com estimativa de Monte Carlo de 10 000 amostras e as métricas `pi_estimate` e `mean_squared_radius` |
-| `sim/tests/` | 48 testes, em `platform`, `cli`, `architecture` e `repository` |
+| `sim/tests/` | 66 testes, em `platform`, `cli`, `architecture` e `repository` |
 | `sim/Dockerfile`, `sim/.dockerignore` | Multi-stage, imagens com digest, `/opt/venv`, `git` com `safe.directory`, usuário 1000 |
 | `.github/workflows/ci-python.yml` | Job `lint-test` |
 
 Códigos de saída, nomeados em `ExitCode`: `1` erro inesperado, `2` erro de uso da linha de comando, `3` configuração inválida, `4` execução recusada.
 
 O marcador `e2e` também está registrado, sem teste ainda. O comando do hook `Stop` usa `-m "not integration and not e2e"`, e o `--strict-markers` recusava a expressão com código 4.
+
+## Correções do code-review
+Três ajustes pedidos pela orquestradora, um commit cada. Em todos, o teste foi escrito primeiro e visto falhar. Nenhum usa mock: o MLflow roda com SQLite de verdade.
+
+### 1. Experimento apagado (`1d3df99`)
+O `smoke` agora recusa a execução com o evento `experiment_deleted`, o nome do experimento e o código `4` (`RUN_REJECTED`). Não restaura nem cria execução.
+
+Antes da correção:
+```
+E   assert 1 == <ExitCode.RUN_REJECTED: 4>
+E    +  where 1 = <Result MlflowException("The experiment 1 must be in the 'active' state. Current state is deleted.")>.exit_code
+```
+Fluxo real na raiz, com `mlflow experiments delete` e `restore` no mesmo banco:
+```
+{"experiment": "smoke", "event": "experiment_deleted", "level": "error", "timestamp": "2026-12-08T23:39:55.726387Z"}
+exit 4
+Experiment with id 1 has been restored.
+exit 0
+```
+Para recuperar, com `MLFLOW_TRACKING_URI` apontando para o mesmo banco: `mlflow experiments search --view deleted_only` mostra o id, e `mlflow experiments restore --experiment-id <id>` restaura.
+
+### 2. Manifesto não canônico (`ddf73ba`)
+`schema_version` e `files` são obrigatórios na leitura. O manifesto ausente continua igual ao vazio, criado no código. São recusados `path` repetido, `path` com segmento vazio ou `.` (`./a`, `a//b`, `a/`, `.`) e `downloaded_at` que não seja uma data real. O caso que de fato mudava o hash era o `path` repetido: a ordenação por `path` é estável, então a ordem do arquivo passava para o hash.
+
+Antes da correção, os 14 casos de `test_manifest_that_is_not_canonical_is_refused` falharam, ou seja, todos eram aceitos (`14 failed, 7 passed`).
+
+Escolhas além do pedido, para revisar:
+- Duas outras entradas que o schema recusa e o modelo aceitava: `"season": "2026"`, como texto, e campo opcional com `null`. Agora são recusadas.
+- `downloaded_at` só vale no formato que o `add_file` grava, `AAAA-MM-DDTHH:MM:SSZ`, para haver uma única escrita de cada instante. Fração de segundo é recusada, embora o schema aceite (pendência 5).
+
+### 3. Falha ao encerrar a execução (`4a6b962`)
+Se o corpo falha e o `set_terminated` também, a falha do encerramento vira o evento `run_termination_failed`, com o `run_id`, e a exceção original segue. Se o corpo termina bem e o `set_terminated` falha, a exceção dele sobe, porque engolir isso daria saída `0` para uma execução presa em `RUNNING`.
+
+Antes da correção, a `MlflowException` do encerramento encobria a `ZeroDivisionError` do corpo. O teste faz o encerramento falhar de verdade, apagando a execução durante o corpo.
 
 ## Versões fixadas
 | Dependência | Versão | Documentação consultada |
@@ -80,9 +115,9 @@ $ uv run ruff format --check .
 $ uv run pyright
 0 errors, 0 warnings, 0 informations
 $ uv run pytest
-48 passed, 1 warning in 31.84s
+66 passed, 1 warning in 45.93s
 $ uv run --frozen pytest -q -x -m "not integration and not e2e"     (comando do hook Stop)
-40 passed, 8 deselected in 5.57s
+55 passed, 11 deselected in 6.37s
 ```
 O aviso é um `SADeprecationWarning` de dentro do próprio MLflow.
 
@@ -110,6 +145,9 @@ cli/test_smoke_command.py::test_smoke_records_every_required_field PASSED
 cli/test_smoke_command.py::test_artifacts_are_kept_inside_the_data_directory PASSED
 cli/test_smoke_command.py::test_uncommitted_change_is_recorded_as_dirty PASSED
 platform/test_experiments.py::test_error_during_the_run_marks_it_as_failed PASSED
+cli/test_smoke_command.py::test_deleted_experiment_refuses_the_run_without_restoring_it PASSED
+platform/test_experiments.py::test_failure_to_terminate_is_logged_and_keeps_the_original_error PASSED
+platform/test_experiments.py::test_failure_to_terminate_a_successful_run_is_raised PASSED
 ```
 **CA-05**, reprodutibilidade:
 ```
@@ -147,6 +185,21 @@ platform/test_data_manifest.py::test_absent_manifest_hashes_as_the_empty_manifes
 platform/test_data_manifest.py::test_hash_does_not_depend_on_layout_or_entry_order PASSED
 platform/test_data_manifest.py::test_file_outside_the_data_directory_is_refused PASSED
 platform/test_data_manifest.py::test_download_time_without_time_zone_is_refused PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[empty object] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[without files] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[without schema version] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[repeated path] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[path starting with dot] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[path with dot segment] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[path with double slash] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[path ending with slash] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[path of the data directory] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[time that is not a date] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[time with impossible month] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[time without zero padding] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[season as text] PASSED
+platform/test_data_manifest.py::test_manifest_that_is_not_canonical_is_refused[null optional field] PASSED
+platform/test_data_manifest.py::test_two_manifests_with_the_same_entries_in_another_order_have_the_same_hash PASSED
 ```
 **CA-09**, teste de arquitetura:
 ```
@@ -163,7 +216,7 @@ repository/test_data_is_not_tracked.py::test_no_file_under_data_is_tracked_by_gi
 ```
 
 ### CA-01, parte do `sim/`
-`docker build -t neural-delta-sim sim` conclui. Dentro da imagem:
+`docker build -t neural-delta-sim sim` conclui, repetido no `ddf73ba`. O `Dockerfile` não mudou desde o `30be8a5`, onde foram feitas as conferências abaixo. Dentro da imagem:
 ```
 $ docker run --rm neural-delta-sim id
 uid=1000(neural) gid=1000(neural) groups=1000(neural)
@@ -186,23 +239,23 @@ A execução lida pela API do servidor tem `nd.git_commit` igual ao commit do cl
 Um worktree não serve para esse teste: o `.git` dele aponta para um caminho que não existe no contêiner, e a execução é recusada.
 
 ### Comando na raiz
-Com as mesmas duas variáveis passadas direto, no commit `30be8a5`:
+Com as mesmas duas variáveis passadas direto, no commit `ddf73ba`:
 ```
 $ uv run --project sim neural-delta experiment smoke --seed 7
-{"experiment": "smoke", "seed": 7, "event": "run_started", "run_id": "4d114316ce0c4a76b4235f1126ad6265", "level": "info", "timestamp": "2026-12-08T22:25:03.708821Z"}
-{"metrics": {"pi_estimate": 3.1496, "mean_squared_radius": 0.6626008032946438}, "event": "run_finished", "run_id": "4d114316ce0c4a76b4235f1126ad6265", "level": "info", "timestamp": "2026-12-08T22:25:03.754838Z"}
-4d114316ce0c4a76b4235f1126ad6265
+{"experiment": "smoke", "seed": 7, "event": "run_started", "run_id": "e58fce6ebc154f8e962878c5f3e829ed", "level": "info", "timestamp": "2026-12-08T23:39:39.887889Z"}
+{"metrics": {"pi_estimate": 3.1496, "mean_squared_radius": 0.6626008032946438}, "event": "run_finished", "run_id": "e58fce6ebc154f8e962878c5f3e829ed", "level": "info", "timestamp": "2026-12-08T23:39:39.930491Z"}
+e58fce6ebc154f8e962878c5f3e829ed
 ```
 As métricas são idênticas no Windows e no Linux.
 
 ### CA-10 e CA-11, parte do `sim/`
-O job não rodou no GitHub, porque não há push. Reproduzi os passos num contêiner Linux descartável (Python 3.14.10, uv 0.13.13, `CI=true`) sobre um clone do commit `30be8a5`: ruff e pyright limpos e `48 passed`.
+O job não rodou no GitHub, porque não há push. Reproduzi os passos num contêiner Linux descartável (Python 3.14.10, uv 0.13.13, `CI=true`) sobre um clone do commit `ddf73ba`: ruff e pyright limpos e `66 passed`.
 
 ### Trivy
 ```
 $ trivy config --severity HIGH,CRITICAL --exit-code 1 sim
 Dockerfile   dockerfile   0 misconfigurations
-$ trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 sim
+$ trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-dirs sim/.venv sim
 uv.lock      uv           0 vulnerabilities
 Dockerfile   dockerfile   0 misconfigurations
 ```
@@ -230,6 +283,7 @@ Imagem `aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7e
 - Os logs do `mlflow server` seguem o formato do próprio MLflow. O CA-07 vale para a linha de comando.
 - A imagem tem cerca de 1,5 GB, por causa das dependências do pacote `mlflow` completo.
 - As tags de ambiente seguem a lista do handoff, que não inclui o `pydantic`, agora dependência direta.
+- Um `manifest.json` inválido faz o `smoke` sair com `1` e o evento `command_failed`, e não com `4`. Nenhuma execução é aberta. Se a orquestradora preferir tratar como execução recusada, é um evento a mais na linha de comando.
 
 ## Linhas para `docs/referencias.md`
 | Item | Onde é usado | Referência pública | Licença | Consultado em |
@@ -252,4 +306,4 @@ Imagem `aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7e
 | Método de Monte Carlo para estimar pi | `cli`, cálculo do `smoke` | Metropolis e Ulam, The Monte Carlo Method, JASA 44(247), 1949, https://doi.org/10.1080/01621459.1949.10483310 | Artigo publicado | 2026-12-08 |
 
 ## Em aberto
-As quatro pendências do topo. Além delas: o job `lint-test` verde no PR (CA-11) e o `docker compose up` completo num clone limpo (CA-01), que dependem da junção com o escopo web.
+As cinco pendências do topo. Além delas: o job `lint-test` verde no PR (CA-11) e o `docker compose up` completo num clone limpo (CA-01), que dependem da junção com o escopo web.
