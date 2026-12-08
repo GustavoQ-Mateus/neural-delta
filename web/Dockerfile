@@ -9,6 +9,5 @@ RUN npm ci
 FROM dependencies AS dev
 COPY --chown=node:node . .
 RUN mkdir -p /app/.next
-USER node
 EXPOSE 3000
-CMD ["node_modules/.bin/next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
+CMD ["node_modules/.bin/next", "dev", "--webpack", "--hostname", "0.0.0.0", "--port", "3000"]
