@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GustavoQ-Mateus/neural-delta/blob/main/docs/contratos/data-manifest.schema.json",
+  "title": "DataManifest",
+  "description": "Manifest of every file under data/, kept out of git. The SHA-256 of the canonical serialization of this document (UTF-8, keys sorted, no insignificant whitespace, files sorted by path) is the data version recorded in every experiment run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "files"],
+  "properties": {
+    "schema_version": {
+      "description": "Version of this contract. A breaking change bumps the major number.",
+      "const": "1.0.0"
+    },
+    "files": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "source", "url", "downloaded_at", "license", "sha256"],
+      "properties": {
+        "path": {
+          "description": "POSIX path relative to the data directory, unique in the manifest.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+        },
+        "source": {
+          "description": "Name of the public source, such as FastF1 or racetrack-database.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "Where the file was downloaded from.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "downloaded_at": {
+          "description": "Download time in UTC, ISO 8601 with the Z suffix.",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "license": {
+          "description": "License of the source, as SPDX identifier when one exists.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "description": "SHA-256 of the file bytes, lowercase hexadecimal.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "season": {
+          "description": "Championship season the file refers to, when it applies.",
+          "type": "integer",
+          "minimum": 1950
+        },
+        "event": {
+          "description": "Event the file refers to, when it applies.",
+          "type": "string",
+          "minLength": 1
+        },
+        "session": {
+          "description": "Session the file refers to, when it applies.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
