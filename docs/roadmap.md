@@ -1,0 +1,23 @@
+# Roadmap
+
+Status: Aprovada
+
+Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi entregue, e o escopo de cada uma é fechado quando ela é escrita. A classificação de divulgação segue a seção 2 do `AGENTS.md`, e os posts seguem a regra do projeto grande, com um post principal por marco.
+
+| Spec | Nome | Entrega | Classificação |
+|---|---|---|---|
+| 0.1.0 | Alicerce | Estrutura conforme a ADR 0001, ambiente com um comando, configuração validada, logs estruturados, lint, tipos e testes, teste de arquitetura, CI de Python e TypeScript, CodeQL, registro de experimentos e manifesto de dados | Interno |
+| 0.2.0 | Simulação aerodinâmica | Carro próprio dentro do regulamento de 2026, CFD no OpenFOAM na AWS nos modos de curva e de reta, modelo de forças e cena 3D no navegador com o ar, as forças e os conceitos | Post, idealização |
+| 0.3.0 | Interlagos real | Script que baixa as bordas da pista do racetrack-database e a telemetria do GP de 2026 pelo FastF1, com manifesto. Pista no contexto `track`, volta real de referência e o traçado real desenhado sobre a pista | Agrupa com a 0.4.0 |
+| 0.4.0 | O carro anda | Modelo físico versão 1, conforme a ADR 0003, com massa e potência do regulamento e o modelo de forças da 0.2.0. Validação seguindo o traçado e os comandos da volta real, comparando a velocidade simulada com a medida | Agrupa, bastidor com o gráfico de velocidade |
+| 0.5.0 | Aprende por imitação | Ambiente Gymnasium, observação, ação e recompensa, e um piloto virtual que aprende a completar a volta copiando a telemetria | Agrupa com a 0.6.0 |
+| 0.6.0 | Volta rápida, Marco 1 | O piloto melhora sozinho, por neuroevolução ou reforço, decidido na spec. Traçado e tempo comparados com a volta real no mesmo gráfico, meta de erro dos requisitos não funcionais e a volta vista no navegador | Post, Marco 1 |
+
+## Depois do Marco 1, ainda sem ordem
+- **Termodinâmica de pista e pneu.** Temperatura da pista e do ar, aquecimento e resfriamento do pneu, janela de operação de cada composto e desgaste calibrado pela queda real do tempo de volta.
+- **Marcos 2 a 5**, conforme a visão. As regras de corrida vêm da Section B [Sporting] 2026 Issue 09.
+- **Regulamento de 2027.** Spec própria com ADR que substitui a 0008, listando o que muda e refazendo a validação com a telemetria de 2027.
+- **Ar sujo e vácuo**, se a corrida precisar, com CFD de dois carros.
+
+## Metadados, em todas as specs
+Cada dado, experimento e simulação guarda a origem, a edição do regulamento, a temporada, a corrida, a versão do modelo físico, a versão da geometria e a semente, conforme a ADR 0010. A base entra na 0.1.0 e cada spec acrescenta os campos que passar a usar.
