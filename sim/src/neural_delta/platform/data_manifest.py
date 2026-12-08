@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 MANIFEST_FILE_NAME = "manifest.json"
 SCHEMA_VERSION: Final = "1.0.0"
@@ -65,11 +65,20 @@ class DataManifest(BaseModel):
         return self
 
 
+class InvalidManifestError(Exception):
+    def __init__(self, problems: tuple[str, ...]) -> None:
+        super().__init__(f"invalid data manifest: {'; '.join(problems)}")
+        self.problems = problems
+
+
 def load_manifest(data_dir: Path) -> DataManifest:
     manifest_path = data_dir / MANIFEST_FILE_NAME
     if not manifest_path.exists():
         return DataManifest(schema_version=SCHEMA_VERSION, files=())
-    return DataManifest.model_validate_json(manifest_path.read_bytes())
+    try:
+        return DataManifest.model_validate_json(manifest_path.read_bytes())
+    except ValidationError as error:
+        raise InvalidManifestError(_describe_problems(error)) from None
 
 
 def canonical_bytes(manifest: DataManifest) -> bytes:
@@ -107,3 +116,10 @@ def add_file(
     manifest = DataManifest(schema_version=SCHEMA_VERSION, files=(*other_entries, entry))
     (data_dir / MANIFEST_FILE_NAME).write_bytes(canonical_bytes(manifest))
     return entry
+
+
+def _describe_problems(error: ValidationError) -> tuple[str, ...]:
+    return tuple(
+        f"{'.'.join(str(part) for part in detail['loc']) or MANIFEST_FILE_NAME}: {detail['msg']}"
+        for detail in error.errors()
+    )

@@ -6,9 +6,8 @@ from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
-from pydantic import ValidationError
 
-from neural_delta.platform.data_manifest import add_file, manifest_sha256
+from neural_delta.platform.data_manifest import InvalidManifestError, add_file, manifest_sha256
 
 SCHEMA_PATH = Path(__file__).parents[3] / "docs" / "contratos" / "data-manifest.schema.json"
 EMPTY_MANIFEST = b'{"files":[],"schema_version":"1.0.0"}'
@@ -166,7 +165,7 @@ REFUSED_MANIFESTS: dict[str, dict[str, object]] = {
 def test_manifest_that_is_not_canonical_is_refused(data_dir: Path, document: dict[str, object]) -> None:
     write_manifest(data_dir, document)
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(InvalidManifestError):
         manifest_sha256(data_dir)
 
 
