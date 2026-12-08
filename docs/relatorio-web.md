@@ -20,8 +20,8 @@ O projeto Next.js em `web/` está implementado, com página estática em `pt-BR`
 | `web/next.config.ts` | `output: 'export'`, `trailingSlash`, plugin do `next-intl` e geração de `AGENTS.md` desligada |
 | `web/messages/pt-BR.json`, `web/messages/en.json` | Nome, aviso e nome do outro idioma |
 | `web/src/i18n/routing.ts`, `request.ts` | Locais `en` e `pt-BR`, mensagens por local |
-| `web/src/i18n/choose-locale.ts` | Função pura que escolhe o local pelo idioma do navegador |
-| `web/src/i18n/choose-locale.test.ts`, `messages.test.ts` | 11 casos da escolha de idioma e 2 testes de paridade de chaves em qualquer nível |
+| `web/src/i18n/choose-locale.ts` | Função pura que escolhe o local pela lista de idiomas do navegador |
+| `web/src/i18n/choose-locale.test.ts`, `messages.test.ts` | 15 casos da escolha de idioma e 2 testes de paridade de chaves em qualquer nível |
 | `web/src/app/[locale]/layout.tsx`, `page.tsx` | Layout raiz por local, com `generateStaticParams`, `setRequestLocale` e `<html lang>`, e a página inicial |
 | `web/src/app/(root)/layout.tsx`, `page.tsx` | Página `/`, com os dois links de idioma e o redirecionamento |
 | `web/src/components/statement.tsx`, `locale-redirect.tsx` | Composição da página e redirecionamento no cliente |
@@ -29,7 +29,7 @@ O projeto Next.js em `web/` está implementado, com página estática em `pt-BR`
 | `web/Dockerfile`, `web/.dockerignore` | Estágios `dependencies` e `dev`, usuário `node`, `/app/.next` criado na imagem, `next dev --webpack` |
 | `.github/workflows/ci-typescript.yml` | Job `lint-test-build`, sem `name`, com os seis passos do handoff |
 
-Commits: `5482095`, `0c47f8a`, `b9c08f5`, `b968d0c`, `acd9529`, depois da revisão `8f8cf5f` e `daa5487`, mais os deste relatório. Sem push.
+Commits: `5482095`, `0c47f8a`, `b9c08f5`, `b968d0c`, `acd9529`, depois da revisão `8f8cf5f` e `daa5487`, depois do code-review `5b95e94` e `b3d541f`, mais os deste relatório. Sem push.
 
 ## Versões fixadas e documentação consultada
 Consultas em 2026-12-08.
@@ -48,14 +48,14 @@ Consultas em 2026-12-08.
 | prettier | 3.10.2 | Context7 `/prettier/prettier` (documentação atual) |
 | vitest | 5.1.2, com `vite` 8.4.2 como dependência par no lockfile | Context7 `/vitest-dev/vitest` (5.0.3) |
 | @types/node, @types/react, @types/react-dom | 26.6.11, 19.3.3, 19.3.0 | Exigidos pela configuração de TypeScript |
-| actions/checkout, actions/setup-node | v7.0.1, v7.2.0 | Context7 `/actions/setup-node` e as releases no GitHub |
+| actions/checkout, actions/setup-node | v7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`), v7.2.0 (`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`) | Context7 `/actions/setup-node`, as releases e as referências de tag no GitHub |
 
 O `next-intl` suporta exportação estática na 4.17.1, com quatro condições documentadas: prefixo de local obrigatório, sem negociação no servidor, sem `pathnames` e renderização estática obrigatória. As quatro são atendidas.
 
 ## Verificação
 
 ### Comandos do handoff
-Rodados em contêiner Linux com a imagem fixada, sobre uma cópia de `web/` sem `node_modules`, `.next`, `out` e `next-env.d.ts`, como o CI faz. A máquina local tem Node 24.14.0, por isso o contêiner. A saída abaixo é da rodada feita depois dos ajustes da revisão.
+Rodados em contêiner Linux com a imagem fixada, sobre uma cópia de `web/` sem `node_modules`, `.next`, `out` e `next-env.d.ts`, como o CI faz. A máquina local tem Node 24.14.0, por isso o contêiner. A saída abaixo é da rodada feita depois das correções do code-review.
 
 ```
 $ node --version
@@ -71,9 +71,9 @@ $ npx tsc --noEmit
 (exit 0)
 $ npx vitest run
  ✓ src/i18n/messages.test.ts (2 tests)
- ✓ src/i18n/choose-locale.test.ts (11 tests)
+ ✓ src/i18n/choose-locale.test.ts (15 tests)
  Test Files  2 passed (2)
-      Tests  13 passed (13)
+      Tests  17 passed (17)
 $ npx next build
 ✓ Compiled successfully
 ✓ Generating static pages using 5 workers (5/5)
@@ -127,7 +127,7 @@ Chrome da máquina, no tema escuro do sistema, e Chrome sem janela com `prefers-
 - Sem rolagem horizontal em nenhuma combinação. Área de toque do link de pelo menos 55x50 px.
 - Foco por teclado com contorno de 2 px na cor do link.
 - `<html lang>` certo em `/en/` e `/pt-BR/`, inclusive depois da troca de idioma por clique.
-- `/` levou `pt-BR` e `pt-PT` para `/pt-BR/`, e `en-US` e `fr-FR` para `/en/`. Sem JavaScript fica em `/`, com os dois links visíveis.
+- `/` levou `pt-BR`, `pt-PT` e a lista `es, pt-BR` para `/pt-BR/`, e `en-US`, `fr-FR` e as listas `en-US, pt-BR` e `es, fr-FR` para `/en/`. Sem JavaScript fica em `/`, com os dois links visíveis.
 - Nenhuma requisição a outro domínio e nenhum cookie.
 - Erro de console restante no build do Linux: 404 de `favicon.ico`.
 
@@ -162,7 +162,7 @@ Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o
 
 ## Desvios e decisões a revisar
 1. **`setRequestLocale`.** Usado como o handoff pede. A documentação atual do `next-intl` o chama de legado e recomenda `next/root-params`. Migrar exigiria `next typegen` antes do `tsc` no CI.
-2. **Idioma em `/`.** A documentação do `next-intl` só mostra `redirect('/en')` e diz que não há negociação no servidor. O guia de exportação estática do Next permite usar `navigator` em Client Component, então a escolha é feita no navegador. Conta só o idioma principal (`navigator.language`): quem tem francês primeiro e português depois vai para `en`.
+2. **Idioma em `/`.** A documentação do `next-intl` só mostra `redirect('/en')` e diz que não há negociação no servidor. O guia de exportação estática do Next permite usar `navigator` em Client Component, então a escolha é feita no navegador, pelo primeiro idioma suportado de `navigator.languages`, e `en` quando nenhum serve.
 3. **`trailingSlash: true`.** Sem ele o build gera `en.html`, e o `python -m http.server` responde 404 em `/en`.
 4. **`agentRules: false` e `experimental.agentUpgrade: false`.** O `next dev` da 16.5.1 criava `web/AGENTS.md` sozinho.
 5. **Segunda regra de lint.** A `jsx-no-literals` 7.37.5 não filtra por atributo, então `no-restricted-syntax` cobre `alt`, `title`, `placeholder`, `aria-label` e `aria-description`.
@@ -174,6 +174,17 @@ Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o
 11. **`next dev --webpack` no contêiner.** Decisão da orquestradora. O desenvolvimento no Docker usa um empacotador diferente do build.
 
 Os desvios 3 a 7 e a escolha do idioma (2) foram aceitos pela orquestradora na revisão.
+
+## Correções do code-review
+Pedidas pela orquestradora depois do `/code-review`.
+
+| Achado | Correção | Verificação |
+|---|---|---|
+| A escolha do idioma em `/` olhava só `navigator.language` | `chooseLocale` recebe `navigator.languages` e escolhe o primeiro idioma com subtag principal suportada, caindo em `en` | Testes novos para `es, pt-BR`, `en-US, pt-BR`, lista sem idioma suportado e lista vazia. Antes da mudança, 15 testes falharam com a assinatura antiga. Depois, 17 de 17 passam. No Chrome, `es, pt-BR` leva a `/pt-BR/` |
+| `actions/checkout` guardava a credencial no clone | `persist-credentials: false` | Revisão do arquivo. O job só roda no PR |
+| Ações fixadas por tag, que pode ser movida | As duas fixadas por SHA de commit, com a versão em comentário, como no `ci-python.yml` | SHAs lidos das referências de tag com `gh api` |
+
+Verificação repetida depois das correções: os seis comandos do handoff em Node 26.14.0 numa cópia limpa em Linux, `docker build --target dev`, o serviço `web` do compose com 200 em `/`, `/en/` e `/pt-BR/`, e o Trivy 0.70.0 `config` e `fs` sem achados HIGH ou CRITICAL.
 
 ## Linhas prontas para `docs/referencias.md`
 
