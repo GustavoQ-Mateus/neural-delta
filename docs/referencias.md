@@ -18,10 +18,38 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | Gymnasium | ADR 0002 e 0004 | https://gymnasium.farama.org/ | MIT | 2026-12-08 |
 | FastF1 | ADR 0002, telemetria | https://docs.fastf1.dev/ | MIT, a conferir na spec que baixar dados | 2026-12-08 |
 | three.js | ADR 0005 | https://threejs.org/docs/ | MIT | 2026-12-08 |
-| Next.js, exportação estática | ADR 0005 | https://nextjs.org/docs/app/guides/static-exports | MIT | 2026-12-08 |
+| Next.js 16.5.1, exportação estática | ADR 0005, `web/` | https://nextjs.org/docs/app/guides/static-exports | MIT | 2026-12-08 |
 | GitHub Pages | ADR 0005, hospedagem | https://docs.github.com/pages | Termos do GitHub | 2026-12-08 |
 | Amazon EC2 Spot | ADR 0009 | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html | Serviço pago da AWS | 2026-12-08 |
 | AWS Budgets | ADR 0009, alerta de orçamento | https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html | Serviço da AWS | 2026-12-08 |
 | Terraform e provedor AWS | ADR 0009 | https://registry.terraform.io/providers/hashicorp/aws/latest/docs | Terraform BUSL-1.1, provedor MPL-2.0 | 2026-12-08 |
 | MLflow Tracking | ADR 0010 | https://mlflow.org/docs/latest/ml/tracking/ | Apache-2.0 | 2026-12-08 |
 | SHA-256, FIPS 180-4 | ADR 0010, manifesto de dados | https://csrc.nist.gov/pubs/fips/180-4/upd1/final | Padrão público | 2026-12-08 |
+| Python 3.14 | `sim/`, linguagem e imagem base | https://docs.python.org/3.14/ e https://hub.docker.com/_/python | PSF-2.0 | 2026-12-08 |
+| uv e uv_build 0.13.13 | `sim/`, dependências, lockfile, build e imagem Docker | https://docs.astral.sh/uv/ | MIT ou Apache-2.0 | 2026-12-08 |
+| ruff 0.17.6 | `sim/`, lint e formatação | https://docs.astral.sh/ruff/ | MIT | 2026-12-08 |
+| pyright 1.1.414 | `sim/`, tipos em modo strict | https://github.com/microsoft/pyright/blob/1.1.414/docs/configuration.md | MIT | 2026-12-08 |
+| pytest 9.2.0 | `sim/`, testes | https://docs.pytest.org/en/stable/ | MIT | 2026-12-08 |
+| import-linter 2.17 | `sim/`, teste de arquitetura | https://github.com/import-linter/import-linter/tree/v2.17/docs | BSD-2-Clause | 2026-12-08 |
+| Pydantic 2.14.4 | `platform`, validação da configuração e do manifesto | https://github.com/pydantic/pydantic/tree/v2.14.1/docs | MIT | 2026-12-08 |
+| pydantic-settings 2.16.4 | `platform`, configuração por variável de ambiente | https://github.com/pydantic/pydantic-settings/blob/v2.16.2/docs/index.md | MIT | 2026-12-08 |
+| structlog 26.1.0 | `platform`, logs em JSON | https://www.structlog.org/en/stable/ | MIT ou Apache-2.0 | 2026-12-08 |
+| Typer 0.29.3 | `cli`, linha de comando | https://typer.tiangolo.com/ | MIT | 2026-12-08 |
+| MLflow 3.18.0 | `platform`, experimentos, e serviço `mlflow` do compose | https://mlflow.org/docs/latest/ | Apache-2.0 | 2026-12-08 |
+| jsonschema 4.26.0 | `sim/`, teste do manifesto contra o contrato | https://github.com/python-jsonschema/jsonschema/tree/v4.26.0/docs | MIT | 2026-12-08 |
+| Git | Imagem do `sim`, leitura do commit | https://git-scm.com/docs | GPL-2.0 | 2026-12-08 |
+| Método de Monte Carlo para estimar pi | `cli`, cálculo do `smoke` | Metropolis e Ulam, The Monte Carlo Method, JASA 44(247), 1949, https://doi.org/10.1080/01621459.1949.10483310 | Artigo publicado | 2026-12-08 |
+| Node.js 26.14.0 LTS e imagem oficial `node` | `web/.nvmrc`, Dockerfile e CI | https://github.com/nodejs/Release e https://hub.docker.com/_/node | MIT | 2026-12-08 |
+| React e React DOM 19.3.1 | `web/` | https://github.com/facebook/react | MIT | 2026-12-08 |
+| next-intl 4.17.1 | `web/`, textos de interface | https://next-intl.dev/docs/routing/middleware | MIT | 2026-12-08 |
+| TypeScript 6.0.3 | `web/` | https://www.typescriptlang.org/docs/ | Apache-2.0 | 2026-12-08 |
+| ESLint 10.16.0 e eslint-config-next 16.5.1 | `web/`, lint | https://nextjs.org/docs/app/api-reference/config/eslint | MIT | 2026-12-08 |
+| Regra `react/jsx-no-literals` | `web/eslint.config.mjs` | https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-literals.md | MIT | 2026-12-08 |
+| Prettier 3.10.2 | `web/`, formatação | https://prettier.io/docs/ | MIT | 2026-12-08 |
+| Vitest 5.1.2 | `web/`, testes | https://vitest.dev/ | MIT | 2026-12-08 |
+| Tipos do DefinitelyTyped para Node e React | `web/` | https://github.com/DefinitelyTyped/DefinitelyTyped | MIT | 2026-12-08 |
+| Docker Compose | `compose.yaml`, ambiente local com um comando | https://docs.docker.com/compose/ | Apache-2.0 | 2026-12-08 |
+| actions/checkout v7.0.1 | `ci-python.yml` e `ci-typescript.yml` | https://github.com/actions/checkout | MIT | 2026-12-08 |
+| astral-sh/setup-uv v10.4.2 | `ci-python.yml` | https://github.com/astral-sh/setup-uv | MIT | 2026-12-08 |
+| actions/setup-node v7.2.0 | `ci-typescript.yml` | https://github.com/actions/setup-node | MIT | 2026-12-08 |
+| CodeQL e github/codeql-action v4.39.5 | `seguranca.yml`, análise de Python, JavaScript e TypeScript e GitHub Actions | https://github.com/github/codeql-action e https://github.com/actions/starter-workflows/blob/main/code-scanning/codeql.yml | Ação MIT. Uso gratuito em repositório público, pelos termos do GitHub | 2026-12-08 |
