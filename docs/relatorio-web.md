@@ -26,10 +26,10 @@ O projeto Next.js em `web/` está implementado, com página estática em `pt-BR`
 | `web/src/app/(root)/layout.tsx`, `page.tsx` | Página `/`, com os dois links de idioma e o redirecionamento |
 | `web/src/components/statement.tsx`, `locale-redirect.tsx` | Composição da página e redirecionamento no cliente |
 | `web/src/app/globals.css` | Tokens de cor, tipografia e espaçamento e os dois temas |
-| `web/Dockerfile`, `web/.dockerignore` | Estágios `dependencies` e `dev`, usuário `node`, `/app/.next` criado na imagem |
+| `web/Dockerfile`, `web/.dockerignore` | Estágios `dependencies` e `dev`, usuário `node`, `/app/.next` criado na imagem, `next dev --webpack` |
 | `.github/workflows/ci-typescript.yml` | Job `lint-test-build`, sem `name`, com os seis passos do handoff |
 
-Commits: `5482095`, `0c47f8a`, `b9c08f5`, `b968d0c`, `acd9529` e os deste relatório. Sem push.
+Commits: `5482095`, `0c47f8a`, `b9c08f5`, `b968d0c`, `acd9529`, depois da revisão `8f8cf5f` e `daa5487`, mais os deste relatório. Sem push.
 
 ## Versões fixadas e documentação consultada
 Consultas em 2026-12-08.
@@ -55,13 +55,13 @@ O `next-intl` suporta exportação estática na 4.17.1, com quatro condições d
 ## Verificação
 
 ### Comandos do handoff
-Rodados em contêiner Linux com a imagem fixada, sobre uma cópia de `web/` sem `node_modules`, `.next`, `out` e `next-env.d.ts`, como o CI faz. A máquina local tem Node 24.14.0, por isso o contêiner.
+Rodados em contêiner Linux com a imagem fixada, sobre uma cópia de `web/` sem `node_modules`, `.next`, `out` e `next-env.d.ts`, como o CI faz. A máquina local tem Node 24.14.0, por isso o contêiner. A saída abaixo é da rodada feita depois dos ajustes da revisão.
 
 ```
 $ node --version
 v26.14.0
 $ npm ci
-added 391 packages, and audited 392 packages in 36s
+added 391 packages, and audited 392 packages in 27s
 found 0 vulnerabilities
 $ npx eslint .
 (exit 0)
@@ -107,7 +107,7 @@ trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfi
 
 | Id | Resultado | Evidência |
 |---|---|---|
-| CA-01, parte web | Verificado só o serviço `web` | `docker build --target dev -t neural-delta-web web` concluiu. `docker compose -p neural-delta-web-check up -d --build web` respondeu 200 em `localhost:3000/en/` e `/pt-BR/`, com `uid=1000(node)`. Não precisou de `.env`. O clone limpo com MLflow não foi testado |
+| CA-01, parte web | Verificado só o serviço `web` | `docker build --target dev -t neural-delta-web web` concluiu, com `user=node` e `--webpack` no `CMD`. `docker compose -p neural-delta-web-check up -d --build web` respondeu 200 em `localhost:3000/`, `/en/` e `/pt-BR/`. Não precisou de `.env`. O clone limpo com MLflow não foi testado |
 | CA-02 | Passa | Descrição abaixo, teste de paridade de chaves e regra de lint |
 | CA-10, parte web | Passa | Saída dos comandos acima |
 | CA-11, parte web | Não verificado | O job só roda no PR. Os mesmos passos passaram no Linux |
@@ -123,6 +123,7 @@ Chrome da máquina, no tema escuro do sistema, e Chrome sem janela com `prefers-
 | en escuro | Idem no tema escuro | 17,17 e 8,62 |
 
 - Em paisagem larga o nome fica em uma linha. No celular fica em duas e o link desce para baixo do aviso.
+- Depois da revisão o aviso em português ficou com o mesmo tamanho do inglês. Refiz as capturas no Chrome sem janela: em 390x844 e 320x568, nos dois temas, o texto cabe sem rolagem e sem encostar no nome ou no link. Em 1440x900 e 844x390 a composição se mantém.
 - Sem rolagem horizontal em nenhuma combinação. Área de toque do link de pelo menos 55x50 px.
 - Foco por teclado com contorno de 2 px na cor do link.
 - `<html lang>` certo em `/en/` e `/pt-BR/`, inclusive depois da troca de idioma por clique.
@@ -133,11 +134,15 @@ Chrome da máquina, no tema escuro do sistema, e Chrome sem janela com `prefers-
 Não foi visto em aparelho real.
 
 ### Recarregamento no Docker
-Não funciona com o empacotador padrão, o Turbopack, no Docker Desktop para Windows. Com o compose no ar, mudei uma mensagem e um componente. O contêiner enxergava o arquivo novo, mas a página não mudou.
+Com o empacotador padrão, o Turbopack, não funcionava no Docker Desktop para Windows: o contêiner enxergava o arquivo novo, mas a página não mudava. O `WATCHPACK_POLLING` só tem efeito com o Webpack.
 
-Repeti com a mesma imagem, as mesmas montagens, o mesmo `WATCHPACK_POLLING=true` e `next dev --webpack`: dez segundos depois a mensagem e o componente já tinham mudado. A causa é o empacotador, e o `WATCHPACK_POLLING` só tem efeito com o Webpack.
+Por decisão da orquestradora, o `CMD` do estágio `dev` passou a usar `next dev --webpack`. Com o compose no ar, o log mostra `Next.js 16.5.1 (webpack)`, e dez segundos depois de mudar uma mensagem e um componente a página já trazia os dois:
 
-Não testei em host Linux. Não mudei o `Dockerfile`, porque o handoff pede só o registro. As opções estão em "Em aberto".
+```
+component=true message=true
+```
+
+O `npm run dev` e o build continuam no Turbopack. Não testei em host Linux.
 
 ## Design
 
@@ -165,6 +170,10 @@ Da `taste-skill` ficaram de fora o hero em dois campos, as seções, as fotos, o
 7. **TypeScript 6.0.3.** A 7.0.2 já saiu, mas o `typescript-eslint` não a aceita.
 8. **`NEXT_TELEMETRY_DISABLED=1`** no Dockerfile e no workflow.
 9. **Compose testado com `-p neural-delta-web-check`**, para não mexer em contêineres do projeto `neural-delta` de outra sessão. Removi o que subi.
+10. **Aviso em português.** O handoff indicava a seção Aviso de `docs/produto/visao.md`, mais curta que o inglês. A orquestradora corrigiu para a seção Aviso do `README.pt-BR.md`.
+11. **`next dev --webpack` no contêiner.** Decisão da orquestradora. O desenvolvimento no Docker usa um empacotador diferente do build.
+
+Os desvios 3 a 7 e a escolha do idioma (2) foram aceitos pela orquestradora na revisão.
 
 ## Linhas prontas para `docs/referencias.md`
 
@@ -186,8 +195,6 @@ A linha do Next.js abaixo atualiza a que já existe lá, "Next.js, exportação 
 
 ## Em aberto
 - **Para a orquestradora:** CA-01 num clone limpo, CA-11 no PR e as linhas de referência acima.
-- **Recarregamento no Docker:** três caminhos. Usar `--webpack` no `CMD` do estágio `dev`, o que foi testado e funciona, mas faz o desenvolvimento usar um empacotador diferente do build. Rodar `npm run dev` fora do Docker, que é o que a documentação do Next recomenda no Windows e no macOS. Ou usar `watchOptions.pollIntervalMs`, que ela indica só em último recurso e não testei. Se ficar o Turbopack, o `WATCHPACK_POLLING` do `compose.yaml` não tem efeito.
-- **Aviso diferente entre idiomas:** seguindo o handoff, o português vem da visão do produto e é mais curto. O inglês vem do README e também cita nomes fictícios e telemetria. Vale o autor decidir se os dois devem dizer o mesmo.
 - **Sem favicon:** o navegador registra um 404. O handoff não pede ícone.
 - **Página 404:** é a padrão do Next, só em inglês.
 - **GitHub Pages:** publicar num subcaminho vai exigir `basePath`.
