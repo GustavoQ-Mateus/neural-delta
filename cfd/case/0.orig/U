@@ -1,0 +1,85 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2606                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from OpenFOAM v2606 tutorials/incompressible/simpleFoam/motorBike
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "$FOAM_CASE/system/caseParameters"
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform $flowVelocity;
+
+boundaryField
+{
+    #includeEtc "caseDicts/setConstraintTypes"
+
+    inlet
+    {
+        type            fixedValue;
+        value           $internalField;
+    }
+
+    outlet
+    {
+        type            inletOutlet;
+        inletValue      uniform (0 0 0);
+        value           $internalField;
+    }
+
+    ground
+    {
+        type            fixedValue;
+        value           $internalField;
+    }
+
+    car_body
+    {
+        type            noSlip;
+    }
+
+    car_wheel_front_left
+    {
+        type            rotatingWallVelocity;
+        $wheel_front_left;
+        value           uniform (0 0 0);
+    }
+
+    car_wheel_front_right
+    {
+        type            rotatingWallVelocity;
+        $wheel_front_right;
+        value           uniform (0 0 0);
+    }
+
+    car_wheel_rear_left
+    {
+        type            rotatingWallVelocity;
+        $wheel_rear_left;
+        value           uniform (0 0 0);
+    }
+
+    car_wheel_rear_right
+    {
+        type            rotatingWallVelocity;
+        $wheel_rear_right;
+        value           uniform (0 0 0);
+    }
+
+    "(top|sides)"
+    {
+        type            slip;
+    }
+}

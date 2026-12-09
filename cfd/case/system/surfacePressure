@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2606                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from OpenFOAM v2606 tutorials/incompressible/simpleFoam/motorBike
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      surfacePressure;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+surface
+{
+    type            surfaces;
+    libs            (sampling);
+
+    executeControl  none;
+    writeControl    onEnd;
+
+    surfaceFormat   raw;
+    fields          (Cp);
+    interpolationScheme cell;
+
+    surfaces
+    {
+        car
+        {
+            type        patch;
+            patches     (carGroup);
+            interpolate false;
+        }
+    }
+}
