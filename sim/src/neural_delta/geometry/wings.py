@@ -42,14 +42,13 @@ class Wing:
 
 
 def front_wing(mode: AeroMode) -> Wing:
-    main_center = _section_ending_at(0.0, design.FRONT_MAIN_CENTER_TRAILING_EDGE, design.FRONT_MAIN_CENTER)
     main_step = _section_ending_at(
         design.FRONT_FLAP_INBOARD_Y, design.FRONT_MAIN_CENTER_TRAILING_EDGE, design.FRONT_MAIN_CENTER
     )
     main_tip = _section_ending_at(
         design.FRONT_MAIN_HALF_SPAN, design.FRONT_MAIN_TIP_TRAILING_EDGE, design.FRONT_MAIN_TIP
     )
-    main = _full_span((main_center, main_step, main_tip))
+    main = _full_span((main_step, main_tip))
     first_rise, second_rise = design.FRONT_FLAP_RISES
     first = tuple(
         _section_after(y, previous, design.FRONT_SLOT_OVERLAP, first_rise, profile)
@@ -72,17 +71,15 @@ def front_wing(mode: AeroMode) -> Wing:
 
 
 def rear_wing(mode: AeroMode) -> Wing:
-    main_center = _section_ending_at(0.0, design.REAR_MAIN_CENTER_TRAILING_EDGE, design.REAR_MAIN_CENTER)
     main_step = _section_ending_at(
         design.REAR_CENTER_HALF_SPAN, design.REAR_MAIN_CENTER_TRAILING_EDGE, design.REAR_MAIN_CENTER
     )
     main_tip = _section_ending_at(design.REAR_HALF_SPAN, design.REAR_MAIN_TIP_TRAILING_EDGE, design.REAR_MAIN_TIP)
-    main = _full_span((main_center, main_step, main_tip))
+    main = _full_span((main_step, main_tip))
     full_flap = _full_span(
         tuple(
             _section_after(previous.y, previous, design.REAR_SLOT_OVERLAP, design.REAR_FLAP_RISE, profile)
             for previous, profile in (
-                (main_center, design.REAR_FLAP_CENTER),
                 (main_step, design.REAR_FLAP_CENTER),
                 (main_tip, design.REAR_FLAP_TIP),
             )
@@ -105,7 +102,7 @@ def _spanwise_slice(element: Solid, y_start: float, y_end: float) -> Solid:
 
 
 def _full_span(right_half: tuple[Section, ...]) -> Solid:
-    left_half = (section.mirrored() for section in reversed(right_half[1:]))
+    left_half = (section.mirrored() for section in reversed(right_half))
     return _loft([*left_half, *right_half])
 
 

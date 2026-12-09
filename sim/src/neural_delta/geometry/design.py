@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-GEOMETRY_VERSION = "1.0.0"
+GEOMETRY_VERSION = "1.0.1"
 
 
 @dataclass(frozen=True, slots=True)
