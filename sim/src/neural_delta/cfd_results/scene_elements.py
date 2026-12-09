@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 from neural_delta.aero.force_model import AeroForceModel
 from neural_delta.aero.mode import AeroMode
 from neural_delta.cfd_results.case_fields import Streamline, SurfacePressure
-from neural_delta.geometry.gltf import fia_to_gltf
+from neural_delta.geometry.gltf import GltfMesh, fia_to_gltf, gltf_to_fia
 from neural_delta.geometry.proximity import nearest_indices
 
 FORCE_CURVE_MAXIMUM_SPEED = 100.0
@@ -17,6 +17,7 @@ STREAMLINE_POINT_SPACING = 0.1
 POSITION_DECIMALS = 3
 RATIO_DECIMALS = 4
 FORCE_DECIMALS = 2
+PRESSURE_ATTRIBUTE = "_PRESSURE_COEFFICIENT"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +36,14 @@ class SceneStreamline:
 @dataclass(frozen=True, slots=True)
 class SampledPressure:
     values: NDArray[np.float64]
+    maximum_distance: float
+
+
+@dataclass(frozen=True, slots=True)
+class PressureMeshes:
+    meshes: list[GltfMesh]
+    minimum: float
+    maximum: float
     maximum_distance: float
 
 
@@ -69,6 +78,23 @@ def reduce_streamlines(
 def pressure_per_vertex(surface: SurfacePressure, vertices: NDArray[np.float64]) -> SampledPressure:
     indices, distances = nearest_indices(surface.points, vertices)
     return SampledPressure(values=surface.coefficient[indices], maximum_distance=float(distances.max(initial=0.0)))
+
+
+def add_pressure(meshes: Sequence[GltfMesh], surface: SurfacePressure) -> PressureMeshes:
+    sampled = [pressure_per_vertex(surface, gltf_to_fia(mesh.positions.astype(np.float64))) for mesh in meshes]
+    with_pressure = [
+        replace(
+            mesh, extra_attributes={**mesh.extra_attributes, PRESSURE_ATTRIBUTE: pressure.values.astype(np.float32)}
+        )
+        for mesh, pressure in zip(meshes, sampled, strict=True)
+    ]
+    every_value = np.concatenate([pressure.values for pressure in sampled])
+    return PressureMeshes(
+        meshes=with_pressure,
+        minimum=float(every_value.min()),
+        maximum=float(every_value.max()),
+        maximum_distance=max(pressure.maximum_distance for pressure in sampled),
+    )
 
 
 def _reduce(streamline: Streamline, reference_speed: float, cut_x: float) -> SceneStreamline | None:

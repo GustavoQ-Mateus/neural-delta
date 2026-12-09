@@ -8,11 +8,14 @@ from neural_delta.cfd_results.scene_elements import (
     FORCE_CURVE_MAXIMUM_SPEED,
     FORCE_CURVE_SPEED_STEP,
     MAXIMUM_STREAMLINES,
+    PRESSURE_ATTRIBUTE,
     STREAMLINE_POINT_SPACING,
+    add_pressure,
     force_curve,
     pressure_per_vertex,
     reduce_streamlines,
 )
+from neural_delta.geometry.gltf import GltfMesh, fia_to_gltf
 
 REFERENCE_SPEED = 70.0
 WAKE_X = 4.7
@@ -128,3 +131,33 @@ def test_each_vertex_takes_the_pressure_coefficient_of_the_nearest_face() -> Non
 
     assert sampled.values.tolist() == [-1.0, 0.5, 2.0]
     assert sampled.maximum_distance == pytest.approx(np.linalg.norm([0.0, 0.2, 0.1]))
+
+
+def mesh_at(name: str, fia_points: list[list[float]]) -> GltfMesh:
+    positions = fia_to_gltf(np.array(fia_points, dtype=np.float64)).astype(np.float32)
+    return GltfMesh(
+        name=name,
+        positions=positions,
+        normals=np.tile(np.array([0.0, 1.0, 0.0], dtype=np.float32), (len(positions), 1)),
+        indices=np.arange(len(positions), dtype=np.uint32),
+    )
+
+
+def test_every_mesh_of_the_glb_gets_a_pressure_attribute_and_the_range_covers_all_of_them() -> None:
+    surface = SurfacePressure(
+        points=np.array([[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]]),
+        coefficient=np.array([-1.5, 0.75]),
+    )
+    meshes = [
+        mesh_at("body", [[0.1, 0.0, 0.0], [0.2, 0.0, 0.0], [0.0, 0.1, 0.0]]),
+        mesh_at("wheel", [[2.9, 0.0, 0.0]] * 3),
+    ]
+
+    result = add_pressure(meshes, surface)
+
+    assert [mesh.name for mesh in result.meshes] == ["body", "wheel"]
+    assert result.meshes[0].extra_attributes[PRESSURE_ATTRIBUTE].tolist() == [-1.5, -1.5, -1.5]
+    assert result.meshes[1].extra_attributes[PRESSURE_ATTRIBUTE].tolist() == [0.75, 0.75, 0.75]
+    assert (result.minimum, result.maximum) == (-1.5, 0.75)
+    assert result.meshes[0].positions.tolist() == meshes[0].positions.tolist()
+    assert result.maximum_distance == pytest.approx(0.1414213, rel=1e-3)
