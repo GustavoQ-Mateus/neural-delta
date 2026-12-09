@@ -149,15 +149,19 @@ def test_c3_10_front_wing_profiles_lie_within_rv_fw_profiles(mode: AeroMode, car
     assert volume_outside(elements, [volumes.front_wing_profiles()]) < VOLUME_TOLERANCE
 
 
-def test_c3_10_front_wing_has_up_to_three_separate_elements_per_side(
-    mode: AeroMode,
-    cars: dict[AeroMode, Car],
-) -> None:
-    main, first_flap, second_flap = cars[mode].front_wing.elements[:3]
+def test_c3_10_front_wing_has_up_to_three_sections_in_a_y_plane(mode: AeroMode, cars: dict[AeroMode, Car]) -> None:
+    slab = box((-2000, 0), (399.5, 400.5), (0, 500))
 
-    assert len((main, first_flap, second_flap)) <= regulation.MAXIMUM_WING_ELEMENTS_PER_SECTION
+    sections = sum(len((element & slab).solids()) for element in cars[mode].front_wing.elements)
+
+    assert 0 < sections <= regulation.MAXIMUM_WING_ELEMENTS_PER_SECTION
+
+
+def test_c3_10_front_wing_slot_gaps_are_between_5_and_15_mm(mode: AeroMode, cars: dict[AeroMode, Car]) -> None:
+    main, first_flap, second_flap = cars[mode].front_wing.elements[:3]
+    smallest, largest = regulation.FRONT_WING_SLOT_GAP_RANGE
+
     if mode is AeroMode.CORNER_MODE:
-        smallest, largest = regulation.FRONT_WING_SLOT_GAP_RANGE
         assert smallest <= main.distance_to(first_flap) <= largest
         assert smallest <= first_flap.distance_to(second_flap) <= largest
 
@@ -186,10 +190,12 @@ def test_c3_10_10_and_c3_11_6_straight_mode_only_reduces_flap_incidence(
 ) -> None:
     corner = cars[AeroMode.CORNER_MODE]
     car = cars[mode]
+    front = design.STRAIGHT_MODE_FRONT_FLAP_REDUCTION_DEGREES
+    rear = design.STRAIGHT_MODE_REAR_FLAP_REDUCTION_DEGREES
     flaps = [
-        (corner.front_wing.elements[1], car.front_wing.elements[1], 400, 12.0),
-        (corner.front_wing.elements[2], car.front_wing.elements[2], 400, 12.0),
-        (corner.rear_wing.elements[1], car.rear_wing.elements[1], 0, 15.0),
+        (corner.front_wing.elements[1], car.front_wing.elements[1], 400, front),
+        (corner.front_wing.elements[2], car.front_wing.elements[2], 400, front),
+        (corner.rear_wing.elements[1], car.rear_wing.elements[1], 0, rear),
     ]
 
     for corner_flap, flap, at_y, design_reduction in flaps:

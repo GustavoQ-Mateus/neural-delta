@@ -13,17 +13,6 @@ from neural_delta.geometry.volumes import rear_wing_endplate_body
 XF = design.FRONT_AXLE_X
 XR = design.REAR_AXLE_X
 CHORD_POINTS = 18
-FRONT_MAIN_HALF_SPAN = 660.0
-FRONT_FLAP_INBOARD_Y = 130.0
-FRONT_FLAP_OUTBOARD_Y = 660.0
-FRONT_SLOT_OVERLAP = 8.0
-FRONT_FLAP_RISE = (15.0, 13.0)
-REAR_HALF_SPAN = 560.0
-REAR_FLAP_ROTATING_HALF_SPAN = 533.0
-REAR_FLAP_TIP_INBOARD_Y = 531.0
-REAR_FLAP_AXIS = (XR + 497.0, 857.0)
-REAR_SLOT_OVERLAP = 10.0
-REAR_FLAP_RISE = 14.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,18 +42,27 @@ class Wing:
 
 
 def front_wing(mode: AeroMode) -> Wing:
-    main_inner = _section_ending_at(0.0, (XF - 955, 125), chord=280, incidence=5)
-    main_step = _section_ending_at(FRONT_FLAP_INBOARD_Y, (XF - 955, 125), chord=280, incidence=5)
-    main_outer = _section_ending_at(FRONT_MAIN_HALF_SPAN, (XF - 770, 172), chord=220, incidence=8)
-    main_right = (main_inner, main_step, main_outer)
-    main = _loft([*(section.mirrored() for section in reversed(main_right[1:])), *main_right])
-    first = (
-        _section_after(FRONT_FLAP_INBOARD_Y, main_step, FRONT_SLOT_OVERLAP, FRONT_FLAP_RISE[0], 120, 18),
-        _section_after(FRONT_FLAP_OUTBOARD_Y, main_outer, FRONT_SLOT_OVERLAP, FRONT_FLAP_RISE[0], 130, 20),
+    main_center = _section_ending_at(0.0, design.FRONT_MAIN_CENTER_TRAILING_EDGE, design.FRONT_MAIN_CENTER)
+    main_step = _section_ending_at(
+        design.FRONT_FLAP_INBOARD_Y, design.FRONT_MAIN_CENTER_TRAILING_EDGE, design.FRONT_MAIN_CENTER
+    )
+    main_tip = _section_ending_at(
+        design.FRONT_MAIN_HALF_SPAN, design.FRONT_MAIN_TIP_TRAILING_EDGE, design.FRONT_MAIN_TIP
+    )
+    main = _full_span((main_center, main_step, main_tip))
+    first_rise, second_rise = design.FRONT_FLAP_RISES
+    first = tuple(
+        _section_after(y, previous, design.FRONT_SLOT_OVERLAP, first_rise, profile)
+        for y, previous, profile in zip(
+            (design.FRONT_FLAP_INBOARD_Y, design.FRONT_FLAP_OUTBOARD_Y),
+            (main_step, main_tip),
+            design.FRONT_FIRST_FLAP,
+            strict=True,
+        )
     )
     second = tuple(
-        _section_after(section.y, section, FRONT_SLOT_OVERLAP, FRONT_FLAP_RISE[1], chord, incidence)
-        for section, chord, incidence in zip(first, (68, 70), (27, 22), strict=True)
+        _section_after(section.y, section, design.FRONT_SLOT_OVERLAP, second_rise, profile)
+        for section, profile in zip(first, design.FRONT_SECOND_FLAP, strict=True)
     )
     flaps = [_loft(list(first)), _loft(list(second))]
     if mode is AeroMode.STRAIGHT_MODE:
@@ -74,28 +72,41 @@ def front_wing(mode: AeroMode) -> Wing:
 
 
 def rear_wing(mode: AeroMode) -> Wing:
-    main_center = _section_ending_at(0.0, (XR + 430, 815), chord=250, incidence=14)
-    main_step = _section_ending_at(150.0, (XR + 430, 815), chord=250, incidence=14)
-    main_tip = _section_ending_at(REAR_HALF_SPAN, (XR + 440, 836), chord=190, incidence=4)
-    main_right = (main_center, main_step, main_tip)
-    main = _loft([*(section.mirrored() for section in reversed(main_right[1:])), *main_right])
-    flap_right = (
-        _section_after(0.0, main_center, REAR_SLOT_OVERLAP, REAR_FLAP_RISE, 130, 20),
-        _section_after(150.0, main_step, REAR_SLOT_OVERLAP, REAR_FLAP_RISE, 130, 20),
-        _section_after(REAR_HALF_SPAN, main_tip, REAR_SLOT_OVERLAP, REAR_FLAP_RISE, 100, 14),
+    main_center = _section_ending_at(0.0, design.REAR_MAIN_CENTER_TRAILING_EDGE, design.REAR_MAIN_CENTER)
+    main_step = _section_ending_at(
+        design.REAR_CENTER_HALF_SPAN, design.REAR_MAIN_CENTER_TRAILING_EDGE, design.REAR_MAIN_CENTER
     )
-    full_flap = _loft([*(section.mirrored() for section in reversed(flap_right[1:])), *flap_right])
-    rotating = single_solid(
-        full_flap & box((XR, XR + 700), (-REAR_FLAP_ROTATING_HALF_SPAN, REAR_FLAP_ROTATING_HALF_SPAN), (700, 950))
+    main_tip = _section_ending_at(design.REAR_HALF_SPAN, design.REAR_MAIN_TIP_TRAILING_EDGE, design.REAR_MAIN_TIP)
+    main = _full_span((main_center, main_step, main_tip))
+    full_flap = _full_span(
+        tuple(
+            _section_after(previous.y, previous, design.REAR_SLOT_OVERLAP, design.REAR_FLAP_RISE, profile)
+            for previous, profile in (
+                (main_center, design.REAR_FLAP_CENTER),
+                (main_step, design.REAR_FLAP_CENTER),
+                (main_tip, design.REAR_FLAP_TIP),
+            )
+        )
     )
-    fixed_tip = single_solid(full_flap & box((XR, XR + 700), (REAR_FLAP_TIP_INBOARD_Y, REAR_HALF_SPAN), (700, 950)))
+    rotating = _spanwise_slice(full_flap, -design.REAR_FLAP_ROTATING_HALF_SPAN, design.REAR_FLAP_ROTATING_HALF_SPAN)
+    fixed_tip = _spanwise_slice(full_flap, design.REAR_FLAP_TIP_INBOARD_Y, design.REAR_HALF_SPAN)
     if mode is AeroMode.STRAIGHT_MODE:
-        axis = Axis((REAR_FLAP_AXIS[0], 0, REAR_FLAP_AXIS[1]), (0, 1, 0))
+        axis_x, axis_z = design.REAR_FLAP_AXIS
+        axis = Axis((axis_x, 0, axis_z), (0, 1, 0))
         rotating = rotating.rotate(axis, design.STRAIGHT_MODE_REAR_FLAP_REDUCTION_DEGREES)
     return Wing(
         elements=(main, rotating, fixed_tip, mirrored(fixed_tip)),
         structure=(*_rear_endplates(), *_rear_pylons()),
     )
+
+
+def _spanwise_slice(element: Solid, y_start: float, y_end: float) -> Solid:
+    return single_solid(element & box((XR, XR + 700), (y_start, y_end), (700, 950)))
+
+
+def _full_span(right_half: tuple[Section, ...]) -> Solid:
+    left_half = (section.mirrored() for section in reversed(right_half[1:]))
+    return _loft([*left_half, *right_half])
 
 
 def _front_flap_in_straight_mode(flap: Solid, primary: Sequence[Section]) -> Solid:
@@ -143,20 +154,26 @@ def _rear_pylons() -> tuple[Solid, Solid]:
     return pylon, mirrored(pylon)
 
 
-def _section_ending_at(y: float, trailing_edge: tuple[float, float], *, chord: float, incidence: float) -> Section:
-    radians = math.radians(incidence)
+def _section_ending_at(y: float, trailing_edge: tuple[float, float], profile: design.AirfoilSection) -> Section:
+    radians = math.radians(profile.incidence_degrees)
     return Section(
         y=y,
-        leading_edge_x=trailing_edge[0] - chord * math.cos(radians),
-        leading_edge_z=trailing_edge[1] - chord * math.sin(radians),
-        chord=chord,
-        incidence_degrees=incidence,
+        leading_edge_x=trailing_edge[0] - profile.chord * math.cos(radians),
+        leading_edge_z=trailing_edge[1] - profile.chord * math.sin(radians),
+        chord=profile.chord,
+        incidence_degrees=profile.incidence_degrees,
     )
 
 
-def _section_after(y: float, previous: Section, overlap: float, rise: float, chord: float, incidence: float) -> Section:
+def _section_after(
+    y: float,
+    previous: Section,
+    overlap: float,
+    rise: float,
+    profile: design.AirfoilSection,
+) -> Section:
     trailing_x, trailing_z = previous.trailing_edge
-    return Section(y, trailing_x - overlap, trailing_z + rise, chord, incidence)
+    return Section(y, trailing_x - overlap, trailing_z + rise, profile.chord, profile.incidence_degrees)
 
 
 def _loft(sections: list[Section]) -> Solid:
