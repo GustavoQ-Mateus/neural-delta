@@ -6,6 +6,8 @@ from nd_cfd import settings
 from nd_cfd.geometry import Geometry, GeometryError, Vector, Wheel
 from nd_cfd.settings import MeshLevel
 
+CONTACT_TOLERANCE = 1e-6
+
 Box = tuple[Vector, Vector]
 
 
@@ -27,11 +29,16 @@ class WakeGrid:
     rows: int
 
 
-def wheel_omega(wheel: Wheel) -> float:
+def wheel_omega(wheel: Wheel, ground_height: float) -> float:
     lateral = wheel.axis[1]
     if lateral == 0.0:
         raise GeometryError("a wheel axis needs a lateral component")
-    return math.copysign(settings.REFERENCE_SPEED / wheel.radius, -lateral)
+    axle_height = wheel.center[2] - ground_height
+    if not 0.0 < axle_height <= wheel.radius + CONTACT_TOLERANCE:
+        raise GeometryError(
+            f"the wheel does not touch the ground: axle {axle_height:.4f} m above it, radius {wheel.radius:.4f} m"
+        )
+    return math.copysign(settings.REFERENCE_SPEED / axle_height, -lateral)
 
 
 def reference_length(geometry: Geometry) -> float:
@@ -120,7 +127,7 @@ def render_case_parameters(geometry: Geometry, job: Job) -> str:
     lines.extend(_box_entry(name, box) for name, box in _refinement_boxes(geometry).items())
     lines.extend(
         f"{name}\n{{\n    origin {_vector(wheel.center)};\n    axis {_vector(wheel.axis)};\n"
-        f"    omega {_number(wheel_omega(wheel))};\n}}"
+        f"    omega {_number(wheel_omega(wheel, geometry.ground_height))};\n}}"
         for name, wheel in geometry.wheels.items()
     )
     return "\n".join(lines) + "\n"

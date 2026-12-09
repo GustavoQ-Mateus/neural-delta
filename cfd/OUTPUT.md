@@ -24,7 +24,7 @@ Uma pasta com `geometry.json` e um STL por modo.
 }
 ```
 
-Campos a mais, como `glb`, são ignorados. O STL precisa ser **ASCII**, porque o binário não guarda nome de sólido, com exatamente os sólidos `body`, `wheel_front_left`, `wheel_front_right`, `wheel_rear_left` e `wheel_rear_right`. `path` é relativo ao `geometry.json`. Comprimentos em metros, no referencial da FIA: X para trás, Y para a direita, Z para cima. O ar escoa no sentido de +X.
+Campos a mais, como `glb`, são ignorados. A rotação de cada roda é `reference_speed` dividida pela altura do eixo sobre o chão, `center[2] - ground_height`, para a parede ter a velocidade do chão no contato. Roda com essa altura maior que `radius` não toca o chão, e a execução falha. O STL precisa ser **ASCII**, porque o binário não guarda nome de sólido, com exatamente os sólidos `body`, `wheel_front_left`, `wheel_front_right`, `wheel_rear_left` e `wheel_rear_right`. `path` é relativo ao `geometry.json`. Comprimentos em metros, no referencial da FIA: X para trás, Y para a direita, Z para cima. O ar escoa no sentido de +X.
 
 ## Saída
 Um `result.tar.gz` por execução, ou seja, por modo e por malha. No bucket ele fica em `results/<geometry_version>/<modo>/<malha>/result.tar.gz`.

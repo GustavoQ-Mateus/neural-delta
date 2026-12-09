@@ -7,20 +7,32 @@ from nd_cfd.geometry import GeometryError, Wheel, load_geometry
 from nd_cfd.parameters import Job
 
 
-@pytest.mark.parametrize(("lateral_axis", "expected_sign"), [(-1.0, 1.0), (1.0, -1.0)])
-def test_wheel_rotates_so_that_the_contact_point_follows_the_air(lateral_axis: float, expected_sign: float) -> None:
-    wheel = Wheel(center=(0.0, 0.8, 0.3), radius=0.35, axis=(0.0, lateral_axis, 0.0))
+@pytest.mark.parametrize("lateral_axis", [-1.0, 1.0])
+def test_wall_speed_on_the_ground_equals_the_air_speed_when_axle_height_differs_from_radius(
+    lateral_axis: float,
+) -> None:
+    ground_height = -0.045
+    wheel = Wheel(center=(0.0, 0.8, 0.305), radius=0.36, axis=(0.0, lateral_axis, 0.0))
 
-    omega = parameters.wheel_omega(wheel)
+    omega = parameters.wheel_omega(wheel, ground_height)
 
-    assert omega == pytest.approx(expected_sign * settings.REFERENCE_SPEED / 0.35)
+    contact_from_axle = ground_height - wheel.center[2]
+    wall_speed_x = omega * wheel.axis[1] * contact_from_axle
+    assert wall_speed_x == pytest.approx(settings.REFERENCE_SPEED)
+
+
+def test_wheel_that_does_not_reach_the_ground_is_rejected() -> None:
+    wheel = Wheel(center=(0.0, 0.8, 0.4), radius=0.36, axis=(0.0, -1.0, 0.0))
+
+    with pytest.raises(GeometryError, match="does not touch the ground"):
+        parameters.wheel_omega(wheel, ground_height=0.0)
 
 
 def test_wheel_axis_without_lateral_component_is_rejected() -> None:
     wheel = Wheel(center=(0.0, 0.8, 0.3), radius=0.35, axis=(1.0, 0.0, 0.0))
 
-    with pytest.raises(GeometryError):
-        parameters.wheel_omega(wheel)
+    with pytest.raises(GeometryError, match="lateral"):
+        parameters.wheel_omega(wheel, ground_height=0.0)
 
 
 def test_domain_floor_is_the_ground_height(geometry_file: Path) -> None:
