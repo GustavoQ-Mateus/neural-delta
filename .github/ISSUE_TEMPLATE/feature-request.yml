@@ -1,0 +1,26 @@
+name: Feature request
+description: An idea for the simulator or the site.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: New scope enters through a specification in docs/specs/. The planned order is in docs/roadmap.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you want to do or understand that the project does not allow today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
