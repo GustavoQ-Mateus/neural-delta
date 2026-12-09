@@ -5,6 +5,8 @@ Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada
 ## Estado no fechamento da retomada, 2026-12-09
 **Último commit de código:** `10ce3d1`. Este relatório é o commit seguinte. Nada foi executado na AWS.
 
+**Correção depois da primeira execução na AWS, 2026-12-09:** o `up` em spot falhou no `apply` porque a EC2 não aceita modificar `instance_initiated_shutdown_behavior` em instância spot. O `6c4b6a7` passa a enviar o atributo só no sob demanda (`null` no spot, `terminate` no sob demanda), com o teste `infra/tests/shutdown_behavior.tftest.hcl`, rodado por `terraform test` com provedor simulado, sem tocar na conta, e por `infra/tests/test_shutdown_behavior.py`. Com o código antigo o teste do spot falha. O runbook ganhou o login com perfil nomeado e o registro de que a primeira execução entrou como root. As frases "Nada foi executado na AWS" deste relatório valem só até essa execução. A documentação da AWS consultada não afirma que uma instância spot one-time termina, e não para, quando o SO desliga. A conclusão vem do atributo real da instância, que a orquestradora leu como `terminate`, e fica sem confirmação na documentação.
+
 **Commits desta retomada**
 | Commit | O que fez |
 |---|---|
