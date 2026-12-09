@@ -3,5 +3,87 @@
     "title": "Neural Delta",
     "disclaimer": "Unofficial and non-commercial. Drivers, teams and championship use fictional names. Not affiliated with Formula 1, the FIA or any team. Public telemetry is downloaded by script on the user's machine and is never stored in this repository.",
     "otherLanguage": "Português"
+  },
+  "Aero": {
+    "title": "Aerodynamics",
+    "description": "Air flowing around the project's own formula car, with downforce, drag and wake.",
+    "link": "See the aerodynamics",
+    "loading": "Loading the scene",
+    "retry": "Try again",
+    "error": {
+      "missing": {
+        "title": "The scene has not been generated yet",
+        "detail": "The files that come out of the airflow calculation are not published. Nothing is shown in their place."
+      },
+      "unreachable": {
+        "title": "The scene could not be downloaded",
+        "detail": "Check your connection and try again."
+      },
+      "invalid": {
+        "title": "The scene files cannot be read",
+        "detail": "scene.json does not match the format this page expects. The browser console names the problem."
+      },
+      "geometry": {
+        "title": "The car model could not be loaded",
+        "detail": "A 3D file is missing or has no pressure data. The browser console names the file."
+      },
+      "webgl": {
+        "title": "This browser cannot draw the 3D scene",
+        "detail": "WebGL 2 is not available. The forces and legends keep working."
+      }
+    },
+    "mode": {
+      "legend": "Aerodynamic mode",
+      "CORNER_MODE": "Corner",
+      "STRAIGHT_MODE": "Straight",
+      "detail": {
+        "CORNER_MODE": "Wings at a higher angle",
+        "STRAIGHT_MODE": "Wings at a lower angle"
+      }
+    },
+    "speed": {
+      "label": "Speed",
+      "value": "{value} km/h"
+    },
+    "forces": {
+      "title": "Forces from the air",
+      "downforce": "Downforce",
+      "drag": "Drag",
+      "newtons": "{value} N",
+      "lifting": "Negative: the air lifts the car",
+      "arrows": "Both arrows share one scale. Where they sit on the car is schematic."
+    },
+    "flow": {
+      "title": "Air speed",
+      "unit": "share of the car's speed",
+      "below": "below {value}",
+      "between": "{from} to {to}",
+      "above": "above {value}",
+      "dashes": "Longer dashes mean faster air.",
+      "slowed": "Motion is {factor} times slower than real.",
+      "wake": "The plane behind the car shows the wake on the same scale."
+    },
+    "pressure": {
+      "title": "Surface pressure",
+      "unit": "pressure coefficient, Cp",
+      "below": "below {value}",
+      "between": "{from} to {to}",
+      "above": "above {value}",
+      "meaning": "Negative is suction. Positive is air pushing on the surface."
+    },
+    "illustration": {
+      "badge": "Illustration",
+      "notice": "Illustration, not calculated: {elements}.",
+      "streamlines": "streamlines",
+      "pressure": "surface pressure",
+      "wake": "wake"
+    },
+    "scene": {
+      "label": "3D view of the car and the air around it",
+      "wake": "Wake",
+      "pointerHelp": "Drag to turn, scroll or pinch to zoom.",
+      "keyboardHelp": "Keyboard: arrows move, Shift and arrows turn.",
+      "recentre": "Recentre"
+    }
   }
 }
