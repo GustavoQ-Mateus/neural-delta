@@ -10,9 +10,9 @@ A regra `data/` da linha 7 do `.gitignore` da raiz ignorava `web/src/aero/data/`
 
 Correção dentro do meu escopo: `!src/aero/data/` em `web/.gitignore` e o módulo commitado em `a3361ff`. O merge por squash apaga o intervalo quebrado.
 
-Para a orquestradora decidir, porque a raiz está fora do meu escopo:
-- trocar `data/` na raiz por um caminho mais específico, ou manter a exceção em `web/`;
-- conferir com `git status --ignored` se `sim/` e `cfd/` têm pasta de código chamada `data`, `cache`, `runs`, `build`, `dist` ou `bin`.
+Decisão da orquestradora: manter a regra `data/` do `.gitignore` da raiz e a negação `!src/aero/data/` em `web/.gitignore`. Nada muda na raiz.
+
+Fica como cuidado para quem mexer em `sim/` e `cfd/`: conferir com `git status --ignored` se alguma pasta de código chamada `data`, `cache`, `runs`, `build`, `dist` ou `bin` está sendo ignorada sem aviso.
 
 ## O que foi feito, por arquivo
 
@@ -183,7 +183,7 @@ Do `impeccable`, li os arquivos de referência direto. O binário do detector n�
 
 ## Em aberto
 1. Gerar a cena real em `web/public/aero/`, rodar `npm test` (CA-14), medir o CA-13 de novo e tirar os prints do CA-15 para `docs/midia/`.
-2. Decidir o `data/` do `.gitignore` da raiz.
+2. `data/` do `.gitignore` da raiz: decidido, fica como está, com a negação em `web/.gitignore`.
 3. Cena real: o `force_curve` precisa começar em 0 e ter passo de até 5 m/s, como já repassado à sessão do `sim`. Convém `pressure_map.minimum` e `maximum` representarem a faixa que se quer ver, porque definem as faixas de cor.
 4. Testar em celular de verdade.
 5. Console: `THREE.Clock: This module has been deprecated`. Vem de dentro do `@react-three/fiber` 9.8.2 com o three 0.187.0, não do nosso código.
