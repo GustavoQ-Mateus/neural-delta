@@ -5,13 +5,30 @@ from typing import Any
 
 from nd_cloud.shell import REGION, AwsCall, CommandError
 
-INSTANCE_TYPE = "c7a.8xlarge"
+INSTANCE_TYPE = "c7a.16xlarge"
 PUBLIC_IPV4_USD_PER_HOUR = 0.005
 GP3_USD_PER_GB_MONTH = 0.08
 VOLUME_GB = 100
 HOURS_PER_MONTH = 730
 SETUP_HOURS = 0.25
-HOURS_PER_JOB = {"coarse": 0.1, "standard": 1.5, "fine": 3.0}
+SECONDS_PER_HOUR = 3600
+
+MEASURED_CORES = 6
+MEASURED_STANDARD_CELLS = 3_756_404
+MEASURED_SECONDS_PER_ITERATION = 14.7
+MEASURED_MESHING_SECONDS = 1021
+STANDARD_BASE_CELL = 0.8
+FINE_BASE_CELL = 0.64
+SCALING_EFFICIENCY = 0.6
+
+MESH_CELLS = {
+    "coarse": 190_000,
+    "standard": MEASURED_STANDARD_CELLS,
+    "fine": round(MEASURED_STANDARD_CELLS * (STANDARD_BASE_CELL / FINE_BASE_CELL) ** 3),
+}
+MESH_ITERATIONS = {"coarse": 300, "standard": 2000, "fine": 2000}
+SOLVER_CORE_SECONDS_PER_CELL_ITERATION = MEASURED_SECONDS_PER_ITERATION * MEASURED_CORES / MEASURED_STANDARD_CELLS
+MESHING_CORE_SECONDS_PER_CELL = MEASURED_MESHING_SECONDS * MEASURED_CORES / MEASURED_STANDARD_CELLS
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,8 +50,23 @@ class Estimate:
         return hours * (self.instance_usd_per_hour + extras)
 
 
-def expected_hours(meshes: list[str]) -> float:
-    return SETUP_HOURS + sum(HOURS_PER_JOB[mesh] for mesh in meshes)
+def job_hours(mesh: str, cores: int) -> float:
+    core_seconds_per_cell = (
+        SOLVER_CORE_SECONDS_PER_CELL_ITERATION * MESH_ITERATIONS[mesh] + MESHING_CORE_SECONDS_PER_CELL
+    )
+    return MESH_CELLS[mesh] * core_seconds_per_cell / (cores * SCALING_EFFICIENCY) / SECONDS_PER_HOUR
+
+
+def expected_hours(meshes: list[str], cores: int) -> float:
+    return SETUP_HOURS + sum(job_hours(mesh, cores) for mesh in meshes)
+
+
+def instance_cores(aws: AwsCall) -> int:
+    response = aws("ec2", "describe-instance-types", "--instance-types", INSTANCE_TYPE)
+    types = response["InstanceTypes"]
+    if not types:
+        raise CommandError(f"{INSTANCE_TYPE} is not offered in {REGION}")
+    return int(types[0]["VCpuInfo"]["DefaultCores"])
 
 
 def spot_prices(aws: AwsCall, now: datetime) -> dict[str, float]:

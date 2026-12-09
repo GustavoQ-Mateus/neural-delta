@@ -6,18 +6,36 @@ Como subir, acompanhar, retomar, baixar e derrubar a CFD, conforme as ADRs 0009 
 | Pilha | Vida | Recursos |
 |---|---|---|
 | `infra/bootstrap/` | Longa, aplicada uma vez | Bucket do estado do Terraform e o alerta de orçamento de US$ 20 por mês, com avisos em 50%, 80% e 100% |
-| `infra/` | Só durante a execução | Uma c7a.8xlarge em us-east-1, o bucket de entrada, checkpoint, resultado e log, o papel da instância e um grupo de segurança sem porta de entrada |
+| `infra/` | Só durante a execução | Uma c7a.16xlarge, com 64 núcleos e 128 GiB, em us-east-1, o bucket de entrada, checkpoint, resultado e log, o papel da instância e um grupo de segurança sem porta de entrada |
 
 A instância constrói a imagem de `cfd/`, executa os pares de modo e malha em ordem, envia o estado ao bucket e se encerra sozinha. Ela também se encerra se algo falhar ou ao fim de 8 horas.
 
 ## Antes de começar
 - AWS CLI 2, Terraform 1.17, uv e Git.
-- Cota de pelo menos 32 vCPUs para instâncias padrão em us-east-1, sob demanda e spot. Conta nova costuma ter menos. Confira no console, em Service Quotas, ou pelo comando, e peça aumento se faltar:
+- Cota de pelo menos 64 vCPUs para instâncias padrão em us-east-1, sob demanda e spot, porque a c7a.16xlarge tem 64. Conta nova costuma ter menos, e `apply` com a cota baixa só falha depois do plano. Os códigos são `L-34B43A08` para spot e `L-1216C47A` para sob demanda.
+
+  1. Conferir o valor atual, uma vez por código:
+     ```powershell
+     aws service-quotas get-service-quota --service-code ec2 --quota-code L-34B43A08 --region us-east-1
+     aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --region us-east-1
+     ```
+     O campo `Value` tem de ser 64 ou mais.
+  2. Se faltar, pedir o aumento, também uma vez por código:
+     ```powershell
+     aws service-quotas request-service-quota-increase --service-code ec2 --quota-code L-34B43A08 --desired-value 64 --region us-east-1
+     aws service-quotas request-service-quota-increase --service-code ec2 --quota-code L-1216C47A --desired-value 64 --region us-east-1
+     ```
+     No console o mesmo pedido fica em Service Quotas, AWS services, Amazon EC2, nas cotas "All Standard (A, C, D, H, I, M, R, T, Z) Spot Instance Requests" e "Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances", com o botão Request increase at account level.
+  3. Acompanhar o pedido até o estado `APPROVED`:
+     ```powershell
+     aws service-quotas list-requested-service-quota-change-history --service-code ec2 --region us-east-1
+     ```
+     Enquanto estiver `PENDING` ou `CASE_OPENED`, não rode o `up`.
+- O alerta de orçamento precisa contar o gasto antes dos créditos. A API do AWS Budgets liga `IncludeCredit` por padrão, o que desconta o crédito do gasto e pode impedir que o alerta dispare em conta com crédito. O Terraform de `infra/bootstrap/` desliga a opção, com `include_credit = false`. Confira na conta depois do `bootstrap`:
   ```powershell
-  aws service-quotas get-service-quota --service-code ec2 --quota-code L-34B43A08 --region us-east-1
-  aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --region us-east-1
+  aws budgets describe-budget --account-id <conta> --budget-name neural-delta-monthly --query Budget.CostTypes --region us-east-1
   ```
-  A primeira é a de spot e a segunda a de sob demanda.
+  O campo `IncludeCredit` tem de ser `false`. No console, em Billing and Cost Management, Budgets, `neural-delta-monthly`, Edit, Advanced options, a caixa Credits fica desmarcada. O alerta avisa e não para o gasto, e o Budgets atualiza os valores a cada 8 a 24 horas.
 
 ### Sessão temporária
 Nunca use chave de longa duração. Abra a sessão com `aws login`, ou `aws sso login` se a conta usar o IAM Identity Center, e entregue as credenciais temporárias ao Terraform só nesta janela:
@@ -42,7 +60,7 @@ Remove-Item Env:TF_VAR_alert_email
 
 O estado desta pilha fica em `infra/bootstrap/terraform.tfstate`, fora do git. Guarde o arquivo. Se perder, recupere com `terraform import` do bucket `neural-delta-tfstate-<conta>` e do orçamento `<conta>:neural-delta-monthly`.
 
-O orçamento ignora créditos, para o uso pago por crédito também disparar os avisos.
+O orçamento ignora créditos, para o uso pago por crédito também disparar os avisos. A conferência está em Antes de começar.
 
 Ative uma vez a tag de alocação de custo `project`, no console de Billing, em Cost allocation tags. Ela só aparece para ativar depois do primeiro recurso criado e leva até 24 horas.
 
@@ -58,7 +76,19 @@ uv run --directory infra python -m nd_cloud up --geometry-dir C:\caminho\complet
 
 Ele mostra a conta e pede confirmação, consulta o preço spot do momento em cada zona, mostra a duração e o custo estimados e o teto pelo tempo máximo, pede confirmação e só então chama o `terraform apply`, que mostra o plano e pede `yes` de novo. **Copie a saída com a estimativa para o changelog da spec**, CA-04 e CA-09.
 
-Por padrão roda `CORNER_MODE` e `STRAIGHT_MODE` na malha `standard`. Outras opções:
+Por padrão roda `CORNER_MODE` e `STRAIGHT_MODE` na malha `standard`. O comando mostra também os núcleos da instância, lidos da AWS, e a eficiência paralela que a estimativa de duração supõe.
+
+**Primeira execução paga.** Ela começa pela malha `standard`, que é a padrão. A instância malha e roda o `checkMesh` de um par antes do solver. Se o `surfaceCheck`, o `checkMesh` ou a verificação do limite de células falhar, o executor sai com erro antes do `simpleFoam`, a instância envia os logs ao bucket e se encerra sozinha, e o custo fica nos minutos da malha. O autor confere o log do `checkMesh` no S3:
+
+```powershell
+$bucket = terraform -chdir=infra output -raw bucket
+aws s3 cp "s3://$bucket/logs/<versão>/CORNER_MODE/standard/log.checkMesh" -
+aws s3 cp "s3://$bucket/logs/<versão>/STRAIGHT_MODE/standard/log.checkMesh" -
+```
+
+O texto tem de terminar em `Mesh OK.`, com a assimetria máxima de até 4. Limite: a malha do `STRAIGHT_MODE` só é verificada depois que o solver do `CORNER_MODE` termina, porque os pares rodam em ordem. Para ver a malha de um modo sem pagar o solver do outro, suba um modo por vez com `--job`.
+
+Outras opções:
 
 | Opção | Efeito |
 |---|---|
@@ -128,6 +158,22 @@ uv run --directory infra python -m nd_cloud leftovers
 Aceita só o bucket de estado e o orçamento `neural-delta-monthly`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. A primeira linha da saída traz a conta e o papel consultados, e a conta tem de ser a mesma da subida. Copie a saída inteira para o changelog.
 
 ## 9. Custo, CA-09
+### Estimativa para a c7a.16xlarge
+Base medida: malha `standard` do `CORNER_MODE` na geometria 1.0.0, 3.756.404 células, 6 núcleos de um notebook com Docker, 14,7 s por iteração do solver e 1021 s no `snappyHexMesh`. A malha `fine` tem base de 0,64 m em vez de 0,8 m, o que dá cerca de 7,34 milhões de células, 1,95 vez a `standard`. A escala para 64 núcleos é uma hipótese, ainda não medida na instância: o modelo divide o trabalho em núcleos-segundo por 64 e por uma eficiência paralela. O preço do `up` é o consultado na hora. Os valores abaixo usam sob demanda de US$ 3,28 por hora e spot de US$ 1,00 por hora, mais US$ 0,016 por hora de IPv4 e disco, de referência pública de terceiros que o comando confirma na AWS.
+
+| Plano | Duração com eficiência de 100% | Duração com 60% | Duração com 40% | Custo sob demanda com 60% | Custo spot com 60% |
+|---|---|---|---|---|---|
+| Uma `standard` | 1,0 h | 1,6 h | 2,2 h | US$ 5,2 | US$ 1,6 |
+| Duas `standard`, os dois modos | 1,8 h | 2,9 h | 4,2 h | US$ 9,5 | US$ 2,9 |
+| Uma `fine` | 1,8 h | 2,8 h | 4,1 h | US$ 9,3 | US$ 2,9 |
+| Duas `standard` e uma `fine` | 3,4 h | 5,5 h | 8,1 h | US$ 18,1 | US$ 5,6 |
+
+As durações incluem 0,25 h de preparação da instância. Com 40% de eficiência o plano completo sob demanda custaria cerca de US$ 26,7, acima do orçamento de US$ 20, e o teto de 8 horas sob demanda é de US$ 26,4. Em spot, os mesmos planos ficam abaixo de US$ 9.
+
+### Memória
+O pico medido do contêiner no `coarse` da 1.0.2, 190 mil células e 6 processos, é de 595 MiB, somando malha e solver. Por célula são cerca de 3,2 KiB, já com o custo fixo dos processos. Na `fine`, com 7,34 milhões de células, a conta linear dá cerca de 23 GiB. Somando 0,5 GiB por processo de reserva para os 64 processos e 3 GiB de sistema e Docker, o total fica perto de 58 GiB, contra 128 GiB da instância. As `standard` de 3,76 milhões de células rodaram dentro da VM do Docker de 8 GiB, o que também limita o pico delas a menos de 8 GiB. É uma estimativa por escala linear. A instância não tem acesso de entrada e o script dela não registra o pico de memória, então o valor real da `standard` na c7a.16xlarge fica sem medida até o script passar a registrá-lo.
+
+### Registro
 Depois de 24 horas, no console da AWS, em Cost Explorer, filtre pela tag `project = neural-delta` no dia da execução. Confira também em Budgets que o `neural-delta-monthly` existe.
 
 | Data | Pares de modo e malha | Compra e zona | Duração estimada | Custo estimado | Duração real | Custo real |

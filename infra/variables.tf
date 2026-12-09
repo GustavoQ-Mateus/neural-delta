@@ -9,6 +9,16 @@ variable "purchase_option" {
   }
 }
 
+variable "instance_type" {
+  description = "Instance type of the c7a family, sent by the cost command so that the estimate and the instance agree."
+  type        = string
+
+  validation {
+    condition     = startswith(var.instance_type, "c7a.")
+    error_message = "instance_type must belong to the c7a family of ADR 0011."
+  }
+}
+
 variable "availability_zone" {
   description = "Zone of us-east-1, chosen by the command line from the current spot prices."
   type        = string

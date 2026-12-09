@@ -5,7 +5,7 @@ from pathlib import Path
 
 from nd_cloud import shell
 from nd_cloud.leftovers import report_leftovers
-from nd_cloud.pricing import HOURS_PER_JOB
+from nd_cloud.pricing import MESH_CELLS
 from nd_cloud.results import fetch, show_status
 from nd_cloud.up import Operator, UpOptions, bring_up
 
@@ -51,8 +51,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def _job(value: str) -> tuple[str, str]:
     mode, _, mesh = value.partition(":")
-    if mode not in MODES or mesh not in HOURS_PER_JOB:
-        raise argparse.ArgumentTypeError(f"expected MODE:mesh, with {MODES} and {sorted(HOURS_PER_JOB)}")
+    if mode not in MODES or mesh not in MESH_CELLS:
+        raise argparse.ArgumentTypeError(f"expected MODE:mesh, with {MODES} and {sorted(MESH_CELLS)}")
     return mode, mesh
 
 

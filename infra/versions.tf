@@ -25,9 +25,7 @@ provider "aws" {
 }
 
 locals {
-  region        = "us-east-1"
-  instance_type = "c7a.8xlarge"
-  cores         = 32
-  name          = "neural-delta-cfd"
-  tags          = { project = "neural-delta" }
+  region = "us-east-1"
+  name   = "neural-delta-cfd"
+  tags   = { project = "neural-delta" }
 }

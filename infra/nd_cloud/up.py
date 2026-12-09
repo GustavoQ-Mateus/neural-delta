@@ -4,7 +4,16 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from nd_cloud.pricing import INSTANCE_TYPE, VOLUME_GB, Estimate, expected_hours, on_demand_price, spot_prices
+from nd_cloud.pricing import (
+    INSTANCE_TYPE,
+    SCALING_EFFICIENCY,
+    VOLUME_GB,
+    Estimate,
+    expected_hours,
+    instance_cores,
+    on_demand_price,
+    spot_prices,
+)
 from nd_cloud.shell import AwsCall, Completed, identify_account
 
 VARIABLES_FILE = "run.auto.tfvars.json"
@@ -43,6 +52,8 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
     print(line)
     if not operator.confirms("Is this the account that must pay for this run?"):
         return _stop()
+    cores = instance_cores(operator.aws)
+    print(f"{INSTANCE_TYPE}: {cores} cores, one MPI process per core")
     prices = spot_prices(operator.aws, datetime.now(UTC))
     for zone, price in prices.items():
         print(f"spot {INSTANCE_TYPE} in {zone}: US$ {price:.4f} per hour")
@@ -52,7 +63,7 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
         return 1
     purchase = "on-demand" if options.on_demand else "spot"
     price = on_demand_price(operator.aws) if options.on_demand else prices[zone]
-    if not _approve(options, operator, purchase, zone, price):
+    if not _approve(options, operator, cores, purchase, zone, price):
         return _stop()
     initialised = operator.terraform(
         "init", "-input=false", "-reconfigure", f"-backend-config=bucket=neural-delta-tfstate-{account}"
@@ -63,23 +74,30 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
     if outcome.code == 0:
         return 0
     if any(marker in outcome.errors for marker in QUOTA_MARKERS):
-        print("The account quota is below 32 vCPUs for this purchase option, see the runbook.")
+        print(
+            f"The account quota is below the {cores} vCPUs of {INSTANCE_TYPE} for this purchase option, "
+            "see the runbook."
+        )
         return outcome.code
     if purchase != "spot" or not any(marker in outcome.errors for marker in NO_CAPACITY_MARKERS):
         return outcome.code
     print(f"There is no spot capacity in {zone}. ADR 0011 allows the same instance on demand.")
-    if not _approve(options, operator, "on-demand", zone, on_demand_price(operator.aws)):
+    if not _approve(options, operator, cores, "on-demand", zone, on_demand_price(operator.aws)):
         return _stop()
     return _apply(options, operator, "on-demand", zone).code
 
 
-def _approve(options: UpOptions, operator: Operator, purchase: str, zone: str, price: float) -> bool:
-    hours = options.hours or expected_hours([mesh for _, mesh in options.jobs])
+def _approve(options: UpOptions, operator: Operator, cores: int, purchase: str, zone: str, price: float) -> bool:
+    hours = options.hours or expected_hours([mesh for _, mesh in options.jobs], cores)
     estimate = Estimate(hours, price, options.maximum_hours)
     print()
     print(f"purchase: {purchase} in {zone}, US$ {price:.4f} per hour")
     print(f"runs: {', '.join(f'{mode}/{mesh}' for mode, mesh in options.jobs)}")
     print(f"estimated duration: {estimate.hours:.2f} h, estimated cost: US$ {estimate.total_usd:.2f}")
+    print(
+        f"the duration assumes {SCALING_EFFICIENCY:.0%} parallel efficiency on {cores} cores, "
+        "a hypothesis not yet measured"
+    )
     print(f"the instance shuts down after {options.maximum_hours} h, ceiling: US$ {estimate.ceiling_usd:.2f}")
     print()
     return operator.confirms("Apply this plan?")
@@ -88,6 +106,7 @@ def _approve(options: UpOptions, operator: Operator, purchase: str, zone: str, p
 def _apply(options: UpOptions, operator: Operator, purchase: str, zone: str) -> Completed:
     variables = {
         "purchase_option": purchase,
+        "instance_type": INSTANCE_TYPE,
         "availability_zone": zone,
         "geometry_dir": options.geometry_directory.resolve().as_posix(),
         "jobs": [{"mode": mode, "mesh": mesh} for mode, mesh in options.jobs],

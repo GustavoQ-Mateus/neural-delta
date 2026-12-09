@@ -44,9 +44,17 @@ resource "aws_security_group" "runner" {
   }
 }
 
+data "aws_ec2_instance_type" "runner" {
+  instance_type = var.instance_type
+}
+
+locals {
+  cores = data.aws_ec2_instance_type.runner.default_cores
+}
+
 resource "aws_instance" "runner" {
   ami                                  = data.aws_ami.al2023.id
-  instance_type                        = local.instance_type
+  instance_type                        = var.instance_type
   subnet_id                            = data.aws_subnet.selected.id
   vpc_security_group_ids               = [aws_security_group.runner.id]
   associate_public_ip_address          = true

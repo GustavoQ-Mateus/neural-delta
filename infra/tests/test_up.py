@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from nd_cloud.pricing import VOLUME_GB
+from nd_cloud.pricing import INSTANCE_TYPE, VOLUME_GB
 from nd_cloud.shell import Completed
 from nd_cloud.up import VARIABLES_FILE, Operator, UpOptions, bring_up
 
@@ -37,6 +37,7 @@ class FakeCloud:
             "get-caller-identity": {"Account": "111111111111", "Arn": "arn:aws:iam::111111111111:user/test"},
             "describe-spot-price-history": SPOT_HISTORY,
             "get-products": ON_DEMAND,
+            "describe-instance-types": {"InstanceTypes": [{"VCpuInfo": {"DefaultCores": 64}}]},
         }
         return responses[operation]
 
@@ -86,8 +87,12 @@ def test_confirmed_run_applies_spot_in_the_cheapest_zone_after_showing_the_cost(
     assert code == 0
     assert variables["availability_zone"] == "us-east-1b"
     assert variables["volume_size_gb"] == VOLUME_GB
+    assert variables["instance_type"] == INSTANCE_TYPE
     assert cloud.purchases == ["spot"]
-    assert "estimated cost: US$" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "estimated cost: US$" in output
+    assert "64 cores" in output
+    assert "a hypothesis" in output
 
 
 def test_missing_spot_capacity_offers_on_demand_only_with_a_new_confirmation(tmp_path: Path) -> None:
