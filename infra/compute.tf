@@ -51,6 +51,8 @@ data "aws_ec2_instance_type" "runner" {
 locals {
   cores                = data.aws_ec2_instance_type.runner.default_cores
   final_upload_minutes = 15
+  # EC2 refuses to modify this attribute on a spot instance, so only the on demand reserve sends it.
+  shutdown_behavior = var.purchase_option == "spot" ? null : "terminate"
 }
 
 resource "aws_instance" "runner" {
@@ -60,7 +62,7 @@ resource "aws_instance" "runner" {
   vpc_security_group_ids               = [aws_security_group.runner.id]
   associate_public_ip_address          = true
   iam_instance_profile                 = aws_iam_instance_profile.runner.name
-  instance_initiated_shutdown_behavior = "terminate"
+  instance_initiated_shutdown_behavior = local.shutdown_behavior
   user_data_replace_on_change          = true
   volume_tags                          = local.tags
 
