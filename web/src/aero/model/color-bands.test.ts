@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandIndex, bandsInRange, pressureBandEdges, VELOCITY_BAND_EDGES } from "./color-bands";
+import { bandIndex, bandsInRange, pressureBandEdges, VELOCITY_BAND_EDGES, openEndedBands } from "./color-bands";
 
 describe("velocity bands", () => {
   it.each([
@@ -36,5 +36,25 @@ describe("pressure bands", () => {
     const bands = bandsInRange([-2.5, -1.5, -0.5, 0.5, 1.5, 2.5], -2.4, 1);
 
     expect(bands).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("openEndedBands", () => {
+  const edges = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
+
+  it("the first and last bands listed take every value beyond them, as the car paints it", () => {
+    const limits = openEndedBands(edges, [1, 2, 3]);
+
+    expect(limits).toEqual([
+      { band: 1, from: undefined, to: -1.5 },
+      { band: 2, from: -1.5, to: -0.5 },
+      { band: 3, from: -0.5, to: undefined },
+    ]);
+  });
+
+  it("a single band keeps both of its limits", () => {
+    const limits = openEndedBands(edges, [3]);
+
+    expect(limits).toEqual([{ band: 3, from: -0.5, to: 0.5 }]);
   });
 });

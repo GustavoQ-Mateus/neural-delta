@@ -25,6 +25,16 @@ export function bandsInRange(edges: readonly number[], minimum: number, maximum:
   return Array.from({ length: last - first + 1 }, (_, offset) => first + offset);
 }
 
+export function openEndedBands(edges: readonly number[], bands: readonly number[]) {
+  const last = bands.length - 1;
+
+  return bands.map((band, position) => ({
+    band,
+    from: position === 0 && last > 0 ? undefined : edges[band - 1],
+    to: position === last && last > 0 ? undefined : edges[band],
+  }));
+}
+
 function niceStep(rough: number): number {
   const magnitude = 10 ** Math.floor(Math.log10(rough));
   const multiple = NICE_STEPS.find((step) => step * magnitude >= rough) ?? 10;

@@ -1,4 +1,5 @@
-export const LONGEST_ARROW = 2.8;
+export const LONGEST_ARROW = 2.2;
+export const ARROW_CLEARANCE = 0.14;
 
 const LEADER_OFFSET = 18;
 const EDGE_MARGIN = 8;

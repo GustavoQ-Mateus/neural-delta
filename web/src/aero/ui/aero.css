@@ -4,6 +4,7 @@
   min-height: 100svh;
   font-size: var(--text-app);
   line-height: var(--leading-app);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .aero h2,
@@ -12,6 +13,19 @@
 .aero dd {
   margin: 0;
   padding: 0;
+}
+
+.aero-link,
+.aero-button,
+.aero-segment {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.aero-link:active {
+  opacity: 0.6;
 }
 
 .aero-bar {
@@ -55,9 +69,13 @@
 
 .aero-view {
   position: relative;
-  height: 62svh;
+  height: min(62svh, 100vw);
   min-height: 18rem;
   overflow: hidden;
+}
+
+.aero-view canvas {
+  touch-action: pan-y !important;
 }
 
 .aero-leaders {
@@ -181,6 +199,10 @@ legend.aero-heading {
   border-radius: var(--radius-control);
   text-align: center;
   pointer-events: none;
+}
+
+.aero-segment input:active:not(:checked) + span {
+  background: var(--color-skeleton);
 }
 
 .aero-segment input:checked + span {
@@ -342,9 +364,18 @@ legend.aero-heading {
   text-wrap: balance;
 }
 
+.aero-help-touch {
+  display: none;
+}
+
 @media (pointer: coarse) {
-  .aero-help-keys {
+  .aero-help-keys,
+  .aero-help-pointer {
     display: none;
+  }
+
+  .aero-help-touch {
+    display: inline;
   }
 }
 
@@ -365,8 +396,13 @@ legend.aero-heading {
     min-height: 0;
   }
 
+  .aero-view canvas {
+    touch-action: none !important;
+  }
+
   .aero-panel {
     overflow-y: auto;
+    overscroll-behavior: contain;
     border-top: 0;
     border-left: var(--hairline) solid var(--color-line);
   }

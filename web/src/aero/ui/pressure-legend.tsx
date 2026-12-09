@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import type { PressureMap } from "../data/scene-types";
-import { bandsInRange, pressureBandEdges } from "../model/color-bands";
+import { bandsInRange, openEndedBands, pressureBandEdges } from "../model/color-bands";
 import { PRESSURE_TOKENS } from "../scene/scene-palette";
 import { BandScale } from "./band-scale";
 import { IllustrationBadge } from "./illustration-badge";
@@ -11,11 +11,10 @@ export function PressureLegend({ pressureMap }: { pressureMap: PressureMap }) {
   const t = useTranslations("Aero.pressure");
   const format = useFormatter();
   const edges = pressureBandEdges(pressureMap.minimum, pressureMap.maximum);
-  const value = (edge: number) => format.number(edge, { maximumFractionDigits: 2 });
-  const bands = bandsInRange(edges, pressureMap.minimum, pressureMap.maximum).map((band) => {
+  const value = (edge?: number) => format.number(Number(edge), { maximumFractionDigits: 2 });
+  const listed = bandsInRange(edges, pressureMap.minimum, pressureMap.maximum);
+  const bands = openEndedBands(edges, listed).map(({ band, from, to }) => {
     const token = PRESSURE_TOKENS[band];
-    const from = edges[band - 1];
-    const to = edges[band];
     if (from === undefined) {
       return { token, label: t("below", { value: value(to) }) };
     }

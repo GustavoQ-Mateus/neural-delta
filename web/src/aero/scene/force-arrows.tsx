@@ -4,14 +4,13 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import { Group, Mesh, Vector3 } from "three";
 import type { Bounds } from "../model/camera-framing";
-import { arrowLength } from "../model/arrow-layout";
+import { ARROW_CLEARANCE, arrowLength } from "../model/arrow-layout";
 import type { Forces } from "../model/force-curve";
 import { Arrow, HEAD_LENGTH } from "./arrow";
 import type { BlendRef } from "./blend";
 import type { SceneAnchors } from "./label-projector";
 
 const SHORTEST_VISIBLE = 0.005;
-const CLEARANCE = 0.14;
 const LARGEST_HEAD_SHARE = 0.55;
 
 type ForceArrowsProps = {
@@ -34,14 +33,14 @@ export function ForceArrows({ car, corner, straight, largest, blendRef, ink, anc
 
     const load = mix(corner.downforce, straight.downforce);
     const loadLength = arrowLength(load, largest);
-    const roof = new Vector3(middle, car.maximum[1] + CLEARANCE, (car.minimum[2] + car.maximum[2]) / 2);
+    const roof = new Vector3(middle, car.maximum[1] + ARROW_CLEARANCE, (car.minimum[2] + car.maximum[2]) / 2);
     const above = roof.clone().setY(roof.y + loadLength);
     shape(downforce.current, load < 0 ? roof : above, loadLength);
     downforce.current?.rotation.set(load < 0 ? 0 : Math.PI, 0, 0);
     anchors.current.downforce.copy(above);
 
     const resistance = arrowLength(mix(corner.drag, straight.drag), largest);
-    const tail = new Vector3(middle, car.maximum[1] + CLEARANCE, car.minimum[2]);
+    const tail = new Vector3(middle, car.maximum[1] + ARROW_CLEARANCE, car.minimum[2]);
     shape(drag.current, tail, resistance);
     anchors.current.drag.copy(tail).setZ(tail.z - resistance);
   });

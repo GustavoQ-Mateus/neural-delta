@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Vector3 } from "three";
 import type { LoadedScene } from "../data/load-scene";
 import { MODES, type Mode } from "../data/scene-types";
-import { pressureBandEdges } from "../model/color-bands";
+import { bandsInRange, pressureBandEdges } from "../model/color-bands";
 import { interpolateForces, KMH_PER_METER_PER_SECOND, largestForce } from "../model/force-curve";
 import { blendTarget } from "../model/mode-transition";
 import { BlendDriver } from "./blend-driver";
@@ -39,11 +39,14 @@ export function SceneContent(props: SceneContentProps) {
   const blendRef = useRef(blendTarget(mode));
   const anchors = useRef<SceneAnchors>({ downforce: new Vector3(), drag: new Vector3(), wake: new Vector3() });
   const extents = useMemo(() => measureScene(data), [data]);
-  const edges = useMemo(
+  const pressureScales = useMemo(
     () =>
-      MODES.map((name) =>
-        pressureBandEdges(scene.modes[name].pressure_map.minimum, scene.modes[name].pressure_map.maximum),
-      ),
+      MODES.map((name) => {
+        const { minimum, maximum } = scene.modes[name].pressure_map;
+        const edges = pressureBandEdges(minimum, maximum);
+
+        return { edges, bands: bandsInRange(edges, minimum, maximum) };
+      }),
     [scene],
   );
   const largest = useMemo(() => largestForce(scene.modes), [scene]);
@@ -77,7 +80,8 @@ export function SceneContent(props: SceneContentProps) {
               side={side}
               blendRef={blendRef}
               colors={palette.pressure}
-              edges={edges[index]}
+              edges={pressureScales[index].edges}
+              bands={pressureScales[index].bands}
               ink={palette.ink}
             />
             <Streamlines

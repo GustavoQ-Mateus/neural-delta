@@ -104,7 +104,9 @@ export function SceneStage({ data, mode, speedKmh, forces, moving, reducedMotion
             <p className="aero-notice">{t("illustration.notice", { elements: format.list(illustrations) })}</p>
           )}
           <p id={helpId} className="aero-help">
-            <span>{t("scene.pointerHelp")}</span> <span className="aero-help-keys">{t("scene.keyboardHelp")}</span>
+            <span className="aero-help-pointer">{t("scene.pointerHelp")}</span>
+            <span className="aero-help-touch">{t("scene.touchHelp")}</span>{" "}
+            <span className="aero-help-keys">{t("scene.keyboardHelp")}</span>
           </p>
         </div>
         <button type="button" className="aero-button" onClick={() => setResetRequest((count) => count + 1)}>
