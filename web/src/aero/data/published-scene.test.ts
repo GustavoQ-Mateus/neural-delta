@@ -9,6 +9,7 @@ import { MODES } from "./scene-types";
 import { validateScene } from "./validate-scene";
 
 const SIZE_LIMIT_BYTES = 10 * 1000 * 1000;
+const FIXTURE_BUILD_TIMEOUT_MS = 30 * 1000;
 const PUBLISHED = fileURLToPath(new URL("../../../public/aero", import.meta.url));
 const published = existsSync(join(PUBLISHED, "scene.json"));
 
@@ -23,7 +24,7 @@ function filesUnder(directory: string): string[] {
 }
 
 describe("scene size budget", () => {
-  it("heaviest test fixture stays inside the 10 MB limit it simulates", () => {
+  it("heaviest test fixture stays inside the 10 MB limit it simulates", { timeout: FIXTURE_BUILD_TIMEOUT_MS }, () => {
     const { files } = buildTestFixture({ stress: true });
 
     const total = [...files.values()].reduce((sum, content) => sum + content.byteLength, 0);
