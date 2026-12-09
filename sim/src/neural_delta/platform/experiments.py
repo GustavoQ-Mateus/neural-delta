@@ -1,8 +1,10 @@
 import os
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
+from enum import StrEnum
 from pathlib import Path
+from typing import Final, Literal
 
 import structlog
 
@@ -17,13 +19,19 @@ from neural_delta.platform.regulation import REGULATION_EDITION
 
 PHYSICS_MODEL_VERSION = "none"
 ARTIFACTS_DIRECTORY = Path("mlflow") / "artifacts"
-OPTIONAL_FIELDS = frozenset({"geometry_version"})
+NO_SEED: Final = "none"
+OPTIONAL_FIELDS = frozenset({"geometry_version", "extra_tags"})
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
+
+
+class RunKind(StrEnum):
+    SEEDED = "seeded"
+    CFD = "cfd"
 
 
 @dataclass(frozen=True, slots=True)
 class ExperimentRecord:
-    seed: int | None
+    seed: int | Literal["none"] | None
     hyperparameters: Mapping[str, int | float | str]
     git_commit: str | None
     git_dirty: bool | None
@@ -32,12 +40,20 @@ class ExperimentRecord:
     regulation_edition: str | None = REGULATION_EDITION
     physics_model_version: str | None = PHYSICS_MODEL_VERSION
     geometry_version: str | None = None
+    kind: RunKind = RunKind.SEEDED
+    extra_tags: Mapping[str, str] = field(default_factory=dict[str, str])
 
 
 class IncompleteRecordError(Exception):
     def __init__(self, missing_fields: tuple[str, ...]) -> None:
         super().__init__(f"experiment run refused, missing required fields: {', '.join(missing_fields)}")
         self.missing_fields = missing_fields
+
+
+class SeedNotAllowedError(Exception):
+    def __init__(self, kind: RunKind) -> None:
+        super().__init__(f"experiment run refused, a {kind.value} run needs an integer seed, not '{NO_SEED}'")
+        self.kind = kind
 
 
 class DeletedExperimentError(Exception):
@@ -63,6 +79,8 @@ def ensure_complete(record: ExperimentRecord) -> None:
     )
     if missing_fields:
         raise IncompleteRecordError(missing_fields)
+    if record.seed == NO_SEED and record.kind is not RunKind.CFD:
+        raise SeedNotAllowedError(record.kind)
 
 
 @contextmanager
@@ -114,6 +132,7 @@ def _tags(record: ExperimentRecord) -> dict[str, str]:
         "nd.regulation_edition": str(record.regulation_edition),
         "nd.physics_model_version": str(record.physics_model_version),
         **{f"nd.env.{name}": version for name, version in record.environment.items()},
+        **record.extra_tags,
     }
     if record.geometry_version:
         tags["nd.geometry_version"] = record.geometry_version

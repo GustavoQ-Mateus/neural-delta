@@ -8,8 +8,11 @@ from mlflow.exceptions import MlflowException
 
 from neural_delta.platform.config import LogLevel
 from neural_delta.platform.experiments import (
+    NO_SEED,
     ExperimentRecord,
     IncompleteRecordError,
+    RunKind,
+    SeedNotAllowedError,
     ensure_complete,
     experiment_run,
 )
@@ -126,3 +129,52 @@ def test_failure_to_terminate_a_successful_run_is_raised(data_dir: Path) -> None
         ) as run,
     ):
         run.client.delete_run(run.run_id)
+
+
+def test_a_cfd_run_may_record_that_it_has_no_seed() -> None:
+    ensure_complete(replace(COMPLETE_RECORD, seed=NO_SEED, kind=RunKind.CFD))
+
+
+@pytest.mark.parametrize("kind", [kind for kind in RunKind if kind is not RunKind.CFD])
+def test_a_run_that_is_not_cfd_refuses_the_no_seed_value(kind: RunKind) -> None:
+    with pytest.raises(SeedNotAllowedError, match="seed"):
+        ensure_complete(replace(COMPLETE_RECORD, seed=NO_SEED, kind=kind))
+
+
+@pytest.mark.parametrize("kind", list(RunKind))
+def test_every_kind_of_run_accepts_an_integer_seed(kind: RunKind) -> None:
+    ensure_complete(replace(COMPLETE_RECORD, seed=7, kind=kind))
+
+
+def test_a_cfd_run_still_needs_the_seed_field() -> None:
+    with pytest.raises(IncompleteRecordError, match="seed"):
+        ensure_complete(replace(COMPLETE_RECORD, seed=None, kind=RunKind.CFD))
+
+
+def test_a_refused_no_seed_run_creates_nothing(data_dir: Path) -> None:
+    with (
+        pytest.raises(SeedNotAllowedError),
+        experiment_run(
+            tracking_uri=f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}",
+            data_dir=data_dir,
+            experiment_name="smoke",
+            record=replace(COMPLETE_RECORD, seed=NO_SEED),
+        ),
+    ):
+        pass
+
+    assert not data_dir.exists()
+
+
+@pytest.mark.integration
+def test_the_no_seed_value_and_the_extra_tags_are_stored_on_the_run(data_dir: Path) -> None:
+    data_dir.mkdir()
+    tracking_uri = f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}"
+    record = replace(COMPLETE_RECORD, seed=NO_SEED, kind=RunKind.CFD, extra_tags={"nd.cfd.mesh": "medium"})
+
+    with experiment_run(tracking_uri=tracking_uri, data_dir=data_dir, experiment_name="cfd", record=record) as run:
+        pass
+
+    stored = MlflowClient(tracking_uri=tracking_uri).get_run(run.run_id)
+    assert stored.data.params["seed"] == "none"
+    assert stored.data.tags["nd.cfd.mesh"] == "medium"
