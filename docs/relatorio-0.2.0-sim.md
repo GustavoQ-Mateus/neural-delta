@@ -2,7 +2,7 @@
 
 Status: final da `sim`. Tudo o que a spec pede à `sim` está implementado e verificado com dados sintéticos. O que depende do resultado real da CFD está listado em "Pendente do resultado real da CFD".
 Branch: `feature/simulacao-aerodinamica-sim`
-Último commit de código: `1cb1cc2`, da spec 0.2.1. O estado de 0.2.0 abaixo, de `7ea9fdf`, continua valendo para tudo o que a 0.2.1 não troca. Os critérios CA-05, CA-06 e CA-10 foram trocados pela spec 0.2.1, ver "Spec 0.2.1, critérios novos do pós-processamento".
+Último commit de código: `01c0a76`, da spec 0.2.1. O estado de 0.2.0 abaixo, de `7ea9fdf`, continua valendo para tudo o que a 0.2.1 não troca. Os critérios CA-05, CA-06 e CA-10 foram trocados pela spec 0.2.1, ver "Spec 0.2.1, critérios novos do pós-processamento".
 
 ## Estado atual
 
@@ -35,6 +35,7 @@ Mudou só `cfd_results/convergence.py` e `cfd_results/comparison.py`, com os tes
 - **Janela curta.** Com menos de 6000 iterações na janela, o relatório não calcula lotes nem `u`, relata a média da janela (ou da série inteira, quando tem até 1000 iterações) e reprova com `only N iterations of window after the first 1000 of M, at least 6000 are needed`. Assim o `aero postprocess` não quebra com execução curta e ainda registra a execução no MLflow, como antes.
 - **Tolerância de arredondamento.** As comparações `<=` do CA-05 somam `ROUNDING_TOLERANCE = 1e-12`, porque uma série constante pode dar médias de metades diferentes por um bit e o limite delas é zero.
 - **CA-06 por modo, como na 0.2.0.** O pós-processamento compara as duas malhas mais finas, por número de células, de cada modo que tenha duas execuções. A spec 0.2.1 cita só o modo de curva, e o modo de reta com uma execução só aparece como `not evaluated`. Se o balde tiver `coarse` e `standard` e não tiver `fine`, o comando compara `coarse` e `standard`, o que a spec não pede. Quem passar as pastas decide.
+- **Malha do CA-10.** O CA-10 compara os modos "na mesma malha", e o plano da 0.2.1 gera `standard` da curva, `standard` da reta e `fine` da curva. Pareando a malha mais fina de cada modo, o comando compararia a `fine` da curva com a `standard` da reta e sairia com 6 por "meshes differ" mesmo com todos os critérios passando. Agora `postprocess._runs_of_the_mode_comparison` escolhe, entre as malhas de mesmo nome que os dois modos têm, a de mais células da curva, e só sem malha em comum volta à mais fina de cada modo, que reprova com `meshes differ`, como antes. Achado na revisão do plano, não na execução real, e coberto por dois testes novos em `test_postprocess.py`.
 - **Exportação da cena.** `scene_export.py` já decide por `check_convergence` e usa `report.drag.mean` e `report.lift.mean`, então acompanha o critério novo sem mudança de código. O que muda no resultado: os coeficientes da cena passam a ser a média da janela, e não das últimas 500 iterações, e uma execução que não passa no CA-05 continua recusada. Só as fixtures dos testes da cena passaram a 7000 iterações.
 - **MLflow.** `drag_coefficient`, `lift_coefficient` e `converged` seguem com os mesmos nomes e agora valem a média da janela e o CA-05 novo. A incerteza não é gravada, porque a spec não pede. Se a orquestradora quiser `2u` no MLflow, é uma linha em `registration.py`.
 - **Fixtures.** `tests/support/cfd_cases.py` ganhou `CONVERGED_ITERATIONS` (7000, derivado das constantes de produção) e as séries `by_batch`, `alternating` e `noisy`, que montam a série por médias de lote para a `u` sair exata e sem sorteio. Nenhum teste usa gerador aleatório.
@@ -52,15 +53,15 @@ O comando saiu com 6. Os Cd batem com os da investigação da cfd para a janela 
 
 **O que não foi verificado.** Nenhuma série real de 7000 iterações existe ainda, então os limites de 0,5% e 1% do Cd, a estacionariedade e o estimador de 10 lotes de 600 não foram vistos em dado real. O relatório da cfd estima por autocorrelação que o Cl da reta pede cerca de 5238 iterações de janela, perto do mínimo de 6000, e a `u` por lotes pode dar mais que isso se houver conteúdo lento perto do tamanho do lote. A concordância entre as duas estimativas de `u` não foi conferida.
 
-**Verificação, a partir de `sim/`, no commit `1cb1cc2`, árvore limpa.**
+**Verificação, a partir de `sim/`, no commit `01c0a76`, árvore limpa.**
 ```text
 uv sync --locked          Resolved 153 packages, Checked 149 packages, sem mudança no lock
 uv run ruff check .       All checks passed!
 uv run ruff format --check .   74 files already formatted
 uv run pyright            0 errors, 0 warnings, 0 informations
-uv run pytest             303 passed, 1 warning in 271.30s (o aviso é o mesmo SADeprecationWarning do mlflow)
+uv run pytest             305 passed, 1 warning in 310.34s (o aviso é o mesmo SADeprecationWarning do mlflow)
 ```
-A suíte inclui os testes com marcador `integration` e o teste de arquitetura (`import-linter`). Eram 283 testes antes. A imagem Docker da `sim` não foi refeita, porque o `Dockerfile` e as dependências não mudaram.
+A suíte inclui os testes com marcador `integration` e o teste de arquitetura (`import-linter`). Eram 283 testes antes. Os `1cb1cc2` e `01c0a76` entram juntos nessa contagem, e `ruff`, `ruff format --check` e `pyright` foram repetidos no commit final. A imagem Docker da `sim` não foi refeita, porque o `Dockerfile` e as dependências não mudaram.
 
 ### O que já está pronto
 - **Geometria 1.0.2**, gerada no contêiner, com `surfaceCheck` limpo nos dois modos e 0 pares no verificador exato. Hashes e comando na seção "Geometria oficial 1.0.2". A cfd usa a pasta `1.0.1` e a `1.0.2` fica ao lado.
@@ -145,6 +146,7 @@ Não dá para fechar na `sim`, porque ela só tem o sample não convergido de `c
 | `7caa596` | Contratos de arquitetura do domínio contra `geometry`, `cfd_results`, `build123d`, `OCP` e `scipy` |
 | `7ea9fdf` | Pacotes novos em `TRACKED_PACKAGES` e teste de que estão instalados |
 | `1cb1cc2` | Spec 0.2.1: convergência por médias de lotes, CA-05, CA-06 e CA-10 novos, com testes e fixtures |
+| `01c0a76` | Compara os modos na malha mais fina que os dois têm, para o CA-10 |
 
 ### CA-03 e as versões 1.0.1 e 1.0.2
 
