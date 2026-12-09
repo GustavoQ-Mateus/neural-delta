@@ -102,7 +102,7 @@ Durante o segundo teste, o `aws` falso falhou uma vez porque um checkpoint antig
 Tabela de custo estimado e real no runbook, seção 9.
 
 ### Verificação local
-Estado final da branch, commit `5c32351`.
+Estado final da branch. O código está no commit `5c32351`, e os commits seguintes só mexem no relatório.
 ```text
 cfd:   ruff check: All checks passed!  ruff format: 23 files already formatted
        pyright: 0 errors  pytest: 30 passed
@@ -114,7 +114,7 @@ trivy 0.70.0 por digest, config e fs (vuln,secret,misconfig, HIGH e CRITICAL, ig
 docker build -t neural-delta-cfd cfd: ok
 gitleaks detect --source <repositório principal> --redact -v, como o seguranca.yml: no leaks found
 ```
-O `gitleaks` rodou na imagem local `zricethezav/gitleaks:latest`, montando o repositório principal, porque na worktree o `.git` é só um arquivo. Escaneou 109 dos 114 commits de `--all`, porque os commits de merge não têm diff. Um escaneamento do intervalo `a19106f..feature/simulacao-aerodinamica-cfd` cobriu os 5 commits de código desta retomada, sem vazamento. GITLEAKS_PENDING
+O `gitleaks` rodou na imagem local `zricethezav/gitleaks:latest`, montando o repositório principal, porque na worktree o `.git` é só um arquivo. Escaneou 109 dos 114 commits de `--all`, porque os commits de merge não têm diff. Um escaneamento do intervalo `a19106f..feature/simulacao-aerodinamica-cfd` cobriu os 5 commits de código desta retomada, sem vazamento. Reexecutado no estado final, com o relatório de `e7e5411` incluído: o comando do CI escaneou 134 commits de 140 e não achou vazamento, e o intervalo `a19106f..feature/simulacao-aerodinamica-cfd` escaneou 8 dos 9 commits da retomada, sem vazamento. O commit que não entra na contagem é o `4b1962b`, só de arquivos binários (`result.tar.gz`), que o gitleaks conta como 0 commits escaneados. Os arquivos binários não foram inspecionados em busca de segredo, são saídas do OpenFOAM sobre um corpo de teste sintético.
 
 ## Tempos locais
 Docker Desktop com 6 CPUs e 8 GiB, em um notebook com outras cargas.
