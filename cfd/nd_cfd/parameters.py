@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from nd_cfd import settings
 from nd_cfd.geometry import Geometry, GeometryError, Vector, Wheel
-from nd_cfd.settings import MeshLevel
+from nd_cfd.settings import BoxMargins, MeshLevel
 
 CONTACT_TOLERANCE = 1e-6
 
@@ -116,7 +116,7 @@ def render_case_parameters(geometry: Geometry, job: Job) -> str:
         "nearLevel": str(mesh.near_level),
         "wakeLevel": str(mesh.wake_level),
         "surfaceLayers": str(mesh.surface_layers),
-        "locationInMesh": _vector((minimum[0] + 1.0137, minimum[1] + 1.0291, maximum[2] - 1.0073)),
+        "locationInMesh": _vector(_inside_point(minimum, maximum)),
         "cores": str(job.cores),
         "iterations": str(job.iterations),
         "checkpointSeconds": str(job.checkpoint_seconds),
@@ -137,10 +137,22 @@ def _refinement_boxes(geometry: Geometry) -> dict[str, Box]:
     (x0, y0, _), (x1, y1, z1) = geometry.surface.minimum, geometry.surface.maximum
     ground = geometry.ground_height
     return {
-        "underbodyBox": ((x0 - 0.3, y0 - 0.1, ground), (x1 + 0.5, y1 + 0.1, ground + 0.15)),
-        "nearBox": ((x0 - 1.0, y0 - 0.5, ground), (x1 + 2.0, y1 + 0.5, z1 + 0.6)),
-        "wakeBox": ((x0 - 2.0, y0 - 1.5, ground), (x1 + 10.0, y1 + 1.5, z1 + 1.5)),
+        "underbodyBox": _box(x0, y0, x1, y1, ground, ground + settings.UNDERBODY_HEIGHT, settings.UNDERBODY_MARGINS),
+        "nearBox": _box(x0, y0, x1, y1, ground, z1 + settings.NEAR_TOP_MARGIN, settings.NEAR_MARGINS),
+        "wakeBox": _box(x0, y0, x1, y1, ground, z1 + settings.WAKE_TOP_MARGIN, settings.WAKE_MARGINS),
     }
+
+
+def _box(x0: float, y0: float, x1: float, y1: float, z0: float, z1: float, margins: BoxMargins) -> Box:
+    return (
+        (x0 - margins.upstream, y0 - margins.lateral, z0),
+        (x1 + margins.downstream, y1 + margins.lateral, z1),
+    )
+
+
+def _inside_point(minimum: Vector, maximum: Vector) -> Vector:
+    x, y, z = settings.LOCATION_IN_MESH_OFFSET
+    return (minimum[0] + x, minimum[1] + y, maximum[2] - z)
 
 
 def _box_entry(name: str, box: Box) -> str:

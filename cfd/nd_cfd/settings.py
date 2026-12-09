@@ -1,5 +1,13 @@
 from dataclasses import dataclass
 
+
+@dataclass(frozen=True, slots=True)
+class BoxMargins:
+    upstream: float
+    downstream: float
+    lateral: float
+
+
 REFERENCE_SPEED = 70.0
 AIR_DENSITY = 1.225
 KINEMATIC_VISCOSITY = 1.5e-5
@@ -21,6 +29,15 @@ WAKE_GROUND_CLEARANCE = 0.02
 WAKE_HEIGHT = 1.5
 WAKE_COLUMNS = 61
 WAKE_ROWS = 38
+
+UNDERBODY_MARGINS = BoxMargins(upstream=0.3, downstream=0.5, lateral=0.1)
+UNDERBODY_HEIGHT = 0.15
+NEAR_MARGINS = BoxMargins(upstream=1.0, downstream=2.0, lateral=0.5)
+NEAR_TOP_MARGIN = 0.6
+WAKE_MARGINS = BoxMargins(upstream=2.0, downstream=10.0, lateral=1.5)
+WAKE_TOP_MARGIN = 1.5
+
+LOCATION_IN_MESH_OFFSET = (1.0137, 1.0291, 1.0073)
 
 DEFAULT_CHECKPOINT_SECONDS = 600
 
