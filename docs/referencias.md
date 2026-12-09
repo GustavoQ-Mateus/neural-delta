@@ -23,6 +23,8 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | Amazon EC2 Spot | ADR 0009 | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html | Serviço pago da AWS | 2026-12-08 |
 | AWS Budgets | ADR 0009, alerta de orçamento | https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html | Serviço da AWS | 2026-12-08 |
 | Terraform e provedor AWS | ADR 0009 | https://registry.terraform.io/providers/hashicorp/aws/latest/docs | Terraform BUSL-1.1, provedor MPL-2.0 | 2026-12-08 |
+| AWS CLI `aws login` e política `SignInLocalDevelopmentAccess` | Runbook `docs/operacao/cfd-na-aws.md`, sessão temporária | https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html e https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SignInLocalDevelopmentAccess.html | Documentação da AWS | 2026-12-09 |
+| Amazon EC2, comportamento de desligamento iniciado pela instância | `infra/compute.tf`, `instance_initiated_shutdown_behavior` | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Using_ChangingInstanceInitiatedShutdownBehavior.html | Documentação da AWS | 2026-12-09 |
 | MLflow Tracking | ADR 0010 | https://mlflow.org/docs/latest/ml/tracking/ | Apache-2.0 | 2026-12-08 |
 | SHA-256, FIPS 180-4 | ADR 0010, manifesto de dados | https://csrc.nist.gov/pubs/fips/180-4/upd1/final | Padrão público | 2026-12-08 |
 | Python 3.14 | `sim/`, linguagem e imagem base | https://docs.python.org/3.14/ e https://hub.docker.com/_/python | PSF-2.0 | 2026-12-08 |

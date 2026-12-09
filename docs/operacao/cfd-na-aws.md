@@ -38,15 +38,20 @@ A instância constrói a imagem de `cfd/`, executa os pares de modo e malha em o
   O campo `IncludeCredit` tem de ser `false`. No console, em Billing and Cost Management, Budgets, `neural-delta-monthly`, Edit, Advanced options, a caixa Credits fica desmarcada. O alerta avisa e não para o gasto, e o Budgets atualiza os valores a cada 8 a 24 horas.
 
 ### Sessão temporária
-Nunca use chave de longa duração. Abra a sessão com `aws login`, ou `aws sso login` se a conta usar o IAM Identity Center, e entregue as credenciais temporárias ao Terraform só nesta janela:
+Nunca use chave de longa duração. Abra a sessão com `aws login`, ou `aws sso login` se a conta usar o IAM Identity Center, e entregue as credenciais temporárias ao Terraform só nesta janela. O `aws login` pede a versão 2.32.0 ou mais nova da CLI.
+
+Se o perfil `default` já tem chave de acesso, o `aws login` recusa. Use um perfil nomeado, que o `export-credentials` lê do mesmo jeito:
 
 ```powershell
-aws login
-aws configure export-credentials --format powershell | Invoke-Expression
+aws login --profile neural-delta
+aws configure export-credentials --profile neural-delta --format powershell | Invoke-Expression
 aws sts get-caller-identity
+$env:AWS_SESSION_TOKEN.Length
 ```
 
-Confira que a conta mostrada é a sua conta pessoal antes de qualquer passo. Feche a janela ao terminar.
+Confira que a conta mostrada é a sua conta pessoal antes de qualquer passo. O `AWS_SESSION_TOKEN` tem de estar preenchido, porque credencial temporária sempre traz token, e o `Arn` não pode ser o de um usuário que ainda tem chave de longa duração. Sem token, pare e refaça o login. As variáveis exportadas valem só nesta janela e têm precedência sobre o perfil `default`. Feche a janela ao terminar.
+
+A primeira execução na AWS, em 2026-12-09, entrou como o usuário root da conta. A documentação da AWS diz que o root não precisa de permissão extra no `aws login`, e por isso funcionou, mas o root não deve fazer o trabalho do dia a dia. Nas próximas execuções, crie um usuário IAM, anexe a ele a política gerenciada `SignInLocalDevelopmentAccess` (`arn:aws:iam::aws:policy/SignInLocalDevelopmentAccess`), que só libera as ações `signin:AuthorizeOAuth2Access` e `signin:CreateOAuth2Token`, e dê a ele as permissões do Terraform da pilha, de acordo com o privilégio mínimo. A origem está em `docs/referencias.md`.
 
 ## 1. Pilha de vida longa, uma vez
 O e-mail dos alertas é informado agora e nunca é commitado.
