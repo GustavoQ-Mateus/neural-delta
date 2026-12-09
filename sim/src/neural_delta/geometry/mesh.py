@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -9,6 +10,9 @@ LINEAR_DEFLECTION = 1.5
 ANGULAR_DEFLECTION = 0.25
 FRONTAL_AREA_CELL = 2.0
 CELLS_PER_BATCH = 2_000_000
+PAIRS_PER_BLOCK = 40_000
+MAXIMUM_SPLIT_DEPTH = 40
+INTERSECTION_TOLERANCE = 1e-9
 
 Vertices = NDArray[np.float64]
 Triangles = NDArray[np.int64]
@@ -60,6 +64,88 @@ def vertex_normals(mesh: TriangleMesh) -> Vertices:
     unit = np.divide(normals, lengths, out=np.zeros_like(normals), where=lengths > 0)
     unit[lengths[:, 0] == 0] = (0.0, 0.0, 1.0)
     return unit
+
+
+def self_intersections(mesh: TriangleMesh) -> Vertices:
+    edges = np.unique(np.sort(mesh.triangles[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1), axis=0)
+    segments = mesh.vertices[edges]
+    corners = mesh.corners()
+    segment_bounds = (segments.min(axis=1), segments.max(axis=1))
+    triangle_bounds = (corners.min(axis=1), corners.max(axis=1))
+    found: list[Vertices] = []
+    for segment_ids, triangle_ids in _overlapping_boxes(segment_bounds, triangle_bounds):
+        shares_a_vertex = (edges[segment_ids, :, None] == mesh.triangles[triangle_ids, None, :]).any(axis=(1, 2))
+        separate = ~shares_a_vertex
+        found.append(_crossing_points(segments[segment_ids[separate]], corners[triangle_ids[separate]]))
+    if not found:
+        return np.empty((0, 3), dtype=np.float64)
+    return np.concatenate(found)
+
+
+def _overlapping_boxes(
+    first: tuple[Vertices, Vertices],
+    second: tuple[Vertices, Vertices],
+) -> Iterator[tuple[Triangles, Triangles]]:
+    pending = [(np.arange(len(first[0])), np.arange(len(second[0])), 0)]
+    while pending:
+        first_ids, second_ids, depth = pending.pop()
+        if len(first_ids) == 0 or len(second_ids) == 0:
+            continue
+        halves = _split(first, second, first_ids, second_ids)
+        small = len(first_ids) * len(second_ids) <= PAIRS_PER_BLOCK
+        if small or halves is None or depth >= MAXIMUM_SPLIT_DEPTH:
+            overlap = np.ones((len(first_ids), len(second_ids)), dtype=bool)
+            for axis in range(3):
+                overlap &= first[0][first_ids, axis, None] <= second[1][None, second_ids, axis]
+                overlap &= first[1][first_ids, axis, None] >= second[0][None, second_ids, axis]
+            rows, columns = np.nonzero(overlap)
+            yield first_ids[rows], second_ids[columns]
+            continue
+        pending.extend((left, right, depth + 1) for left, right in halves)
+
+
+def _split(
+    first: tuple[Vertices, Vertices],
+    second: tuple[Vertices, Vertices],
+    first_ids: Triangles,
+    second_ids: Triangles,
+) -> list[tuple[Triangles, Triangles]] | None:
+    centers = (first[0][first_ids] + first[1][first_ids]) / 2
+    axis = int(np.argmax(np.ptp(centers, axis=0)))
+    middle = float(np.median(centers[:, axis]))
+    halves: list[tuple[Triangles, Triangles]] = []
+    for chosen in (centers[:, axis] <= middle, centers[:, axis] > middle):
+        left = first_ids[chosen]
+        if len(left) == len(first_ids):
+            return None
+        if len(left) == 0:
+            continue
+        reaching = (second[0][second_ids, axis] <= first[1][left, axis].max()) & (
+            second[1][second_ids, axis] >= first[0][left, axis].min()
+        )
+        halves.append((left, second_ids[reaching]))
+    return halves
+
+
+def _crossing_points(segments: Vertices, triangles: Vertices) -> Vertices:
+    origin = segments[:, 0]
+    direction = segments[:, 1] - origin
+    first_side = triangles[:, 1] - triangles[:, 0]
+    second_side = triangles[:, 2] - triangles[:, 0]
+    normal_part = np.cross(direction, second_side)
+    determinant = np.einsum("ij,ij->i", first_side, normal_part)
+    scale = np.linalg.norm(direction, axis=1) * np.linalg.norm(first_side, axis=1) * np.linalg.norm(second_side, axis=1)
+    crossing = np.abs(determinant) > INTERSECTION_TOLERANCE * scale
+    inverse = np.divide(1.0, determinant, out=np.zeros_like(determinant), where=crossing)
+    offset = origin - triangles[:, 0]
+    first_weight = np.einsum("ij,ij->i", offset, normal_part) * inverse
+    cross_offset = np.cross(offset, first_side)
+    second_weight = np.einsum("ij,ij->i", direction, cross_offset) * inverse
+    along = np.einsum("ij,ij->i", second_side, cross_offset) * inverse
+    lowest, highest = -INTERSECTION_TOLERANCE, 1 + INTERSECTION_TOLERANCE
+    crossing &= (first_weight >= lowest) & (second_weight >= lowest) & (first_weight + second_weight <= highest)
+    crossing &= (along >= lowest) & (along <= highest)
+    return origin[crossing] + direction[crossing] * along[crossing, None]
 
 
 def frontal_area(meshes: list[TriangleMesh], ground_height: float) -> float:
