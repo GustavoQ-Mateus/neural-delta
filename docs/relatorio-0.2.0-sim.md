@@ -2,7 +2,7 @@
 
 Status: final da `sim`. Tudo o que a spec pede à `sim` está implementado e verificado com dados sintéticos. O que depende do resultado real da CFD está listado em "Pendente do resultado real da CFD".
 Branch: `feature/simulacao-aerodinamica-sim`
-Último commit de código: `7ea9fdf`.
+Último commit de código: `1cb1cc2`, da spec 0.2.1. O estado de 0.2.0 abaixo, de `7ea9fdf`, continua valendo para tudo o que a 0.2.1 não troca. Os critérios CA-05, CA-06 e CA-10 foram trocados pela spec 0.2.1, ver "Spec 0.2.1, critérios novos do pós-processamento".
 
 ## Estado atual
 
@@ -19,14 +19,56 @@ Verificação do estado final, árvore limpa no commit `7ea9fdf`, a partir de `s
 
 Testes por pasta, pela coleta do pytest: `geometry` 56, `aero` 13, `cfd_results` 117, `architecture` 11, `platform` 56, `cli` 29, `repository` 1. A imagem do `docker build` acima é outra que a usada para gerar a geometria 1.0.2 (`sha256:ad328810...`), porque foi refeita depois do commit `7ea9fdf`. O comando de "Geometria oficial 1.0.2", rodado nela sobre uma pasta temporária, gerou os cinco arquivos com os mesmos SHA-256 da tabela, e a pasta `sim/data/container/geometry/1.0.2/` não foi tocada.
 
+### Spec 0.2.1, critérios novos do pós-processamento
+Mudou só `cfd_results/convergence.py` e `cfd_results/comparison.py`, com os testes e as fixtures. O contrato da cena não mudou. Aprovada em 2026-12-09, a spec troca o CA-05, o CA-06 e o CA-10 e fica em `docs/specs/spec-v0.2.1.md` na branch da orquestradora.
+
+**Critérios implementados.** Constantes com nome em `convergence.py` e `comparison.py`.
+- **Janela:** as iterações depois das primeiras 1000 (`TRANSIENT_ITERATIONS`). Média e incerteza `u` de Cd e Cl por médias de lotes (Flyvbjerg e Petersen, 1989): `u = desvio dos lotes com ddof=1 / sqrt(número de lotes)`.
+- **CA-05:** janela de pelo menos 6000 iterações (`MINIMUM_WINDOW_ITERATIONS`). Estacionariedade de Cd e Cl: `|média da 1ª metade - média da 2ª metade| <= 2 * sqrt(u_a² + u_b²)`. `2u` do Cd no máximo 0,5% do Cd médio e `2u` do Cl no máximo 1% do Cd médio. Os resíduos não reprovam.
+- **CA-06:** `|ΔCd| <= 5%` do Cd da malha mais fina e `|ΔCl| <= 5%` do Cd da malha mais fina, com as duas execuções passando no CA-05. Cd da fina perto de zero (menos de 1e-12) vira problema, e não divisão por zero.
+- **CA-10:** na mesma malha, `Cd_curva - Cd_reta > 2 * sqrt(u_curva² + u_reta²)` e `(-Cl_curva) - (-Cl_reta) > 2 * sqrt(...)`, as duas com `>` estrito. Sem incerteza em uma das execuções, a comparação aponta o problema em vez de passar.
+- **Relato:** o texto do relatório de convergência diz que os coeficientes são a média das iterações de um solver permanente, e traz `2u`, o limite e a diferença das metades. O README é da orquestradora no fechamento, e não foi tocado.
+
+**Decisões registradas.**
+- **Tamanho do lote quando as iterações não dividem exato.** Dez lotes de `janela // 10` iterações (`BATCH_COUNT = 10`), e o resto, no máximo 9 iterações, é descartado do começo da janela, o lado mais perto do transiente. A média da janela é a média das iterações usadas. Com a janela mínima de 6000, o lote tem 600 iterações, acima das 500 da spec, e o número de lotes é 10, no mínimo da spec. Janelas maiores têm lotes maiores, o que é mais prudente para um sinal com período lento. Motivo de fixar 10 lotes, e não lotes de 500: as metades da estacionariedade ficam alinhadas aos lotes (os 5 primeiros e os 5 últimos), sem resto dentro da metade e sem número ímpar de lotes. A regra de 10 lotes de 500 vale para a janela inteira, porque cada metade só teria 10 lotes de 500 com janela de 10000, que contradiz o mínimo de 6000. Cada metade tem 5 lotes e 4 graus de liberdade na `u`, o que torna o limite da estacionariedade menos preciso que o da janela inteira.
+- **Resíduos fora da faixa só são relatados.** Por campo `*_initial`, o relatório traz a mediana do platô na janela e a razão entre a mediana da segunda metade e a da primeira. Razão fora de 0,5 a 2 aparece no texto como `outside the expected range` e não entra em `problems`, então não reprova. Razão com mediana da primeira metade igual a zero fica indefinida.
+- **Janela curta.** Com menos de 6000 iterações na janela, o relatório não calcula lotes nem `u`, relata a média da janela (ou da série inteira, quando tem até 1000 iterações) e reprova com `only N iterations of window after the first 1000 of M, at least 6000 are needed`. Assim o `aero postprocess` não quebra com execução curta e ainda registra a execução no MLflow, como antes.
+- **Tolerância de arredondamento.** As comparações `<=` do CA-05 somam `ROUNDING_TOLERANCE = 1e-12`, porque uma série constante pode dar médias de metades diferentes por um bit e o limite delas é zero.
+- **CA-06 por modo, como na 0.2.0.** O pós-processamento compara as duas malhas mais finas, por número de células, de cada modo que tenha duas execuções. A spec 0.2.1 cita só o modo de curva, e o modo de reta com uma execução só aparece como `not evaluated`. Se o balde tiver `coarse` e `standard` e não tiver `fine`, o comando compara `coarse` e `standard`, o que a spec não pede. Quem passar as pastas decide.
+- **Exportação da cena.** `scene_export.py` já decide por `check_convergence` e usa `report.drag.mean` e `report.lift.mean`, então acompanha o critério novo sem mudança de código. O que muda no resultado: os coeficientes da cena passam a ser a média da janela, e não das últimas 500 iterações, e uma execução que não passa no CA-05 continua recusada. Só as fixtures dos testes da cena passaram a 7000 iterações.
+- **MLflow.** `drag_coefficient`, `lift_coefficient` e `converged` seguem com os mesmos nomes e agora valem a média da janela e o CA-05 novo. A incerteza não é gravada, porque a spec não pede. Se a orquestradora quiser `2u` no MLflow, é uma linha em `registration.py`.
+- **Fixtures.** `tests/support/cfd_cases.py` ganhou `CONVERGED_ITERATIONS` (7000, derivado das constantes de produção) e as séries `by_batch`, `alternating` e `noisy`, que montam a série por médias de lote para a `u` sair exata e sem sorteio. Nenhum teste usa gerador aleatório.
+
+**Testes novos, séries sintéticas.** Cada reprovação afirma que o problema esperado aparece e que os outros dois não: estacionariedade de Cd e de Cl (degrau entre as metades, com `2u` da janela dentro do limite), `2u` do Cd e do Cl acima do limite com as metades de acordo, as fronteiras 0,5% do Cd (`0,0067` passa, `0,0068` reprova) e 1% do Cd (`0,0134` passa, `0,0136` reprova), janela de 6000 passa e de 5999 reprova, transiente ignorado, resto do lote descartado do começo, `u = amplitude / 3` para 10 lotes alternados, Cl perto de zero julgado pelo Cd, resíduos acima do antigo limite que não reprovam, razão 3 e razão 0,5 relatadas, mediana do platô sem o transiente e razão indefinida. CA-06: Cl medido contra o Cd (`-0,03` contra `-0,07` passa, e uma variação de 4% do Cl reprova com Cd igual), diferença relativa ao Cd da fina e Cd da fina perto de zero. CA-10: diferença acima, dentro e abaixo da incerteza combinada, para Cd e para a carga, separando qual dos dois reprova.
+
+**Conferência com os dados reais.** As duas `standard` de 2000 iterações de `sim/data/container/cfd/1.0.2/` foram copiadas para uma pasta temporária, com `ND_DATA_DIR` e `ND_MLFLOW_TRACKING_URI` apontando para ela, e rodadas com `uv run neural-delta aero postprocess` no worktree. O manifesto oficial e o MLflow da `sim` não foram tocados.
+
+| Modo | Cd da janela de 1000 | Cl da janela de 1000 | Resultado do CA-05 |
+|---|---|---|---|
+| CORNER_MODE | 0,712741 | -0,336958 | reprova, `only 1000 iterations of window after the first 1000 of 2000, at least 6000 are needed` |
+| STRAIGHT_MODE | 0,705312 | -0,155044 | reprova, mesma mensagem |
+
+O comando saiu com 6. Os Cd batem com os da investigação da cfd para a janela de 1000 (0,7127 e 0,7053) e a diferença de Cl é 0,1819, contra 0,182 do relatório dela, o que confere o corte da janela. O platô do `Uy_initial` na curva é 1,9e-2, igual ao do relatório da cfd, e as razões dos resíduos ficam entre 0,96 e 1,11, dentro da faixa. O CA-06 aparece como `not evaluated` (uma malha por modo) e o CA-10 reprova por falta de incerteza, junto com as duas execuções não convergidas.
+
+**O que não foi verificado.** Nenhuma série real de 7000 iterações existe ainda, então os limites de 0,5% e 1% do Cd, a estacionariedade e o estimador de 10 lotes de 600 não foram vistos em dado real. O relatório da cfd estima por autocorrelação que o Cl da reta pede cerca de 5238 iterações de janela, perto do mínimo de 6000, e a `u` por lotes pode dar mais que isso se houver conteúdo lento perto do tamanho do lote. A concordância entre as duas estimativas de `u` não foi conferida.
+
+**Verificação, a partir de `sim/`, no commit `1cb1cc2`, árvore limpa.**
+```text
+uv sync --locked          Resolved 153 packages, Checked 149 packages, sem mudança no lock
+uv run ruff check .       All checks passed!
+uv run ruff format --check .   74 files already formatted
+uv run pyright            0 errors, 0 warnings, 0 informations
+uv run pytest             303 passed, 1 warning in 271.30s (o aviso é o mesmo SADeprecationWarning do mlflow)
+```
+A suíte inclui os testes com marcador `integration` e o teste de arquitetura (`import-linter`). Eram 283 testes antes. A imagem Docker da `sim` não foi refeita, porque o `Dockerfile` e as dependências não mudaram.
+
 ### O que já está pronto
 - **Geometria 1.0.2**, gerada no contêiner, com `surfaceCheck` limpo nos dois modos e 0 pares no verificador exato. Hashes e comando na seção "Geometria oficial 1.0.2". A cfd usa a pasta `1.0.1` e a `1.0.2` fica ao lado.
 - **Decisões da orquestradora, aceitas e registradas:** geometria oficial é a do contêiner da `sim`; rodas com `radius - 0,010`; STL ASCII com os 5 sólidos; C4.1 e C4.2 não se aplicam à geometria; pneus 280/705 e 375/710 como interpretação; STL e glb escritos pelo projeto; semente `none` só em execução de CFD; `force_curve` de 0 a 100 m/s com passo de no máximo 5 m/s; uso do `scipy` em `geometry/proximity.py` mantido, sem `scipy-stubs`; `geometry.json` sem sistema nem versão do OCP; formato da cfd lido só de `c60c86c`, sem merge da branch dela.
 - **Modelo de forças** (`aero/force_model.py`), CA-11.
 - **Pós-processamento** (`cfd_results/`, comando `neural-delta aero postprocess --bucket-url <url> [--report <arquivo>] <pasta>...`), CA-05, CA-06, CA-10 e CA-12:
   - cada pasta traz o `result.tar.gz` como baixado; a extração é segura (recusa caminho absoluto, `..`, link e arquivo especial, com limite de 1.000 membros e 2 GiB);
-  - CA-05: resíduos `*_initial` da última iteração abaixo de 1e-4, e `(max - min) / |média|` de Cd e Cl abaixo de 1% nas últimas 500 iterações, com menos de 500 iterações sempre reprovando;
-  - CA-06: diferença relativa à malha mais fina, no máximo 5%, entre as duas malhas mais finas de cada modo; CA-10: Cd menor e `-Cl` menor no modo de reta, com a média da janela; as duas comparações recusam execuções não convergidas, de geometrias diferentes, de modos errados ou com a malha mais fina sem mais células;
+  - CA-05, CA-06 e CA-10, **trocados pela spec 0.2.1** (versão da 0.2.0, já substituída: resíduos abaixo de 1e-4 e variação de 1% nas últimas 500 iterações, diferença de malha de 5% em Cd e Cl, e Cd e `-Cl` menores no modo de reta sem incerteza). Os critérios vigentes estão em "Spec 0.2.1, critérios novos do pós-processamento". As duas comparações recusam execuções de geometrias diferentes, de modos errados ou com a malha mais fina sem mais células;
   - registra o arquivo bruto no manifesto, com a URL `<bucket-url>/results/<geometria>/<modo>/<malha>/result.tar.gz`, e a execução no MLflow com `seed` igual a `none`, `nd.geometry_version`, `nd.aero.mode`, `nd.cfd.mesh`, `nd.cfd.mesh_cell_count`, `nd.cfd.openfoam_version`, o commit do código em `nd.git_commit` e o commit do caso, quando existe, em `nd.cfd.case_git_commit`;
   - tudo é lido e validado antes de qualquer registro. Códigos de saída: 4 execução recusada, 5 resultado inválido, 6 critério reprovado.
   - Rodado à mão no sample de `c60c86c`: os dois modos aparecem como não convergidos (300 iterações, malha grossa, corpo de teste), o comando registra as duas execuções e sai com 6, como esperado.
@@ -50,9 +92,9 @@ Os comandos são os da seção "Estado atual". "Passa" quer dizer que os testes 
 | CA-01 | Passa, nos dois modos | `tests/geometry/test_regulation_limits.py`, tabela por linha da ADR 0007 em "Geometria, commit `8cef3e5`" |
 | CA-02 | Passa para o mesmo sistema, Windows ou Linux. Entre os dois os arquivos diferem, ver "CA-02 e o hash entre plataformas" | `tests/geometry/test_exported_files.py` |
 | CA-03 | Parte da `sim` passa: sólidos válidos, STL fechado e `self_intersections` zerado. O `surfaceCheck` da `cfd` deu 0 pontos de auto-interseção e 0 pontos próximos nos dois modos da 1.0.2, tabela em "CA-03 e as versões 1.0.1 e 1.0.2". O `checkMesh` que a spec cita é da `cfd` e não foi rodado pela `sim` | `tests/geometry/test_self_intersections.py`, `test_close_vertices.py` e `test_exported_files.py` |
-| CA-05 | Verificação implementada e testada com saída sintética. **O resultado real só sai com a CFD convergida** | `tests/cfd_results/test_convergence.py` |
-| CA-06 | Idem | `tests/cfd_results/test_comparison.py` |
-| CA-10 | Idem | `tests/cfd_results/test_comparison.py` |
+| CA-05 | Critério da spec 0.2.1 implementado e testado com séries sintéticas que passam e reprovam em cada teste. Sobre as duas `standard` reais de 2000 iterações reprova por janela curta, como esperado. **O resultado de 7000 iterações só sai com a nova execução da CFD** | `tests/cfd_results/test_convergence.py` |
+| CA-06 | Critério da spec 0.2.1, com o Cl relativo ao Cd. Idem | `tests/cfd_results/test_comparison.py` |
+| CA-10 | Critério da spec 0.2.1, com a incerteza da diferença. Idem | `tests/cfd_results/test_comparison.py` |
 | CA-11 | Passa, força proporcional ao quadrado da velocidade e troca de modo em no máximo 0,4 s | `tests/aero/test_force_model.py` |
 | CA-12 | Registro testado com MLflow em SQLite, marcador `integration`. **O registro de uma execução real só acontece com o resultado real** | `tests/cfd_results/test_registration.py` e `test_postprocess.py` |
 | CA-14, parte da `sim` | Passa: saída validada contra `docs/contratos/aero-scene.schema.json`, três coordenadas por ponto, `rows` vezes `columns` na esteira, hash de cada glb e limite de 10 MiB. **O tamanho com dado real não foi medido**. O Vitest e a saída final em `web/public/aero/` são da orquestradora | `tests/cfd_results/test_scene_export.py` e `test_scene_elements.py` |
@@ -102,6 +144,7 @@ Não dá para fechar na `sim`, porque ela só tem o sample não convergido de `c
 | `b9052a0` | Relatório: estado na troca de sessão |
 | `7caa596` | Contratos de arquitetura do domínio contra `geometry`, `cfd_results`, `build123d`, `OCP` e `scipy` |
 | `7ea9fdf` | Pacotes novos em `TRACKED_PACKAGES` e teste de que estão instalados |
+| `1cb1cc2` | Spec 0.2.1: convergência por médias de lotes, CA-05, CA-06 e CA-10 novos, com testes e fixtures |
 
 ### CA-03 e as versões 1.0.1 e 1.0.2
 
@@ -303,6 +346,7 @@ Todas as outras em `geometry/gltf.py`, porque o `pygltflib` não distribui stubs
 | SciPy 1.18.1, `spatial.cKDTree`, `sparse` e `sparse.csgraph` | `geometry/proximity.py`, usado também pelo vizinho mais próximo da pressão em `cfd_results/scene_elements.py` | https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html | BSD-3-Clause, não confirmada na página | 2026-12-09, página do manual 1.18.0 com `query` e `query_pairs` |
 | jsonschema 4.26.0 | `tests/cfd_results/test_scene_export.py`, só em desenvolvimento | https://python-jsonschema.readthedocs.io/ | MIT, não confirmada na página | 2026-12-09, documentação da 4.26.0 |
 | Equação de arrasto e pressão dinâmica, forças proporcionais a q vezes área vezes coeficiente | `aero/force_model.py` | https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/drageq.html | Obra do governo dos EUA | 2026-12-09, página confirma D = Cd * A * 0,5 * rho * V^2 e chama a metade de rho V^2 de pressão dinâmica |
+| Médias de lotes para a incerteza da média de uma série correlacionada, Flyvbjerg e Petersen, Journal of Chemical Physics 91(1), 461 a 466, 1989 | `cfd_results/convergence.py` | https://doi.org/10.1063/1.457480 | Artigo, só o método | Em aberto: o link vem da spec 0.2.1 e não foi aberto por esta sessão, e a fórmula `u = desvio com ddof=1 / sqrt(lotes)` vem do conhecimento comum do método |
 | Formato de saída do OpenFOAM lido por `cfd_results` | `cfd_results/case_output.py` | Formato do projeto em `cfd/OUTPUT.md` do commit `c60c86c`. Link do OpenFOAM em aberto | Documento do projeto | Em aberto, ver abaixo |
 
 Contas dos pneus: diâmetro 720 - 15 = 705 mm na frente e 720 - 10 = 710 mm atrás. Largura 305 - 25 = 280 mm na frente e 405 - 30 = 375 mm atrás. **Derivado, sem documento primário com o valor final.** A página do Silverstone foi lida pelo resumo da busca, sem abrir o conteúdo.
