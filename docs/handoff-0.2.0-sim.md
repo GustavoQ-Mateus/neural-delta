@@ -21,7 +21,7 @@ A geometria é a primeira entrega, porque a sessão `cfd` precisa do STL para te
 ## Escopo
 1. **Gerador de geometria**, pacote novo `neural_delta/geometry/`, com build123d 0.14.0.
    - Monta o carro dentro dos limites da tabela da ADR 0007, nos modos `CORNER_MODE` e `STRAIGHT_MODE`. O mais próximo possível de um carro de 2026, sem traço de equipe real.
-   - Cada limite é uma constante com nome, com o artigo do regulamento no nome do teste. Os números vêm do PDF da Section C Issue 21, que fica fora do repositório. Peça à orquestradora o caminho local do PDF. Não invente valor de volume do Apêndice C2: sem o número, pare e pergunte.
+   - Cada limite é uma constante com nome, com o artigo do regulamento no nome do teste. Os números vêm do PDF da Section C Issue 21, fora do git, em `G:\Dev\Projetos\neural-delta\data\regulamentos\FIA 2026 F1 Regulations - Section C [Technical] - Iss 21 - 2026-10-19.pdf`. Use só a Issue 21. As outras edições da pasta não valem para esta spec, conforme a ADR 0008. Não invente valor de volume do Apêndice C2: sem o número, pare e pergunte.
    - O que é interpretação do projeto, como perfil das asas, incidência e quanto o modo de reta reduz o flap, fica em constantes com nome, separadas das constantes do regulamento.
    - Versão do gerador numa constante, como `GEOMETRY_VERSION`.
    - Exporta, por modo, para `ND_DATA_DIR/geometry/<versão>/`:
