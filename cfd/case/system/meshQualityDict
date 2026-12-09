@@ -18,4 +18,5 @@ FoamFile
 
 #includeEtc "caseDicts/meshQualityDict"
 
+maxBoundarySkewness 4;
 minFaceWeight 0.02;
