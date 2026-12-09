@@ -4,12 +4,14 @@ Ficha de divulgação. Atualizada ao fechar cada spec, é a base dos posts no Li
 
 ## Estado atual
 - **Em uma frase:** simulador de corrida em que redes neurais vão pilotar carros com física real. Hoje é o alicerce do repositório, sem física, pista nem carro.
-- **Última spec entregue:** v0.1.0, alicerce, 2026-12-08
+- **Última spec entregue:** v0.1.1, governança do repositório, 2026-12-08
 - **Spec em andamento:** v0.2.0, simulação aerodinâmica, em Draft
 - **Situação do projeto:** ativo
 
 ## O que mudou na última spec
-O projeto ganhou a base que as próximas etapas vão usar. Um comando sobe o site, em português e inglês, com tema claro e escuro, e o painel que registra cada experimento. Todo experimento guarda a semente, a versão exata do código e a versão dos dados, e se recusa a rodar sem elas. Toda mudança passa por verificação automática de qualidade, testes e segurança antes de entrar.
+O repositório ganhou o que um projeto aberto precisa para receber contribuição: política de segurança com canal privado para relatar falhas, guia de contribuição, código de conduta e formulários de issue. Uma análise automática do OpenSSF passa a medir toda semana as práticas de segurança do repositório. O roadmap agora diz em que marco cada tecnologia prevista entra.
+
+Na 0.1.0, o projeto ganhou a base: um comando sobe o site, em português e inglês, e o painel que registra cada experimento, que guarda semente, versão do código e versão dos dados e se recusa a rodar sem elas.
 
 ## O que dá para mostrar agora
 | Mídia | Arquivo | O que mostra |
@@ -29,7 +31,8 @@ O projeto ganhou a base que as próximas etapas vão usar. Um comando sobe o sit
 - **Web:** Node.js 26, Next.js 16 exportado como site estático, React 19, TypeScript 6 em modo strict e next-intl.
 - **Qualidade em TypeScript:** ESLint 10, Prettier e Vitest.
 - **Ambiente:** Docker Compose com imagens fixadas por digest e usuário não root.
-- **CI:** GitHub Actions com CodeQL, gitleaks, Trivy e Renovate.
+- **CI:** GitHub Actions com CodeQL, gitleaks, Trivy, OpenSSF Scorecard e Renovate.
+- **Comunidade:** `SECURITY.md` com relato privado de vulnerabilidade, `CONTRIBUTING.md`, Contributor Covenant 3.0 e formulários de issue.
 
 **Removido ou substituído:** nada até aqui.
 
@@ -50,3 +53,4 @@ O projeto ganhou a base que as próximas etapas vão usar. Um comando sobe o sit
 | Spec | Classificação | Post | Data | Link |
 |---|---|---|---|---|
 | v0.1.0 | Interno | Sem post | 2026-12-08 | |
+| v0.1.1 | Interno | Sem post | 2026-12-08 | |
