@@ -59,6 +59,7 @@ def case_meta(geometry: Geometry, job: Job, state: RunState, finished_at: str) -
         "openfoam_package": state.openfoam_package,
         "base_image": os.environ.get("ND_BASE_IMAGE"),
         "case_git_commit": os.environ.get("ND_GIT_COMMIT") or None,
+        "case_configuration": job.case_configuration,
         "geometry_version": geometry.version,
         "regulation_edition": geometry.regulation_edition,
         "mode": job.mode,

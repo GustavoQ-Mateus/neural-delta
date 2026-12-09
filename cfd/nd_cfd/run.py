@@ -3,7 +3,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from nd_cfd import checkpoint, foam
+from nd_cfd import checkpoint, configuration, foam
 from nd_cfd.checks import require_complete_refinement, require_valid_mesh, require_valid_surface
 from nd_cfd.geometry import Geometry
 from nd_cfd.parameters import Job, render_case_parameters
@@ -22,19 +22,32 @@ def execute(geometry: Geometry, job: Job, work: Path) -> Path:
     case = work / "case"
     checkpoints = work / "checkpoint"
     results = work / "result"
-    if (results / RESULT_ARCHIVE).exists():
+    if configuration.result_is_current(results / RESULT_ARCHIVE, job.case_configuration):
         print("result already written, nothing to do", flush=True)
         return results / RESULT_ARCHIVE
+    _discard(results, results / RESULT_ARCHIVE, "result")
     shutil.rmtree(case, ignore_errors=True)
-    if (checkpoints / checkpoint.MESH_ARCHIVE).exists():
+    if _can_resume(checkpoints, job):
         state, resumed_from = _resume(geometry, job, case, checkpoints)
         suffix = f".{len(state.resumed_from)}"
     else:
+        _discard(checkpoints, checkpoints / checkpoint.MESH_ARCHIVE, "checkpoint")
         state, resumed_from = _prepare(geometry, job, case, checkpoints), 0
         suffix = ""
     _solve(job, case, checkpoints, resumed_from, case / "logs" / f"log.simpleFoam{suffix}")
     results.mkdir(parents=True, exist_ok=True)
     return write_result(case, results, geometry, job, state, _now())
+
+
+def _can_resume(checkpoints: Path, job: Job) -> bool:
+    has_mesh = (checkpoints / checkpoint.MESH_ARCHIVE).exists()
+    return has_mesh and configuration.checkpoint_is_current(checkpoints, job.case_configuration)
+
+
+def _discard(directory: Path, evidence: Path, what: str) -> None:
+    if evidence.exists():
+        print(f"ignoring the {what} of another case configuration", flush=True)
+    shutil.rmtree(directory, ignore_errors=True)
 
 
 def _new_state(geometry: Geometry, job: Job) -> RunState:
@@ -75,6 +88,7 @@ def _prepare(geometry: Geometry, job: Job, case: Path, checkpoints: Path) -> Run
     state.mesh_cell_count = require_valid_mesh(mesh_log)
     foam.run(foam.parallel(job.cores, "potentialFoam", "-writephi"), case, logs / "log.potentialFoam")
     save_state(case, state)
+    configuration.mark_checkpoint(checkpoints, job.case_configuration)
     checkpoint.archive_mesh(case, checkpoints)
     return state
 

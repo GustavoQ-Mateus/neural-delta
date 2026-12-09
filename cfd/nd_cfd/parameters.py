@@ -18,6 +18,7 @@ class Job:
     cores: int
     iterations: int
     checkpoint_seconds: int
+    case_configuration: str = ""
 
 
 @dataclass(frozen=True, slots=True)

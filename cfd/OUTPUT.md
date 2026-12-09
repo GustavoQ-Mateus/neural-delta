@@ -72,6 +72,7 @@ Sem cabeçalho: `x y z U_x U_y U_z`, separados por espaço e tabulação. É o p
 | `openfoam_version`, `openfoam_package` | `v2606` e a versão exata do pacote, `2606.0~rc2-1` |
 | `base_image` | Imagem oficial com tag e digest |
 | `case_git_commit` | Commit do caso quando informado, senão `null` |
+| `case_configuration` | Chave da configuração do caso, recebida em `--case-configuration`. Na AWS é o hash dos arquivos-fonte do caso. Vazia numa execução local sem a opção. Um resultado ou checkpoint de outra chave nunca é reaproveitado |
 | `geometry_version`, `regulation_edition`, `stl_sha256` | Da entrada |
 | `mode`, `mesh`, `mesh_cell_count`, `mesh_settings` | Modo, nível de malha, número de células e parâmetros da malha |
 | `started_at`, `finished_at` | UTC |
@@ -93,3 +94,5 @@ docker run --rm --shm-size=1g -v <pasta-de-entrada>:/work/input:ro -v nd-cfd-wor
   --geometry /work/input/geometry.json --mode CORNER_MODE --mesh coarse --work /work/run --cores 4
 ```
 O resultado fica em `/work/run/result/` no volume.
+
+A opção `--case-configuration <chave>` é opcional. Com ela, um resultado ou checkpoint que esteja na pasta de trabalho com outra chave é ignorado e apagado, e o caso roda do zero.

@@ -22,6 +22,11 @@ def main() -> int:
     parser.add_argument("--cores", type=int, required=True)
     parser.add_argument("--iterations", type=int, help="defaults to the value of the mesh level")
     parser.add_argument("--checkpoint-seconds", type=int, default=settings.DEFAULT_CHECKPOINT_SECONDS)
+    parser.add_argument(
+        "--case-configuration",
+        default="",
+        help="key of the case configuration, a result or checkpoint of another key is ignored",
+    )
     arguments = parser.parse_args()
     if arguments.cores < MINIMUM_CORES:
         parser.error(f"--cores must be at least {MINIMUM_CORES}")
@@ -32,6 +37,7 @@ def main() -> int:
         cores=arguments.cores,
         iterations=arguments.iterations or mesh.iterations,
         checkpoint_seconds=arguments.checkpoint_seconds,
+        case_configuration=arguments.case_configuration,
     )
     try:
         result = execute(load_geometry(arguments.geometry, job.mode), job, arguments.work)
