@@ -34,6 +34,47 @@ Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada
 
 **Máquina local ao fim:** nenhum contêiner nem volume `ndcfd-*` meu ativo. As prévias e testes usaram a imagem `neural-delta-cfd` e arquivos no scratchpad da sessão, fora do repositório.
 
+## Spec 0.2.1, tarefas da cfd, 2026-12-09
+Itens 1, 2, 3, 4 e 5 da spec, sem nada na AWS e sem push. Os commits estão em `feature/simulacao-aerodinamica-cfd`.
+
+| Commit | O que fez |
+|---|---|
+| `96472c0` | `standard` e `fine` com 7000 iterações em `MESH_LEVELS`, e o estimador recalibrado com a medição na instância |
+| `7fefa03` | O executor ignora resultado e checkpoint de outra configuração do caso (`--case-configuration`) |
+| `9c26bb7` | O Terraform calcula a chave e o script da instância a usa no resultado e no checkpoint |
+| `e38f379` | Scripts do diagnóstico em `cfd/diagnostics/`, com README |
+| `a648b80` | Runbook: estimativa medida, fluxo sob demanda por par e sequência completa de credenciais |
+
+**Item 1, iterações e estimador.** `standard` e `fine` passam de 2000 para 7000. A `coarse` continua em 300: a spec diz "todas as malhas", mas ela nunca teve 2000, é a malha dos testes. O estimador (`infra/nd_cloud/pricing.py`) deixou de supor eficiência paralela e passou a escalar a medição da instância: 0,446 s por iteração e 216 s de `snappyHexMesh` para 3.757.970 células e 64 núcleos. Com o preço de US$ 3,2845 por hora (mais IPv4 e disco): `standard` 1,18 h, US$ 3,89, teto de 2 h. `fine` 2,06 h, US$ 6,80, teto de 3 h, então ela cabe no teto sem aviso. Os três pares, um `up` cada, dão 4,42 h e US$ 14,58. A tabela da spec dá 1,1 h e US$ 3,6 para a `standard` porque não conta os 216 s de malha nem os 0,25 h de preparação. A `fine` cai na faixa de 2,0 a 2,3 h da spec. O tempo da `fine` supõe tempo por iteração proporcional às células e ainda não foi medido. Testes novos: `test_estimates_stay_coherent_with_the_cost_table_of_the_spec` e `test_iterations_of_the_estimator_follow_the_mesh_levels_of_the_case`, que lê `settings.py` e falha se o estimador e o caso divergirem.
+
+**Item 2, mecanismo escolhido: chave da configuração do caso.** A chave é `sha256` dos arquivos-fonte que o Terraform já envia ao bucket (nome e `md5` de cada arquivo de `cfd/case` e do executor, a lista `local.source_files`), calculada em `infra/compute.tf` e exposta como saída `case_configuration`. Qualquer mudança no caso, em `MESH_LEVELS` ou no executor muda a chave. O layout `results/<geometria>/<modo>/<malha>/result.tar.gz` **não mudou**, e o pós-processamento da simulação continua lendo o mesmo caminho.
+- Resultado: o script da instância grava a chave como metadado do objeto S3 (`case-configuration`) no `aws s3 cp` do resultado, e antes de pular o par compara o metadado de `head-object` com a chave atual. Metadado ausente (resultado antigo) ou diferente conta como resultado de outra configuração: o par roda de novo, o log diz `has a result of another case configuration, ignoring it` e o objeto é sobrescrito. Dentro do executor, o `case-meta.json` ganhou o campo `case_configuration`, e o `execute` só devolve um `result.tar.gz` local se o campo bater.
+- Checkpoint: um arquivo `case-configuration.txt` fica junto de `mesh.tar` na pasta de checkpoint e vai ao bucket pelo mesmo `sync`. O `execute` só retoma se o marcador existir e for igual à chave. Caso contrário apaga a pasta de checkpoint inteira (inclusive `state-*.tar`), registra `ignoring the checkpoint of another case configuration` e refaz a malha. Sem marcador, não retoma.
+- Efeito nos arquivos que já estão no bucket (`results/1.0.2/{CORNER,STRAIGHT}_MODE/standard/` e os checkpoints da `standard` da curva): nenhum tem a chave, então nenhum é reaproveitado. Eles são sobrescritos pela execução nova, e o `sync --delete` de checkpoint tira os arquivos velhos.
+- `cfd/OUTPUT.md` ganhou o campo `case_configuration` do `case-meta.json` e a opção `--case-configuration`. Fora da AWS a opção é opcional, com valor vazio. O formato do `case_configuration` é o hexadecimal de 64 caracteres do `sha256`, sem prefixo. O `case-meta.json` de execuções anteriores não tem o campo.
+- Testes: `cfd/tests/test_configuration.py` (8) e cinco casos novos em `cfd/tests/test_run.py` (mesma chave retoma, outra chave ignora e descarta antes de refazer a malha, sem marcador ignora, resultado com a mesma chave não roda nada, resultado com outra chave roda de novo). Mutação: com a verificação do checkpoint removida, dois testes falham, e com a do resultado removida, um falha. No script da instância, três cenários de integração novos com o `aws` falso estendido (metadado de objeto e cópia de arquivo mais novo): resultado da mesma chave não roda de novo, resultado de outra chave é ignorado e substituído, e checkpoint de outra chave é ignorado enquanto o da mesma retoma (`resuming from iteration`).
+- O `bin/` está no `.gitignore` da raiz, então `infra/tests/host/bin/` (os falsos de `aws`, `docker`, `curl`, `dnf`, `shutdown` e `systemctl`) nunca tinha sido versionado, e os testes de integração do script não rodariam num clone novo. Adicionei os seis arquivos com `git add -f` no `9c26bb7`. A correção definitiva é uma exceção no `.gitignore`, que não alterei.
+- Limite: o que o teste não prova é o `aws s3api head-object --query` real devolvendo `None` para metadado ausente. O script trata `None` como diferente da chave, e o `aws` falso devolve o mesmo texto, mas isso vem da documentação da CLI e não de execução. Fica para a primeira execução real.
+
+**Item 3.** `cfd/diagnostics/` com `prepare_mesh.py`, `run_variant.py`, `export_fields.sh`, `fetch_series.sh` (contêiner e volume) e `series.py`, `summary.py`, `criterion.py`, `cp.py`, `fields.py` (análise com numpy no computador), mais o `README.md`. São versões enxutas dos scripts da sessão de diagnóstico: reproduzem `Cd 0,7127`, `u 0,0010`, `tau 27,0` da janela de 1000 e a tabela de iterações do `criterion.py` nos dados reais do CORNER_MODE. A `fields.py` não foi rodada de novo contra campos exportados, porque o volume só serve para isso e já foi removido. Ficam fora da imagem (o `.dockerignore` só copia `case/` e `nd_cfd/`) e do `pyright`, e o `ruff` os verifica. O volume `ndcfd-diag` foi removido, e só ele.
+
+**Item 4.** `docs/operacao/cfd-na-aws.md`: sequência de credenciais com a limpeza das quatro variáveis `AWS_*` antes do `export-credentials` e o motivo, fluxo da 0.2.1 (um `up --on-demand` por par, CORNER `standard` com o CA-07, STRAIGHT `standard`, CORNER `fine`, sem `destroy` entre eles), estimativa medida e nota sobre a diferença para a tabela da spec.
+
+**Item 5, verificação no estado `a648b80`, sem o commit deste relatório.**
+```text
+cfd:   ruff check: All checks passed!  ruff format --check: 33 files already formatted
+       pyright: 0 errors  pytest: 43 passed
+infra: ruff check: All checks passed!  ruff format --check: 13 files already formatted
+       pyright: 0 errors  pytest sem integração: 30 passed
+       pytest -m integration: 8 passed em 582 s (imagem reconstruída no estado final)
+terraform fmt -check -recursive: ok
+terraform validate, infra e infra/bootstrap: Success! The configuration is valid.
+terraform test: 2 passed, 0 failed
+trivy 0.70.0 por digest, config e fs em cfd e infra, HIGH e CRITICAL, ignore-unfixed: exit 0 nos quatro
+gitleaks git, intervalo 182a2ae..feature/simulacao-aerodinamica-cfd: 5 commits escaneados, no leaks found
+```
+O `gitleaks` rodou no repositório principal pelo mesmo motivo de antes (na worktree o `.git` é um arquivo). O CI não roda `cfd/` nem `infra/`, então nada disso foi exercitado lá. Não rodei o executor completo numa malha real depois das mudanças: a cobertura é a dos testes de unidade e a dos testes de integração do script da instância, que rodam a `coarse` do corpo de teste.
+
 ## O que foi feito
 | Caminho | Conteúdo |
 |---|---|
@@ -189,7 +230,7 @@ O Cl do STRAIGHT_MODE é o que manda: 5238 de janela, como limite inferior. Reco
 
 **Aviso para o CA-06.** O Cl do CORNER_MODE muda muito com a malha, -0,03 na `coarse`, -0,09 na `medium` e -0,33 na `standard`, e com escolhas numéricas, -0,17 sem limitador e +0,14 com rodas paradas. Um teste de 5% no Cl entre a `standard` e a `fine` tem grande chance de falhar. O Cd muda -7% e -2,9%.
 
-**Limites desta investigação.** Só CORNER_MODE nas variantes. Malha `medium` com 800 iterações, janela de 400. A coarse e a medium foram rodadas no mesmo executor (`_prepare`), a variante muda só o que a tabela descreve. Os scripts de análise ficaram na pasta temporária da sessão e não foram versionados, então a reprodução depende das edições descritas acima e das fórmulas deste texto. O volume Docker `ndcfd-diag` com os campos fica até a revisão.
+**Limites desta investigação.** Só CORNER_MODE nas variantes. Malha `medium` com 800 iterações, janela de 400. A coarse e a medium foram rodadas no mesmo executor (`_prepare`), a variante muda só o que a tabela descreve. Os scripts de análise foram versionados depois, em `cfd/diagnostics/` (spec 0.2.1), e o volume Docker `ndcfd-diag` foi removido.
 
 ### Verificação local
 Estado final da branch. O código está no commit `10ce3d1`, e os commits seguintes só mexem no relatório. O `trivy` e o `gitleaks` foram repetidos no estado de `ba62466`, com o mesmo resultado, descrito abaixo.
