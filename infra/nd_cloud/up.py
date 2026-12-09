@@ -7,7 +7,8 @@ from pathlib import Path
 from nd_cloud.pricing import (
     DEFAULT_SPOT_MAXIMUM_HOURS,
     INSTANCE_TYPE,
-    SCALING_EFFICIENCY,
+    MEASURED_CORES,
+    MEASURED_SECONDS_PER_ITERATION,
     VOLUME_GB,
     Estimate,
     expected_hours,
@@ -131,8 +132,8 @@ def _approve(operator: Operator, plan: Plan, cores: int) -> bool:
     print(f"runs: {plan.runs}")
     print(f"estimated duration: {estimate.hours:.2f} h, estimated cost: US$ {estimate.total_usd:.2f}")
     print(
-        f"the duration assumes {SCALING_EFFICIENCY:.0%} parallel efficiency on {cores} cores, "
-        "a hypothesis not yet measured"
+        f"the duration scales the standard mesh measured on {MEASURED_CORES} cores ({MEASURED_SECONDS_PER_ITERATION} s "
+        f"per iteration) to {cores} cores, assuming time proportional to the cells and inversely to the cores"
     )
     print(f"the instance shuts down after {estimate.maximum_hours} h, ceiling: US$ {estimate.ceiling_usd:.2f}")
     if estimate.hours > estimate.maximum_hours:

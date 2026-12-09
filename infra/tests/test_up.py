@@ -98,7 +98,8 @@ def test_confirmed_run_applies_spot_in_the_cheapest_zone_after_showing_the_cost(
     output = capsys.readouterr().out
     assert "estimated cost: US$" in output
     assert "64 cores" in output
-    assert "a hypothesis" in output
+    assert "s per iteration" in output
+    assert "assuming time proportional to the cells" in output
 
 
 def test_missing_spot_capacity_offers_on_demand_only_with_a_new_confirmation(tmp_path: Path) -> None:

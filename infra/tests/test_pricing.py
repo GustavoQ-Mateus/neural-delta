@@ -1,4 +1,6 @@
+import importlib.util
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -9,7 +11,6 @@ from nd_cloud.pricing import (
     MEASURED_SECONDS_PER_ITERATION,
     MESH_ITERATIONS,
     ON_DEMAND_CONFIRMATION_LIMIT_USD,
-    SCALING_EFFICIENCY,
     SECONDS_PER_HOUR,
     Estimate,
     expected_hours,
@@ -31,12 +32,36 @@ def test_more_runs_take_longer() -> None:
     assert expected_hours(["standard", "fine"], cores=64) > expected_hours(["standard"], cores=64)
 
 
-def test_standard_on_the_measured_cores_reproduces_the_measurement_without_the_efficiency_loss() -> None:
+def test_standard_on_the_measured_cores_reproduces_the_measurement() -> None:
     measured_hours = (MEASURED_SECONDS_PER_ITERATION * MESH_ITERATIONS["standard"] + MEASURED_MESHING_SECONDS) / (
         SECONDS_PER_HOUR
     )
 
-    assert job_hours("standard", MEASURED_CORES) * SCALING_EFFICIENCY == pytest.approx(measured_hours)
+    assert job_hours("standard", MEASURED_CORES) == pytest.approx(measured_hours)
+
+
+def test_estimates_stay_coherent_with_the_cost_table_of_the_spec() -> None:
+    standard = expected_hours(["standard"], cores=MEASURED_CORES)
+    fine = expected_hours(["fine"], cores=MEASURED_CORES)
+
+    assert 1.1 <= standard <= 1.2
+    assert 2.0 <= fine <= 2.3
+
+
+def test_fine_run_fits_the_on_demand_ceiling_so_that_no_warning_is_needed() -> None:
+    hours = expected_hours(["fine"], cores=MEASURED_CORES)
+
+    assert hours <= on_demand_maximum_hours(hours, 3.2845)
+
+
+def test_iterations_of_the_estimator_follow_the_mesh_levels_of_the_case() -> None:
+    settings_path = Path(__file__).resolve().parents[2] / "cfd" / "nd_cfd" / "settings.py"
+    module_spec = importlib.util.spec_from_file_location("case_settings", settings_path)
+    assert module_spec is not None and module_spec.loader is not None
+    case_settings = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(case_settings)
+
+    assert {name: level.iterations for name, level in case_settings.MESH_LEVELS.items()} == MESH_ITERATIONS
 
 
 def test_more_cores_shorten_a_run() -> None:

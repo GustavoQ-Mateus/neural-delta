@@ -61,7 +61,7 @@ MESH_LEVELS = {
     level.name: level
     for level in (
         MeshLevel("coarse", 1.0, (4, 5), 5, 4, 3, 2, 1, 300, 7, 4),
-        MeshLevel("standard", 0.8, (6, 7), 7, 5, 4, 3, 3, 2000, 21, 8),
-        MeshLevel("fine", 0.64, (6, 7), 7, 5, 4, 3, 3, 2000, 21, 8),
+        MeshLevel("standard", 0.8, (6, 7), 7, 5, 4, 3, 3, 7000, 21, 8),
+        MeshLevel("fine", 0.64, (6, 7), 7, 5, 4, 3, 3, 7000, 21, 8),
     )
 }
