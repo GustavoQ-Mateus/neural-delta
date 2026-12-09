@@ -1,6 +1,6 @@
 # Modelo de ameaças
 
-Status: Versão inicial, spec 0.1.0
+Status: Atualizado na spec 0.1.1
 Data: 2026-12-08
 
 Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as dependências de Python, Node, imagens Docker e ações, e o ambiente local que sobe com `docker compose up`. A conta da AWS entra na 0.2.0, conforme a ADR 0009, e o site publicado entra na spec que o publicar.
@@ -36,6 +36,8 @@ Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as
 | A-11 | Negação de serviço | CI travado ou caro por dependência ou job sem limite | Jobs em `ubuntu-latest` hospedado pelo GitHub, sem runner próprio | `.github/workflows/` |
 | A-12 | Elevação de privilégio | Processo do contêiner com root escrevendo no repositório montado | Imagens com usuário não root | `sim/Dockerfile`, `web/Dockerfile` |
 | A-13 | Elevação de privilégio | Vulnerabilidade no código do projeto ou nos workflows | CodeQL para Python, JavaScript e TypeScript e GitHub Actions em todo PR e toda semana | `seguranca.yml` |
+| A-14 | Divulgação | Falha relatada em issue pública antes de existir correção | `SECURITY.md` com relato privado de vulnerabilidade do GitHub, ligado no repositório, e template de issue que aponta segurança para ele | `SECURITY.md`, `.github/ISSUE_TEMPLATE/config.yml` |
+| A-15 | Adulteração | Práticas da cadeia de suprimentos se degradando sem ninguém ver, como ação sem fixação ou proteção da `main` desligada | OpenSSF Scorecard no push para a `main` e toda semana, com resultado no code scanning. O job dele é o único com `id-token: write`, usado só para publicar o resultado | `.github/workflows/scorecard.yml` |
 
 ## Riscos aceitos
 - O registro do MLflow é um arquivo local sem assinatura. Quem tem acesso à máquina do autor pode alterá-lo. Aceito porque o projeto roda numa máquina só e todo resultado divulgado pode ser refeito pela semente e pelo commit.

@@ -19,5 +19,20 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 - **Regulamento de 2027.** Spec própria com ADR que substitui a 0008, listando o que muda e refazendo a validação com a telemetria de 2027.
 - **Ar sujo e vácuo**, se a corrida precisar, com CFD de dois carros.
 
+## Cobertura prevista
+Marco em que cada tecnologia está prevista para entrar. É previsão, não compromisso: cada item só entra pela spec que o usar, com o problema que ele resolve naquele momento, e a lista de fora do escopo da `docs/produto/visao.md` continua valendo até lá. Item que mexe numa decisão aceita entra com a ADR que a substitui.
+
+| Item | Entra em | Condição |
+|---|---|---|
+| Camadas bronze, prata e ouro com DuckDB e Polars | Spec 0.3.0, com os primeiros dados reais | Spec própria |
+| ONNX para rodar o piloto virtual no navegador | Marco 1, spec 0.6.0 | Spec própria, conforme a ADR 0004 |
+| Ray | Marco 3 | Medição que mostre a máquina local insuficiente, conforme a ADR 0009 |
+| Comentarista com LangGraph | Depois do Marco 3 | Spec própria |
+| ClickHouse com as temporadas históricas | Marco 5 | Spec própria com ADR |
+| dbt e Airflow para o histórico | Marco 5 | Spec própria com ADR |
+| Serverless na AWS para a previsão | Marco 5 | ADR que substitui a parte da ADR 0001 sobre não haver servidor |
+
+Ficam fora, sem marco previsto: Go, porque o projeto segue com Python e TypeScript, conforme a ADR 0002. SBOM, assinatura de imagem, OWASP ZAP e testes de mutação entram com a parte que os usa.
+
 ## Metadados, em todas as specs
 Cada dado, experimento e simulação guarda a origem, a edição do regulamento, a temporada, a corrida, a versão do modelo físico, a versão da geometria e a semente, conforme a ADR 0010. A base entra na 0.1.0 e cada spec acrescenta os campos que passar a usar.
