@@ -19,6 +19,18 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured_envir
 
 EMPTY_MANIFEST_SHA256 = hashlib.sha256(b'{"files":[],"schema_version":"1.0.0"}').hexdigest()
 ENTRY_POINT = Path(sysconfig.get_path("scripts")) / "neural-delta"
+TRACKED_PACKAGE_NAMES = (
+    "build123d",
+    "cadquery-ocp-novtk",
+    "mlflow",
+    "numpy",
+    "pydantic",
+    "pydantic-settings",
+    "pygltflib",
+    "scipy",
+    "structlog",
+    "typer",
+)
 
 
 def run_command(seed: int) -> subprocess.CompletedProcess[str]:
@@ -59,7 +71,7 @@ def test_smoke_records_every_required_field(git_repository: Path, data_dir: Path
         "nd.physics_model_version": "none",
         "nd.env.python": platform.python_version(),
         "nd.env.os": platform.platform(),
-        **{f"nd.env.{name}": metadata.version(name) for name in ("mlflow", "structlog", "pydantic-settings", "typer")},
+        **{f"nd.env.{name}": metadata.version(name) for name in TRACKED_PACKAGE_NAMES},
     }
     assert {name for name in run.data.tags if name.startswith("mlflow.")} == {"mlflow.runName"}
 
