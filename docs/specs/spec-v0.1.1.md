@@ -1,6 +1,6 @@
 # Spec v0.1.1, governança do repositório
 
-Status: Draft
+Status: Aprovada
 Classificação: Interno
 Data: 2026-12-08
 Branch: `feature/governanca`
@@ -12,7 +12,7 @@ Corrigir o escopo do alicerce com o que o planejamento deixou de fora: os arquiv
 1. **`SECURITY.md`**, em inglês, na raiz:
    - versões suportadas: só a última versão publicada na `main`;
    - como relatar: pelo relato privado de vulnerabilidade do GitHub, na aba Security, nunca por issue pública;
-   - o que esperar: primeira resposta em até 7 dias e, confirmada a falha, correção ou mitigação combinada com quem relatou antes de qualquer divulgação;
+   - o que esperar: primeira resposta em até 14 dias e, confirmada a falha, correção ou mitigação combinada com quem relatou antes de qualquer divulgação;
    - o que está fora: dependências de terceiros, que se relatam no projeto de origem, e os dados públicos baixados por script.
    O relato privado de vulnerabilidade é ligado no repositório com `gh api -X PUT repos/GustavoQ-Mateus/neural-delta/private-vulnerability-reporting`.
 2. **`CONTRIBUTING.md`**, em inglês, resumindo para quem vem de fora as regras do `AGENTS.md`: spec antes de código, branch a partir da `main`, Conventional Commits, PR pelo template, CI verde, como rodar a verificação de `sim/` e `web/` e o aviso de projeto não oficial. Aponta o `AGENTS.md` como a regra completa, sem copiá-lo.
