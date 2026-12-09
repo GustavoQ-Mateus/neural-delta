@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light dark;
+  --color-ground: #ffffff;
+  --color-ink: #111111;
+  --color-accent: #1a4be0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-body: clamp(1.0625rem, 0.95rem + 0.45vw, 1.25rem);
+  --text-display: clamp(4.5rem, min(24vw, 34svh), 22rem);
+  --text-display-wide: min(14vw, 22rem);
+  --weight-regular: 400;
+  --weight-strong: 600;
+  --weight-display: 800;
+  --leading-body: 1.5;
+  --leading-display: 0.88;
+  --tracking-display: -0.045em;
+  --measure: 46ch;
+  --space-1: 0.25rem;
+  --space-2: 0.75rem;
+  --space-3: 2rem;
+  --space-4: 3rem;
+  --page-margin: clamp(1.25rem, 4vw, 3.5rem);
+  --stroke: 0.125rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ground: #111111;
+    --color-ink: #f4f4f4;
+    --color-accent: #8fadff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+.statement {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-4);
+  min-height: 100svh;
+  padding: var(--page-margin);
+}
+
+.statement-title {
+  align-self: center;
+  max-width: min-content;
+  font-size: var(--text-display);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+@media (min-width: 48rem) and (orientation: landscape) {
+  .statement-title {
+    max-width: none;
+    font-size: var(--text-display-wide);
+  }
+}
+
+.statement-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: last baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.statement-text {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+.statement-link {
+  padding-block: var(--space-2);
+  color: var(--color-accent);
+  font-weight: var(--weight-strong);
+  text-decoration-thickness: var(--stroke);
+  text-underline-offset: var(--space-1);
+}
+
+.statement-link:active {
+  color: var(--color-ink);
+}
+
+.statement-link:focus-visible {
+  outline: var(--stroke) solid var(--color-accent);
+  outline-offset: var(--space-1);
+}
+
+@media (hover: hover) {
+  .statement-link:hover {
+    text-decoration-thickness: var(--space-1);
+  }
+}

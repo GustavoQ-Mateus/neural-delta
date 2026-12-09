@@ -1,0 +1,119 @@
+import os
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass, fields
+from pathlib import Path
+
+import structlog
+
+os.environ["MLFLOW_CONFIGURE_LOGGING"] = "false"
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+
+from mlflow import MlflowClient
+from mlflow.entities import LifecycleStage
+
+REGULATION_EDITION = "2026-C-Iss21"
+PHYSICS_MODEL_VERSION = "none"
+ARTIFACTS_DIRECTORY = Path("mlflow") / "artifacts"
+OPTIONAL_FIELDS = frozenset({"geometry_version"})
+logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
+
+
+@dataclass(frozen=True, slots=True)
+class ExperimentRecord:
+    seed: int | None
+    hyperparameters: Mapping[str, int | float | str]
+    git_commit: str | None
+    git_dirty: bool | None
+    data_manifest_sha256: str | None
+    environment: Mapping[str, str]
+    regulation_edition: str | None = REGULATION_EDITION
+    physics_model_version: str | None = PHYSICS_MODEL_VERSION
+    geometry_version: str | None = None
+
+
+class IncompleteRecordError(Exception):
+    def __init__(self, missing_fields: tuple[str, ...]) -> None:
+        super().__init__(f"experiment run refused, missing required fields: {', '.join(missing_fields)}")
+        self.missing_fields = missing_fields
+
+
+class DeletedExperimentError(Exception):
+    def __init__(self, experiment_name: str) -> None:
+        super().__init__(f"experiment run refused, experiment is deleted: {experiment_name}")
+        self.experiment_name = experiment_name
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveRun:
+    run_id: str
+    client: MlflowClient
+
+    def log_metric(self, name: str, value: float) -> None:
+        self.client.log_metric(self.run_id, name, value)
+
+
+def ensure_complete(record: ExperimentRecord) -> None:
+    missing_fields = tuple(
+        field.name
+        for field in fields(record)
+        if field.name not in OPTIONAL_FIELDS and getattr(record, field.name) in (None, "", {})
+    )
+    if missing_fields:
+        raise IncompleteRecordError(missing_fields)
+
+
+@contextmanager
+def experiment_run(
+    *,
+    tracking_uri: str,
+    data_dir: Path,
+    experiment_name: str,
+    record: ExperimentRecord,
+) -> Generator[ActiveRun]:
+    ensure_complete(record)
+    client = MlflowClient(tracking_uri=tracking_uri)
+    experiment_id = _find_or_create_experiment(client, experiment_name, data_dir)
+    run_id = client.create_run(experiment_id, tags=_tags(record)).info.run_id
+    with structlog.contextvars.bound_contextvars(run_id=run_id):
+        try:
+            for name, value in {"seed": record.seed, **record.hyperparameters}.items():
+                client.log_param(run_id, name, value)
+            yield ActiveRun(run_id=run_id, client=client)
+        except BaseException:
+            _terminate_as_failed(client, run_id)
+            raise
+        else:
+            client.set_terminated(run_id, "FINISHED")
+
+
+def _terminate_as_failed(client: MlflowClient, run_id: str) -> None:
+    try:
+        client.set_terminated(run_id, "FAILED")
+    except Exception:
+        logger.exception("run_termination_failed")
+
+
+def _find_or_create_experiment(client: MlflowClient, name: str, data_dir: Path) -> str:
+    existing = client.get_experiment_by_name(name)
+    if not existing:
+        artifact_location = (data_dir / ARTIFACTS_DIRECTORY).resolve().as_uri()
+        return client.create_experiment(name, artifact_location=artifact_location)
+    if existing.lifecycle_stage != LifecycleStage.ACTIVE:
+        raise DeletedExperimentError(name)
+    return existing.experiment_id
+
+
+def _tags(record: ExperimentRecord) -> dict[str, str]:
+    tags = {
+        "nd.git_commit": str(record.git_commit),
+        "nd.git_dirty": str(record.git_dirty).lower(),
+        "nd.data_manifest_sha256": str(record.data_manifest_sha256),
+        "nd.regulation_edition": str(record.regulation_edition),
+        "nd.physics_model_version": str(record.physics_model_version),
+        **{f"nd.env.{name}": version for name, version in record.environment.items()},
+    }
+    if record.geometry_version:
+        tags["nd.geometry_version"] = record.geometry_version
+    return tags

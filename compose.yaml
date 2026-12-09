@@ -1,0 +1,39 @@
+name: neural-delta
+
+services:
+  web:
+    build:
+      context: ./web
+      target: dev
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+      - /app/.next
+
+  mlflow:
+    build:
+      context: ./sim
+    env_file: .env
+    working_dir: /workspace
+    command:
+      - sh
+      - -c
+      - mkdir -p "$$ND_DATA_DIR/mlflow" && exec mlflow server --backend-store-uri "$$ND_MLFLOW_TRACKING_URI" --artifacts-destination "$$ND_DATA_DIR/mlflow/artifacts" --host 0.0.0.0 --port 5000
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - .:/workspace
+
+  sim:
+    build:
+      context: ./sim
+    profiles: [cli]
+    env_file: .env
+    working_dir: /workspace
+    entrypoint: ["neural-delta"]
+    volumes:
+      - .:/workspace

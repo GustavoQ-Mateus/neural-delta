@@ -1,0 +1,57 @@
+# Visão do produto
+
+Status: Aprovada
+
+## Em uma frase
+O Neural Delta é um simulador de corrida de Fórmula 1 em que redes neurais pilotam carros com física real calibrada pela telemetria pública, aprendem o próprio traçado e, no fim, simulam a próxima corrida para prever o resultado.
+
+## Problema
+Previsão de corrida costuma vir de estatística sobre posição de largada, ritmo médio e histórico. Ela diz quem tende a ganhar, mas não explica por quê, e não responde perguntas como "e se esse piloto estivesse naquele carro" ou "qual estratégia de pneu ganha esta corrida".
+
+O Neural Delta parte do lado oposto. Ele simula a corrida a partir da física do carro, do comportamento do pneu e do estilo de cada piloto, e confere o que simulou contra o que aconteceu de verdade. Cada afirmação do projeto vem com a métrica e o método que a produziram.
+
+## Público
+Qualquer pessoa curiosa sobre o tema: desenvolvedores, engenheiros, recrutadores e fãs de Fórmula 1. O projeto mostra engenharia de software, física e aprendizado de máquina no mesmo lugar. O tom do README e da interface é neutro e direto, sem mirar um perfil específico.
+
+## Como o projeto evolui
+A evolução é por marcos. Cada marco funciona sozinho e vira um post.
+
+| Momento | Entrega |
+|---|---|
+| Spec 0.1.0 | Alicerce do repositório, sem funcionalidade de produto |
+| Spec 0.2.0 | Simulação aerodinâmica em 3D no navegador, com o ar passando pelo carro, as forças calculadas e os conceitos apontados |
+| Marco 1 | Um carro com física real aprende a volta rápida numa pista real e é comparado com a volta real |
+| Marco 2 | Cada piloto virtual aprende por imitação o estilo do piloto real |
+| Marco 3 | Corrida com 20 carros, largada, disputa roda a roda e pneus |
+| Marco 4 | Estratégia de pneus, safety car e classificação simulada |
+| Marco 5 | Previsão da próxima corrida por Monte Carlo, com placar de acertos depois da corrida real |
+
+## MVP
+O MVP é o **Marco 1**. Ele está pronto quando:
+- um carro com massa, potência, aerodinâmica e pneu tirados de fonte pública, citada em `docs/referencias.md`, percorre os limites reais de uma pista;
+- uma rede neural aprende a pilotar esse carro, primeiro por imitação da telemetria e depois melhorando sozinha, com liberdade para achar uma linha diferente da real;
+- o tempo de volta e o traçado simulados aparecem no mesmo gráfico que a volta real, com o erro medido;
+- o experimento é reproduzível, com semente, versão do código, versão dos dados e hiperparâmetros registrados;
+- a volta pode ser vista no navegador.
+
+## Princípios
+- **Física antes de efeito.** Modelo físico novo entra com o teste que compara o simulado com o dado medido. Visual que não vem de cálculo é marcado como ilustração.
+- **A telemetria é o professor, não o trilho.** A rede aprende com o piloto real e pode encontrar outro traçado.
+- **Reproduzível.** Toda execução registra semente, versão do código, versão dos dados, edição do regulamento e versão do modelo físico.
+- **Dado real fica fora do repositório.** FastF1 e OpenF1 são baixados por script na máquina de quem roda.
+- **Nomes fictícios.** Pilotos, equipes e campeonato têm nomes próprios do projeto, ligados por dentro ao dado real. Nada de logo, nome ou identidade visual da Fórmula 1, da FIA ou das equipes.
+
+## Fora do escopo por enquanto
+Ficam de fora do MVP e só voltam numa spec própria, se resolverem um problema real do projeto:
+- marcos 2 a 5;
+- replay de corrida antiga como se fosse ao vivo, com EventBridge, Step Functions, DynamoDB, WebSocket pela API Gateway e alertas pelo SNS;
+- temporadas históricas em Parquet com dbt e Airflow;
+- comentarista com LLM em LangGraph;
+- treino distribuído com Ray. A CFD roda na AWS desde a 0.2.0, e o treino só sai da máquina local quando uma medição pedir, conforme a ADR 0009;
+- simulador 2D em Pygame ou Arcade. A física e o treino rodam em Python sem tela, e a única interface é no navegador, em TypeScript com three.js.
+
+## Nome do campeonato
+O campeonato simulado se chama **Delta Rule Championship**, decisão do autor em 08/12. A regra delta é a regra clássica de aprendizado das redes neurais, que ajusta o peso pelo erro, e liga o nome do projeto ao aprendizado de máquina e ao "delta" dos gráficos de comparação de volta.
+
+## Aviso
+Projeto não oficial e sem fins comerciais, sem vínculo com a Fórmula 1, a FIA ou qualquer equipe.
