@@ -11,11 +11,13 @@ os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
 os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
 
 from mlflow import MlflowClient
+from mlflow.entities import LifecycleStage
 
 REGULATION_EDITION = "2026-C-Iss21"
 PHYSICS_MODEL_VERSION = "none"
 ARTIFACTS_DIRECTORY = Path("mlflow") / "artifacts"
 OPTIONAL_FIELDS = frozenset({"geometry_version"})
+logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +37,12 @@ class IncompleteRecordError(Exception):
     def __init__(self, missing_fields: tuple[str, ...]) -> None:
         super().__init__(f"experiment run refused, missing required fields: {', '.join(missing_fields)}")
         self.missing_fields = missing_fields
+
+
+class DeletedExperimentError(Exception):
+    def __init__(self, experiment_name: str) -> None:
+        super().__init__(f"experiment run refused, experiment is deleted: {experiment_name}")
+        self.experiment_name = experiment_name
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,22 +77,32 @@ def experiment_run(
     experiment_id = _find_or_create_experiment(client, experiment_name, data_dir)
     run_id = client.create_run(experiment_id, tags=_tags(record)).info.run_id
     with structlog.contextvars.bound_contextvars(run_id=run_id):
-        status = "FAILED"
         try:
             for name, value in {"seed": record.seed, **record.hyperparameters}.items():
                 client.log_param(run_id, name, value)
             yield ActiveRun(run_id=run_id, client=client)
-            status = "FINISHED"
-        finally:
-            client.set_terminated(run_id, status)
+        except BaseException:
+            _terminate_as_failed(client, run_id)
+            raise
+        else:
+            client.set_terminated(run_id, "FINISHED")
+
+
+def _terminate_as_failed(client: MlflowClient, run_id: str) -> None:
+    try:
+        client.set_terminated(run_id, "FAILED")
+    except Exception:
+        logger.exception("run_termination_failed")
 
 
 def _find_or_create_experiment(client: MlflowClient, name: str, data_dir: Path) -> str:
     existing = client.get_experiment_by_name(name)
-    if existing:
-        return existing.experiment_id
-    artifact_location = (data_dir / ARTIFACTS_DIRECTORY).resolve().as_uri()
-    return client.create_experiment(name, artifact_location=artifact_location)
+    if not existing:
+        artifact_location = (data_dir / ARTIFACTS_DIRECTORY).resolve().as_uri()
+        return client.create_experiment(name, artifact_location=artifact_location)
+    if existing.lifecycle_stage != LifecycleStage.ACTIVE:
+        raise DeletedExperimentError(name)
+    return existing.experiment_id
 
 
 def _tags(record: ExperimentRecord) -> dict[str, str]:

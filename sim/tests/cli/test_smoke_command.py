@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from mlflow import MlflowClient
+from mlflow.entities import ViewType
 from typer.testing import CliRunner
 
 from neural_delta.cli.app import ExitCode, app
@@ -117,6 +118,50 @@ def test_recorded_metrics_depend_only_on_the_seed(git_repository: Path, data_dir
     first, repeated, other = [client.get_run(run_id).data.metrics for run_id in run_ids]
     assert first == repeated
     assert first != other
+
+
+def test_deleted_experiment_refuses_the_run_without_restoring_it(git_repository: Path, data_dir: Path) -> None:
+    (data_dir / "mlflow").mkdir(parents=True)
+    client = tracking_client(data_dir)
+    experiment_id = client.create_experiment("smoke")
+    client.delete_experiment(experiment_id)
+
+    result = CliRunner().invoke(app, ["experiment", "smoke", "--seed", "7"])
+
+    assert result.exit_code == ExitCode.RUN_REJECTED
+    (line,) = [json.loads(line) for line in result.stderr.splitlines()]
+    assert line["event"] == "experiment_deleted"
+    assert line["experiment"] == "smoke"
+    assert result.stdout == ""
+    assert client.get_experiment(experiment_id).lifecycle_stage == "deleted"
+    assert list(client.search_runs([experiment_id], run_view_type=ViewType.ALL)) == []
+
+
+INVALID_MANIFESTS = {
+    "empty object": (b"{}", "schema_version: Field required"),
+    "not json": (b"not json", "manifest.json: Invalid JSON"),
+    "not utf-8": (b"\xff", "manifest.json: Invalid JSON"),
+}
+
+
+@pytest.mark.parametrize(("content", "problem"), INVALID_MANIFESTS.values(), ids=INVALID_MANIFESTS.keys())
+def test_invalid_manifest_refuses_the_run_without_opening_it(
+    git_repository: Path,
+    data_dir: Path,
+    content: bytes,
+    problem: str,
+) -> None:
+    data_dir.mkdir()
+    (data_dir / "manifest.json").write_bytes(content)
+
+    result = CliRunner().invoke(app, ["experiment", "smoke", "--seed", "7"])
+
+    assert result.exit_code == ExitCode.RUN_REJECTED
+    (line,) = [json.loads(line) for line in result.stderr.splitlines()]
+    assert line["event"] == "manifest_invalid"
+    assert line["problems"][0].startswith(problem)
+    assert result.stdout == ""
+    assert not (data_dir / "mlflow").exists()
 
 
 def test_outside_a_git_repository_the_run_is_refused(data_dir: Path) -> None:

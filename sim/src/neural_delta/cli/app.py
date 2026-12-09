@@ -8,7 +8,7 @@ import typer
 
 from neural_delta.cli.smoke import SAMPLE_COUNT, smoke_metrics
 from neural_delta.platform.config import InvalidSettingsError, LogLevel, Settings, load_settings
-from neural_delta.platform.data_manifest import manifest_sha256
+from neural_delta.platform.data_manifest import InvalidManifestError, manifest_sha256
 from neural_delta.platform.logs import configure_logging
 from neural_delta.platform.provenance import environment_versions, git_commit, git_dirty
 
@@ -41,7 +41,12 @@ def main() -> None:
 def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
     settings = _load_settings_or_exit()
 
-    from neural_delta.platform.experiments import ExperimentRecord, IncompleteRecordError, experiment_run
+    from neural_delta.platform.experiments import (
+        DeletedExperimentError,
+        ExperimentRecord,
+        IncompleteRecordError,
+        experiment_run,
+    )
 
     working_directory = Path.cwd()
     record = ExperimentRecord(
@@ -49,7 +54,7 @@ def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
         hyperparameters={"sample_count": SAMPLE_COUNT},
         git_commit=git_commit(working_directory),
         git_dirty=git_dirty(working_directory),
-        data_manifest_sha256=manifest_sha256(settings.data_dir),
+        data_manifest_sha256=_hash_manifest_or_exit(settings.data_dir),
         environment=environment_versions(),
     )
     try:
@@ -67,6 +72,9 @@ def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
     except IncompleteRecordError as error:
         logger.error("run_rejected", missing_fields=list(error.missing_fields))
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except DeletedExperimentError as error:
+        logger.error("experiment_deleted", experiment=error.experiment_name)
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
     typer.echo(run.run_id)
 
 
@@ -79,3 +87,11 @@ def _load_settings_or_exit() -> Settings:
         raise typer.Exit(ExitCode.CONFIG_INVALID) from None
     configure_logging(settings.log_level)
     return settings
+
+
+def _hash_manifest_or_exit(data_dir: Path) -> str:
+    try:
+        return manifest_sha256(data_dir)
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None

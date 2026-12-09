@@ -1,15 +1,19 @@
+import json
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 
+from neural_delta.platform.config import LogLevel
 from neural_delta.platform.experiments import (
     ExperimentRecord,
     IncompleteRecordError,
     ensure_complete,
     experiment_run,
 )
+from neural_delta.platform.logs import configure_logging
 
 COMPLETE_RECORD = ExperimentRecord(
     seed=0,
@@ -78,3 +82,47 @@ def test_error_during_the_run_marks_it_as_failed(data_dir: Path) -> None:
         raise ZeroDivisionError
 
     assert MlflowClient(tracking_uri=tracking_uri).get_run(run_ids[0]).info.status == "FAILED"
+
+
+@pytest.mark.integration
+def test_failure_to_terminate_is_logged_and_keeps_the_original_error(
+    data_dir: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data_dir.mkdir()
+    configure_logging(LogLevel.INFO)
+    run_ids: list[str] = []
+
+    with (
+        pytest.raises(ZeroDivisionError),
+        experiment_run(
+            tracking_uri=f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}",
+            data_dir=data_dir,
+            experiment_name="smoke",
+            record=COMPLETE_RECORD,
+        ) as run,
+    ):
+        run_ids.append(run.run_id)
+        run.client.delete_run(run.run_id)
+        raise ZeroDivisionError
+
+    lines: list[dict[str, str]] = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    (failure,) = [line for line in lines if line["event"] == "run_termination_failed"]
+    assert failure["run_id"] == run_ids[0]
+    assert "MlflowException" in failure["exception"]
+
+
+@pytest.mark.integration
+def test_failure_to_terminate_a_successful_run_is_raised(data_dir: Path) -> None:
+    data_dir.mkdir()
+
+    with (
+        pytest.raises(MlflowException, match="active"),
+        experiment_run(
+            tracking_uri=f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}",
+            data_dir=data_dir,
+            experiment_name="smoke",
+            record=COMPLETE_RECORD,
+        ) as run,
+    ):
+        run.client.delete_run(run.run_id)
