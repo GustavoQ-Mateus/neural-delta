@@ -89,4 +89,27 @@ gh api repos/GustavoQ-Mateus/neural-delta/branches/main/protection
 ```
 
 ## Changelog
-Preenchido na entrega, com o resultado de cada critério.
+Implementação de 2026-12-08, pela sessão orquestradora, sem sessão implementadora. A spec passa a Entregue no PR de registro depois do merge, com os critérios que só a `main` permite verificar.
+
+### Decisões do autor na aprovação
+- Arquivos de comunidade e templates de issue em inglês.
+- Contato do código de conduta pelo e-mail `gustavoq.mateusgithub@gmail.com`.
+- Primeira resposta a relato de vulnerabilidade em até 14 dias.
+
+### O que entrou
+- `SECURITY.md`, `CONTRIBUTING.md` e `CODE_OF_CONDUCT.md`, este a partir do Contributor Covenant 3.0, a versão mais nova no site em 2026-12-08, com as duas notas do modelo trocadas pelo canal de denúncia.
+- Formulários `bug-report.yml` e `feature-request.yml`, com os rótulos `bug` e `enhancement` que o repositório já tinha, e `config.yml` sem issue em branco.
+- `.github/workflows/scorecard.yml` com `ossf/scorecard-action` v2.6.0, seguindo as restrições que a API do Scorecard impõe para aceitar resultado publicado.
+- Seção Cobertura prevista no `docs/roadmap.md`, com Go, SBOM, assinatura de imagem, OWASP ZAP e testes de mutação registrados como fora.
+- Seção de contribuição nos dois READMEs, vitrine, `docs/referencias.md` e as ameaças A-14 e A-15 no modelo de ameaças.
+
+### Verificação dos critérios
+| Id | Resultado | Evidência |
+|---|---|---|
+| CA-01 | Passou | `SECURITY.md` com versões suportadas, canal privado, prazo de 14 dias e o que está fora. `gh api repos/GustavoQ-Mateus/neural-delta/private-vulnerability-reporting` devolveu `{"enabled":true}` |
+| CA-02 | Parcial | Os dois arquivos existem, com o contato preenchido e sem nota do modelo. O reconhecimento pelo GitHub é lido da `main` e fica para o PR de registro |
+| CA-03 | Pendente | Os três YAML são válidos. A página New issue lê a `main` e fica para o PR de registro |
+| CA-04 | Pendente | O Scorecard roda no push para a `main` e fica para o PR de registro |
+| CA-05 | Passou | Seção Cobertura prevista com os sete itens, o marco e a condição de cada um |
+| CA-06 | Preenchido no PR | Checks do PR e proteção da `main` |
+| CA-07 | Passou | Cinco linhas novas em `docs/referencias.md` e as ameaças A-14 e A-15 |
