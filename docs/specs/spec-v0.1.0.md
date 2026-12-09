@@ -108,4 +108,46 @@ npx next build
 Na raiz: `docker compose up` num clone limpo, conforme o CA-01.
 
 ## Changelog
-Preenchido na entrega, com o resultado de cada critério.
+Entrega de 2026-12-08, pela sessão orquestradora com as implementadoras de `sim/` e `web/`. Handoffs em `docs/handoff-sim.md` e `docs/handoff-web.md`, relatórios em `docs/relatorio-sim.md` e `docs/relatorio-web.md`.
+
+### O que entrou
+- `sim/`: projeto `uv` em Python 3.14, pacotes dos seis contextos vazios, `platform` com configuração, logs JSON, registro de experimentos e manifesto de dados, e a linha de comando `neural-delta experiment smoke`.
+- `web/`: Next.js 16 exportado como site estático, `pt-BR` e `en` pelo `next-intl`, temas claro e escuro pela preferência do sistema, lint que recusa texto literal no JSX.
+- Raiz: `compose.yaml`, `.env.example`, `docs/contratos/data-manifest.schema.json`, job `codeql` no `seguranca.yml`, `docs/seguranca/modelo-de-ameacas.md`, READMEs, vitrine e `docs/referencias.md` com cada dependência nova.
+
+### Decisões tomadas na implementação
+- Python 3.14, decisão do autor, a mais nova que todas as bibliotecas da ADR 0002 declaram suportar, inclusive o Gymnasium.
+- `pydantic` declarado como dependência direta, porque o código o importa. Já vinha com o `pydantic-settings`.
+- `jsonschema` como dependência só de desenvolvimento, para o teste do CA-08.
+- Variáveis `MLFLOW_CONFIGURE_LOGGING`, `MLFLOW_DISABLE_AGENT_HINT` e `MLFLOW_DISABLE_TELEMETRY` fixadas no código. Sem as duas primeiras o CA-07 falha, e a terceira evita envio de dados de uso.
+- `DataManifest` fica em `platform`, como a spec manda, embora o glossário o liste em `telemetry`.
+- Em `/`, o idioma vem da lista de idiomas do navegador, com `en` como padrão. O servidor de desenvolvimento no contêiner usa `--webpack`, porque o Turbopack não recarrega no Docker Desktop para Windows.
+- O contrato do manifesto foi apertado antes da entrega: caminho canônico e data sem fração de segundo, iguais ao que o código aceita.
+- Pacote transitivo novo no lock: `lazy-importer`, trazido pelo `mlflow` na 3.14.
+
+### Correções do `/code-review`
+Experimento apagado na interface do MLflow recusa a execução com saída 4. Manifesto com caminho repetido, caminho não canônico, data inválida ou arquivo ilegível recusa a execução com saída 4. Falha ao encerrar a execução não esconde o erro original. O servidor do MLflow grava artefatos em `data/mlflow/artifacts`. Idioma escolhido pela lista inteira do navegador. Ações do CI fixadas por SHA sem credencial persistida.
+
+### Verificação dos critérios
+| Id | Resultado | Evidência |
+|---|---|---|
+| CA-01 | Passou, no repositório principal | `docker compose up -d --build` com o `.env` copiado do `.env.example`: `localhost:5000` e `localhost:3000/`, `/en/` e `/pt-BR/` com 200. O teste num clone novo não foi feito, porque a cópia do `.env` é passo do autor |
+| CA-02 | Passou | Visto no navegador em `pt-BR` e `en`, claro e escuro, em 1440x900, 390x844 e 320x568, com contraste de 6,72:1 no mínimo, conforme `docs/relatorio-web.md`. Teste de paridade de chaves no Vitest e lint que falha com texto solto |
+| CA-03 | Passou | `tests/cli/test_config_exit.py` e `tests/platform/test_config.py` |
+| CA-04 | Passou | `tests/cli/test_smoke_command.py::test_smoke_records_every_required_field`. No compose, a execução gravou `nd.git_commit`, `nd.git_dirty`, `nd.data_manifest_sha256`, `nd.regulation_edition` igual a `2026-C-Iss21`, `nd.physics_model_version` igual a `none`, `seed`, `sample_count` e as versões do ambiente |
+| CA-05 | Passou | `tests/cli/test_smoke_metrics.py`. Semente 7 deu `pi_estimate` 3.1496 no Windows e no Linux |
+| CA-06 | Passou | `tests/platform/test_experiments.py`, um caso por campo obrigatório |
+| CA-07 | Passou | `tests/cli/test_smoke_command.py` e `tests/platform/test_logs.py` |
+| CA-08 | Passou | `tests/platform/test_data_manifest.py`, validando com `jsonschema` contra o contrato |
+| CA-09 | Passou | `tests/architecture/test_import_contracts.py`, com `vehicle` importando `mlflow` e outros quatro imports proibidos |
+| CA-10 | Passou | Em `sim/`: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` com 0 erros e `pytest` com 69 testes. Em `web/`, numa cópia limpa com Node 26.14.0: `npm ci`, `eslint`, `prettier --check`, `tsc --noEmit`, `vitest run` com 17 testes e `next build` |
+| CA-11 | Pendente | Verificado depois do CI do PR e da proteção da `main` |
+| CA-12 | Passou | `tests/repository/test_data_is_not_tracked.py` e `git ls-files data` vazio |
+| CA-13 | Passou | READMEs em inglês e português com a mesma estrutura, `docs/vitrine.md`, `docs/seguranca/modelo-de-ameacas.md` e `docs/referencias.md` |
+
+### Para as próximas specs
+- O `artifact_location` do MLflow guarda o caminho absoluto de quem criou o experimento, então a máquina e o contêiner não enxergam os artefatos um do outro. A primeira spec que gravar artefato decide isso.
+- A função que adiciona arquivo ao manifesto ainda não recebe temporada, corrida e sessão, citadas na ADR 0010. Entram na spec que baixar dados.
+- Num host Linux com usuário de id diferente de 1000, os serviços `mlflow` e `sim` não escrevem em `data/`. Está no README.
+- O log ainda não mascara credencial dentro de URI nem caminho da pasta do usuário dentro de valores aninhados. Não há credencial na 0.1.0.
+- Os jobs `segredos` e `vulnerabilidades` usam ações por tag, e o gitleaks roda pela imagem `latest`.
