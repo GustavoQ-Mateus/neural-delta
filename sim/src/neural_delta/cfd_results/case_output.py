@@ -17,6 +17,16 @@ LIFT_COLUMN = "Cl"
 INITIAL_RESIDUAL_SUFFIX = "_initial"
 
 
+class WakeGrid(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    x: float
+    y_range: tuple[float, float]
+    z_range: tuple[float, float]
+    columns: int
+    rows: int
+
+
 class CaseMeta(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
 
@@ -33,6 +43,7 @@ class CaseMeta(BaseModel):
     reference_area: float
     air_density: float
     stl_sha256: str
+    wake_grid: WakeGrid
     mesh_settings: dict[str, int | float | str | list[int]]
 
 

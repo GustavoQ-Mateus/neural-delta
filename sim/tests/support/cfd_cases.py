@@ -26,6 +26,10 @@ COEFFICIENT_COLUMNS = [
 SOLVED_FIELDS = ["Ux", "Uy", "Uz", "k", "omega", "p"]
 GEOMETRY_VERSION = "1.0.2"
 CASE_COMMIT = "4de231449354fc06357b996470d84182236186af"
+REFERENCE_SPEED = 70.0
+WAKE_X = 4.7
+WAKE_Y = [-1.0, -0.5, 0.0, 0.5, 1.0]
+WAKE_Z = [0.0, 0.3, 0.6, 0.9]
 
 
 def series(values: ArrayLike, iterations: int) -> NDArray[np.float64]:
@@ -87,7 +91,13 @@ def case_meta(
         "air_density": 1.225,
         "kinematic_viscosity": 1.5e-05,
         "ground_height": -0.04,
-        "wake_grid": {"x": 4.7, "y_range": [-1.5, 1.5], "z_range": [-0.025, 1.455], "columns": 61, "rows": 38},
+        "wake_grid": {
+            "x": WAKE_X,
+            "y_range": [WAKE_Y[0], WAKE_Y[-1]],
+            "z_range": [WAKE_Z[0], WAKE_Z[-1]],
+            "columns": len(WAKE_Y),
+            "rows": len(WAKE_Z),
+        },
         "mesh_settings": {"name": mesh, "base_cell": 1.0, "surface_levels": [4, 5], "surface_layers": 1},
     }
 
@@ -168,3 +178,43 @@ def write_result_folder(
     folder.mkdir(parents=True)
     pack(case, folder / "result.tar.gz")
     return folder
+
+
+def wake_velocity(y: float, z: float) -> tuple[float, float, float]:
+    return 50.0 + 10.0 * z + 2.0 * y, 0.5 * y, 0.1 * z
+
+
+NEWLINE = chr(10)
+TAB = chr(9)
+
+
+def write_fields(
+    directory: Path,
+    *,
+    surface: NDArray[np.float64],
+    streamlines: list[NDArray[np.float64]],
+    shuffle_wake: bool = False,
+    omitted_wake_points: int = 0,
+    wake_y_shift: float = 0.0,
+) -> Path:
+    post_processing = directory / "postProcessing"
+    for name in ("surface", "streamlines", "wake"):
+        (post_processing / name).mkdir(parents=True, exist_ok=True)
+    surface_lines = [f"# Cp  FACE_DATA {len(surface)}", "# x y z  Cp"]
+    surface_lines += [" ".join(repr(float(value)) for value in row) for row in surface]
+    (post_processing / "surface" / "Cp_car.raw").write_text(NEWLINE.join(surface_lines) + NEWLINE)
+    track_lines = ["track,x,y,z,U_x,U_y,U_z"]
+    for track, points in enumerate(streamlines):
+        track_lines += [f"{track}," + ",".join(repr(float(value)) for value in row) for row in points]
+    (post_processing / "streamlines" / "streamlines.csv").write_text(NEWLINE.join(track_lines) + NEWLINE)
+    grid = [(z, y) for z in WAKE_Z for y in WAKE_Y]
+    wake_rows: list[tuple[float, ...]] = []
+    for index, (z, y) in enumerate(grid):
+        shifted_y = y + (wake_y_shift if index == 3 else 0.0)
+        wake_rows.append((WAKE_X, shifted_y, z, *wake_velocity(y, z)))
+    if shuffle_wake:
+        wake_rows = [wake_rows[index] for index in np.random.default_rng(3).permutation(len(wake_rows))]
+    wake_rows = wake_rows[: len(wake_rows) - omitted_wake_points]
+    wake_lines = [" ".join(repr(float(value)) + " " + TAB for value in row) for row in wake_rows]
+    (post_processing / "wake" / "wakePlane_U.xy").write_text(NEWLINE.join(wake_lines) + NEWLINE)
+    return directory
