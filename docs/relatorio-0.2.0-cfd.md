@@ -3,7 +3,7 @@
 Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada foi executado na AWS.
 
 ## Estado no fechamento da retomada, 2026-12-09
-**Último commit de código:** `5c32351`. Este relatório é o commit seguinte. Nada foi executado na AWS.
+**Último commit de código:** `10ce3d1`. Este relatório é o commit seguinte. Nada foi executado na AWS.
 
 **Commits desta retomada**
 | Commit | O que fez |
@@ -15,6 +15,8 @@ Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada
 | `beec9f9` | `status` e `leftovers` mostram a conta e o papel consultados |
 | `4b1962b` | Saída de exemplo regenerada |
 | `5c32351` | Instância c7a.16xlarge, núcleos lidos do tipo da instância, estimativa nova, cota e orçamento no runbook |
+| `c9e8530` | Spot em um `up` só, sob demanda um `up` por modo e malha, com teto de horas calculado para a execução |
+| `10ce3d1` | Host falso no repositório e testes de integração do script da instância, desligamento de reserva no `finish` e memória no log |
 
 **Causa das faces assimétricas.** A imagem herda `maxBoundarySkewness 20` de `etc/caseDicts/meshQualityDict` e o `checkMesh` reprova acima de 4. Com o limite em 4 o `snappyHexMesh` passou a respeitá-lo na borda e as faces do assoalho em Z perto de 0,072 sumiram, nos dois modos e nas duas malhas. Na 1.0.0, `coarse`: CORNER_MODE 3,9993 e STRAIGHT_MODE 3,6713, ambos `Mesh OK.`. A assimetria do CORNER_MODE fica colada no limite de 4, porque é o `snappyHexMesh` que a segura ali. O limite do `checkMesh` não foi mudado.
 
@@ -39,7 +41,7 @@ Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada
 | `infra/bootstrap/` | Bucket de estado e orçamento de US$ 20 com avisos em 50%, 80% e 100% |
 | `infra/*.tf` | Bucket privado, versionado e criptografado, papel de privilégio mínimo, grupo sem entrada, c7a.16xlarge spot ou sob demanda, com os núcleos lidos do tipo |
 | `infra/templates/run-jobs.sh.tftpl` | Script da instância: constrói a imagem, roda os pares, sincroniza checkpoint e log a cada 60 s e se encerra |
-| `infra/nd_cloud/` | `up` com estimativa e confirmação, `status`, `fetch` com hash e `leftovers`. 18 testes em `infra/tests/` |
+| `infra/nd_cloud/` | `up` com estimativa e confirmação, `status`, `fetch` com hash e `leftovers`. 27 testes de unidade e 4 de integração em `infra/tests/`. O host falso do script da instância está em `infra/tests/host/` |
 | `docs/operacao/cfd-na-aws.md` | Runbook completo |
 | `docs/seguranca/modelo-de-ameacas.md` | Conta AWS, ameaças A-16 a A-24 e as duas exceções do Trivy |
 
@@ -91,7 +93,12 @@ O par `CORNER_MODE:fine` é suportado. O `snappyHexMesh` para de refinar em `max
 ### CA-07, provado localmente, falta na nuvem
 - Executor: checkpoints nas iterações 54 e 101, `docker kill` na 139, nova execução com `resuming from iteration 101`. Forças e resíduos com 300 linhas, sem falha nem repetição.
 - Script da instância, com `aws`, `docker` e `shutdown` falsos e sem rede: instância 1 morta depois de enviar `state-000061.tar`, instância 2 com `resuming from iteration 61`, `force rows 300 gaps 0` e `resumed_from_iterations [61]`, instância 3 com `CORNER_MODE/coarse already has a result`.
-- Caminho de falha: com um STL de hash errado, o log subiu para o bucket e a máquina chamou `shutdown -h now`. Esse teste falha antes da malha. O caminho em que o `checkMesh` falha e o `log.checkMesh` sobe ao bucket não foi executado com o script falso, e está confirmado só pela leitura do script: `set -euo pipefail`, `trap finish`, `sync_progress` sobre `case/logs` e `shutdown -h now`. O executor, esse sim, foi testado: o `_prepare` levanta `CheckError` antes do `_solve`.
+- Caminho de falha: com um STL de hash errado, o log subiu para o bucket e a máquina chamou `shutdown -h now`. Esse teste falha antes da malha. Os caminhos de falha que faltavam agora rodam em `infra/tests/test_instance_script.py`, marcados `integration`, com o host falso de `infra/tests/host/` (AWS, Docker, `shutdown`, `curl`, `dnf` e `systemctl` falsos, S3 numa pasta, e o script renderizado do template, igual ao `templatefile` do Terraform) dentro da imagem `neural-delta-cfd`. Quatro cenários, todos passando em 362 s:
+- Execução normal, controle: código 0, `result.tar.gz` no bucket, `log.simpleFoam` e `log.checkMesh` com `Mesh OK.`, linha `memory used MiB` no `nd-run.log`, último `shutdown` com `-h now`.
+- Falha do `checkMesh`, com o hash certo: o `checkMesh` real roda sobre a malha real e o veredito `Failed 1 mesh checks.` é injetado por um invólucro do binário dentro do contêiner de teste. Código diferente de zero, `log.checkMesh` no bucket com a falha, nenhum `log.simpleFoam`, nenhum checkpoint, nenhum resultado, `nd-run.log` com `finished with status 1`, chamadas de `shutdown` na ordem `-h +480`, `-h +15` e `-h now`.
+- Queda do solver no meio da execução: o `simpleFoam` é morto por `timeout -s KILL` depois de 20 s. Código diferente de zero, `log.simpleFoam` e o checkpoint `mesh.tar` no bucket, nenhum resultado, mesmo desligamento.
+- Entrada com hash errado: para antes da malha, sem `log.blockMesh`, mesmo desligamento.
+Mutação feita para provar que o teste enxerga o defeito: sem a linha `shutdown -h now` do `finish`, o cenário do `checkMesh` falha. O que esses testes não provam: o `shutdown` e o `aws` reais no Amazon Linux 2023, e se um segundo `shutdown` agendado substitui o primeiro. O `finish` agora agenda `shutdown -h +15` antes de subir os logs, com `|| true`, para uma rede travada não manter a máquina ligada. O `shutdown -h +480` do início continua como último recurso.
 
 Durante o segundo teste, o `aws` falso falhou uma vez porque um checkpoint antigo foi apagado no meio da cópia. O laço real registra a falha e tenta de novo.
 
@@ -102,12 +109,12 @@ Durante o segundo teste, o `aws` falso falhou uma vez porque um checkpoint antig
 Tabela de custo estimado e real no runbook, seção 9.
 
 ### Verificação local
-Estado final da branch. O código está no commit `5c32351`, e os commits seguintes só mexem no relatório.
+Estado final da branch. O código está no commit `10ce3d1`, e os commits seguintes só mexem no relatório. O `trivy` e o `gitleaks` abaixo rodaram em `5c32351` e `e7e5411`, antes dos commits `c9e8530` e `10ce3d1`, e não foram repetidos depois deles.
 ```text
 cfd:   ruff check: All checks passed!  ruff format: 23 files already formatted
        pyright: 0 errors  pytest: 30 passed
-infra: ruff check: All checks passed!  ruff format: 11 files already formatted
-       pyright: 0 errors  pytest: 18 passed
+infra: ruff check: All checks passed!  ruff format: 12 files already formatted
+       pyright: 0 errors  pytest: 27 passed, 4 de integração a mais com Docker (31 no total, 362 s)
 terraform fmt -check -recursive: ok
 terraform validate, infra e infra/bootstrap: Success! The configuration is valid.
 trivy 0.70.0 por digest, config e fs (vuln,secret,misconfig, HIGH e CRITICAL, ignore-unfixed) em cfd e infra: exit 0
@@ -140,14 +147,14 @@ Base: 14,7 s por iteração e 1021 s de malha na `standard` do `CORNER_MODE`, co
 | Uma `fine` | 1,8 h | 2,8 h | US$ 9,3 | US$ 2,9 |
 | As duas `standard` e uma `fine` | 3,4 h | 5,5 h | US$ 18,1 | US$ 5,6 |
 
-As durações incluem 0,25 h de preparação e os custos incluem US$ 0,016 por hora de IPv4 e disco. O preço sob demanda vem de fontes públicas de terceiros, e o spot varia, com US$ 0,86 a US$ 1,03 por hora nas fontes consultadas. O comando consulta o preço real na hora. **Risco:** com 40% de eficiência, as duas `standard` e a `fine` sob demanda somam cerca de US$ 26,7, e o teto de 8 horas sob demanda é de US$ 26,4, acima dos US$ 20 do orçamento. Em spot, o mesmo plano fica abaixo de US$ 9. Os créditos do autor não entram no alerta, que usa `include_credit = false`.
+As durações incluem 0,25 h de preparação e os custos incluem US$ 0,016 por hora de IPv4 e disco. O preço sob demanda vem de fontes públicas de terceiros, e o spot varia, com US$ 0,86 a US$ 1,03 por hora nas fontes consultadas. O comando consulta o preço real na hora. **Risco e decisão:** com 40% de eficiência, as duas `standard` e a `fine` sob demanda somam cerca de US$ 26,7, e o teto de 8 horas sob demanda é de US$ 26,4, acima dos US$ 20 do orçamento. Em spot, o mesmo plano fica abaixo de US$ 9. A decisão da orquestradora, implementada em `c9e8530`: o plano completo roda em spot num `up` só, com o teto de 8 horas. Sob demanda, como reserva, roda um `up` por modo e malha, `--on-demand` com mais de um par é recusado, e o teto de horas é 1,5 vez a estimativa da execução arredondada para cima, limitado ao que cabe em cerca de US$ 10. Com o preço de US$ 3,28 por hora o teto é de 3 horas, ou US$ 9,9, para a `standard` e para a `fine`, e de 1 hora para a `coarse`. Para a `fine`, o teto de 3 horas cobre a estimativa de 2,8 horas a 60% de eficiência e não cobre a de 4,1 horas a 40%. Nesse caso o comando avisa, e um segundo `up` retoma do checkpoint, desde que não se rode `destroy` entre os dois. Essa retomada por um segundo `up` não foi testada na AWS. Os créditos do autor não entram no alerta, que usa `include_credit = false`.
 
 ### Memória na c7a.16xlarge
 A memória da `standard` não foi medida: só o pico de 595 MiB do `coarse` foi. Dois limites, e os dois cabem nos 128 GiB:
 - **Linear a partir do `coarse`:** cerca de 3,2 KiB por célula, já com o custo fixo de 6 processos. A `fine`, com 7,34 milhões de células, dá cerca de 23 GiB. Com reserva de 0,5 GiB por processo para os 64 processos e 3 GiB de sistema e Docker, o total fica perto de 58 GiB.
 - **A partir da `standard`:** ela terminou com 6 processos dentro da VM do Docker de 8 GiB, o que dá no máximo cerca de 2,2 KiB por célula, ou cerca de 16 GiB para a `fine`, mais a reserva dos processos.
 
-A conta está no runbook, seção 9. São estimativas por escala linear. O script da instância não registra o pico de memória, e a medição real só existe depois da primeira execução, se o script passar a registrá-lo.
+A conta está no runbook, seção 9. São estimativas por escala linear. O script da instância passou a registrar a memória usada a cada 60 segundos no `nd-run.log` (`memory used MiB`, por `free -m`). É uma amostra e não o pico, e a medição real só existe depois da primeira execução.
 
 ## Desvios e decisões
 - Imagem `openfoam-run` em vez de `openfoam-default`, e o tutorial `motorBike` tirado do pacote oficial de tutoriais, porque a imagem não o traz.
@@ -155,7 +162,7 @@ A conta está no runbook, seção 9. São estimativas por escala linear. O scrip
 - A imagem da CFD é construída na própria instância, sem registro.
 - `infra/bootstrap/`, pilha de vida longa, aprovada. O CA-08 aceita o bucket de estado e o orçamento.
 - O orçamento ignora créditos (`include_credit = false`), para o aviso disparar mesmo com crédito.
-- A instância tem tempo máximo de 8 horas. Com a c7a.16xlarge sob demanda, o teto de 8 horas custa mais do que o orçamento mensal, e o autor pode baixá-lo com `--max-hours`.
+- A instância tem tempo máximo de 8 horas em spot. Sob demanda o teto é calculado por execução, como descrito na estimativa de custo.
 - A instância passou da c7a.8xlarge para a c7a.16xlarge, 64 núcleos e 128 GiB, por decisão do autor via orquestradora. Família, região e a regra de spot primeiro e sob demanda depois ficam. A ADR 0011, `docs/referencias.md`, o handoff e, nesta branch, a spec ainda citam a c7a.8xlarge. Não são do meu escopo, e a orquestradora atualiza.
 - Os núcleos para o MPI vêm do tipo da instância (`aws_ec2_instance_type.default_cores`), e o tipo vem de `pricing.INSTANCE_TYPE`, enviado pelo `up` ao Terraform. Mudar o tipo é mudar uma constante.
 - Exceções AWS-0104 e AWS-0132 aprovadas, registradas no modelo de ameaças.
@@ -186,11 +193,12 @@ OpenFOAM v2606, Menter, EC2 Spot, AWS Budgets, Terraform e provedor AWS já est�
 > The CFD case in `cfd/case/` is derived from the OpenFOAM motorBike tutorial and is licensed under GPL-3.0-or-later. The rest of the repository is MIT. The CFD runs on an OpenFOAM v2606 release candidate package.
 
 ## Não verificado
+- O `shutdown`, o `aws` e o `docker` reais no Amazon Linux 2023: o host falso só prova a lógica do script. Se um segundo `shutdown` agendado substitui o primeiro. Se um segundo `up` retoma uma execução parada no teto.
 - Nada contra a conta: nome da AMI, IAM, IMDS, `s3 sync`, instalação do Docker no Amazon Linux 2023, encerramento da instância spot, cotas, o `aws_ec2_instance_type` para a c7a.16xlarge e preços reais. Um nome de AMI errado falha no `plan`, sem custo.
 - A malha `standard` na geometria 1.0.2 e a `fine`, em qualquer geometria. A `standard` da 1.0.0 passou no `checkMesh` e não vale como critério.
 - A escala de 6 para 64 núcleos e a memória real da `standard` e da `fine` na instância.
 - Se 2000 iterações bastam para convergir na `standard`.
-- A malha do `STRAIGHT_MODE` na AWS só é verificada depois do solver do `CORNER_MODE`, porque os pares rodam em ordem. Sugestão: um modo `--stop-after-mesh` no executor, para a instância malhar e checar os pares antes de gastar horas no solver. Não implementei, porque não está na spec.
+- A malha do `STRAIGHT_MODE` na AWS só é verificada depois do solver do `CORNER_MODE`, porque os pares rodam em ordem. Sugestão registrada, sem implementação: um modo `--stop-after-mesh` no executor, para a instância malhar e checar os pares antes de gastar horas no solver. A orquestradora decidiu não fazer, porque está fora da spec e o risco é pequeno: pela ordem do runbook se perde no máximo o solver de uma `standard` em spot, cerca de US$ 1,6.
 - Valores físicos dos coeficientes. A saída de exemplo é de um corpo de teste e não representa o carro.
 - A contagem de células varia entre execuções idênticas, mesmo código e mesmo corpo de teste: 123.021 e 123.090 no `CORNER_MODE`, 116.773 e 116.717 no `STRAIGHT_MODE`. A `sim` não deve fixar a contagem exata de células da saída de exemplo. Por isso a diferença para os 123.000 e 116.696 anteriores não mostra efeito do `maxBoundarySkewness` no corpo de teste.
 
