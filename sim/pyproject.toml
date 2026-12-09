@@ -43,9 +43,11 @@ select = ["B", "E", "F", "I", "N", "SIM", "UP", "W"]
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
+extraPaths = ["src", "tests/support"]
 
 [tool.pytest]
 testpaths = ["tests"]
+pythonpath = ["tests/support"]
 addopts = ["--import-mode=importlib", "--strict-markers"]
 markers = [
     "integration: uses a real MLflow store on SQLite",

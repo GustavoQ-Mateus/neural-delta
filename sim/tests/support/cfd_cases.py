@@ -1,0 +1,140 @@
+import json
+import tarfile
+from collections.abc import Mapping
+from pathlib import Path
+
+import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+from neural_delta.aero.mode import AeroMode
+
+COEFFICIENT_COLUMNS = [
+    "Time",
+    "Cd",
+    "Cd(f)",
+    "Cd(r)",
+    "Cl",
+    "Cl(f)",
+    "Cl(r)",
+    "CmPitch",
+    "CmRoll",
+    "CmYaw",
+    "Cs",
+    "Cs(f)",
+    "Cs(r)",
+]
+SOLVED_FIELDS = ["Ux", "Uy", "Uz", "k", "omega", "p"]
+GEOMETRY_VERSION = "1.0.2"
+CASE_COMMIT = "4de231449354fc06357b996470d84182236186af"
+
+
+def series(values: ArrayLike, iterations: int) -> NDArray[np.float64]:
+    array = np.asarray(values, dtype=np.float64)
+    return np.full(iterations, float(array)) if array.ndim == 0 else array
+
+
+def write_case(
+    directory: Path,
+    *,
+    drag: ArrayLike,
+    lift: ArrayLike,
+    iterations: int,
+    residuals: Mapping[str, ArrayLike] | None = None,
+    mode: AeroMode = AeroMode.CORNER_MODE,
+    mesh: str = "medium",
+    cell_count: int = 1_000_000,
+    case_commit: str | None = CASE_COMMIT,
+) -> Path:
+    forces = directory / "postProcessing" / "forces"
+    solver = directory / "postProcessing" / "residuals"
+    forces.mkdir(parents=True)
+    solver.mkdir(parents=True)
+    (directory / "case-meta.json").write_text(
+        json.dumps(case_meta(mode, mesh, cell_count, iterations, case_commit), indent=2), encoding="utf-8"
+    )
+    (forces / "coefficient.dat").write_text(coefficient_text(series(drag, iterations), series(lift, iterations)))
+    (solver / "solverInfo.dat").write_text(solver_text(iterations, residuals or {}))
+    return directory
+
+
+def case_meta(
+    mode: AeroMode, mesh: str, cell_count: int, iterations: int, case_commit: str | None
+) -> dict[str, object]:
+    return {
+        "openfoam_version": "v2606",
+        "openfoam_package": "2606.0~rc2-1",
+        "base_image": "opencfd/openfoam-run:2606@sha256:" + "0" * 64,
+        "case_git_commit": case_commit,
+        "geometry_version": GEOMETRY_VERSION,
+        "regulation_edition": "2026-C-Iss21",
+        "mode": mode.value,
+        "mesh": mesh,
+        "mesh_cell_count": cell_count,
+        "stl_sha256": "1" * 64,
+        "started_at": "2026-12-09T02:52:59Z",
+        "finished_at": "2026-12-09T02:55:51Z",
+        "iterations": iterations,
+        "cores": 4,
+        "resumed_from_iterations": [],
+        "half_car": False,
+        "reference_speed": 70.0,
+        "reference_area": 1.365188,
+        "reference_length": 3.4,
+        "centre_of_rotation": [1.7, 0.0, -0.045],
+        "air_density": 1.225,
+        "kinematic_viscosity": 1.5e-05,
+        "ground_height": -0.04,
+        "wake_grid": {"x": 4.7, "y_range": [-1.5, 1.5], "z_range": [-0.025, 1.455], "columns": 61, "rows": 38},
+        "mesh_settings": {"name": mesh, "base_cell": 1.0, "surface_levels": [4, 5], "surface_layers": 1},
+    }
+
+
+def coefficient_text(drag: NDArray[np.float64], lift: NDArray[np.float64]) -> str:
+    header = [
+        "# Force and moment coefficients",
+        "# dragDir       : (1.00000000e+00 0.00000000e+00 0.00000000e+00)",
+        "# magUInf       : 7.00000000e+01",
+        "#",
+        "# " + "\t".join(f"{name:<16}" for name in COEFFICIENT_COLUMNS).removeprefix("").rstrip(),
+    ]
+    rows = [
+        "\t".join(
+            [f"{iteration + 1:<16}", *(f"{value:.8e}" for value in coefficient_row(drag[iteration], lift[iteration]))]
+        )
+        for iteration in range(len(drag))
+    ]
+    return "\n".join([*header, *rows]) + "\n"
+
+
+def coefficient_row(drag: float, lift: float) -> list[float]:
+    return [drag, drag / 2, drag / 2, lift, lift / 2, lift / 2, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+
+def solver_text(iterations: int, residuals: Mapping[str, ArrayLike]) -> str:
+    names = ["Time"]
+    for field in SOLVED_FIELDS:
+        names += [f"{field}_solver", f"{field}_initial", f"{field}_final", f"{field}_iters", f"{field}_converged"]
+    initial = {
+        f"{field}_initial": series(residuals.get(f"{field}_initial", 1e-6), iterations) for field in SOLVED_FIELDS
+    }
+    rows: list[str] = []
+    for iteration in range(iterations):
+        values = [f"{iteration + 1:<16}"]
+        for field in SOLVED_FIELDS:
+            values += [
+                "smoothSolver",
+                f"{initial[f'{field}_initial'][iteration]:.8e}",
+                "1.00000000e-08",
+                "3",
+                "true",
+            ]
+        rows.append("\t".join(values))
+    header = ["# Solver information", "# " + "\t".join(f"{name:<16}" for name in names)]
+    return "\n".join([*header, *rows]) + "\n"
+
+
+def pack(directory: Path, archive: Path) -> Path:
+    with tarfile.open(archive, "w:gz") as packed:
+        for path in sorted(directory.rglob("*")):
+            packed.add(path, arcname=path.relative_to(directory).as_posix(), recursive=False)
+    return archive
