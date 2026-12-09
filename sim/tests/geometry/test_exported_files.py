@@ -15,6 +15,7 @@ from neural_delta.geometry import design
 from neural_delta.geometry.car import Car
 from neural_delta.geometry.export import load_geometry
 from neural_delta.geometry.gltf import gltf_to_fia, read_glb
+from neural_delta.geometry.mesh import TriangleMesh, self_intersections
 
 ENTRY_POINT = Path(sysconfig.get_path("scripts")) / "neural-delta"
 REGIONS = ["body", "wheel_front_left", "wheel_front_right", "wheel_rear_left", "wheel_rear_right"]
@@ -105,6 +106,16 @@ def test_stl_has_one_closed_solid_per_region(mode: AeroMode, exported_geometry: 
         _, same_direction = np.unique(directed, axis=0, return_counts=True)
         assert (shared == 2).all(), name
         assert (same_direction == 1).all(), name
+
+
+@pytest.mark.parametrize("mode", list(AeroMode))
+def test_no_triangle_of_the_stl_crosses_another_triangle_of_its_region(mode: AeroMode, exported_geometry: Path) -> None:
+    regions = stl_regions(exported_geometry / f"{mode.value}.stl")
+
+    for name, triangles in regions.items():
+        vertices, indices = np.unique(triangles.reshape(-1, 3), axis=0, return_inverse=True)
+        mesh = TriangleMesh(vertices=vertices, triangles=indices.reshape(-1, 3).astype(np.int64))
+        assert len(self_intersections(mesh)) == 0, name
 
 
 @pytest.mark.parametrize("mode", list(AeroMode))
