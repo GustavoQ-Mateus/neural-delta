@@ -80,6 +80,38 @@ def test_the_mode_comparison_uses_the_finest_mesh_of_each_mode(data_dir: Path) -
 
 
 @pytest.mark.integration
+def test_the_mode_comparison_uses_the_finest_mesh_both_modes_have(data_dir: Path) -> None:
+    folders = [
+        write_result_folder(data_dir, mode=AeroMode.CORNER_MODE, mesh="standard", cell_count=2_000_000, drag=0.90),
+        write_result_folder(data_dir, mode=AeroMode.CORNER_MODE, mesh="fine", cell_count=4_000_000, drag=0.89),
+        write_result_folder(
+            data_dir, mode=AeroMode.STRAIGHT_MODE, mesh="standard", cell_count=2_000_000, drag=0.70, lift=-1.60
+        ),
+    ]
+
+    outcome = run_postprocess(data_dir, folders)
+
+    assert outcome.passed
+    assert "Mode comparison, geometry 1.0.2, mesh standard" in outcome.text
+    assert "meshes differ" not in outcome.text
+
+
+@pytest.mark.integration
+def test_modes_with_no_mesh_in_common_fail_the_mode_comparison_and_say_the_meshes_differ(data_dir: Path) -> None:
+    folders = [
+        write_result_folder(data_dir, mode=AeroMode.CORNER_MODE, mesh="standard", cell_count=2_000_000),
+        write_result_folder(
+            data_dir, mode=AeroMode.STRAIGHT_MODE, mesh="fine", cell_count=4_000_000, drag=0.70, lift=-1.60
+        ),
+    ]
+
+    outcome = run_postprocess(data_dir, folders)
+
+    assert not outcome.passed
+    assert "meshes differ" in outcome.text
+
+
+@pytest.mark.integration
 def test_a_run_that_did_not_converge_is_still_registered_but_the_outcome_fails(data_dir: Path) -> None:
     folder = write_result_folder(data_dir, iterations=300)
 

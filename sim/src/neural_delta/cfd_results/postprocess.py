@@ -124,18 +124,33 @@ def _refuse_repeated(runs: Sequence[LoadedRun]) -> None:
 def _evaluate(runs: Sequence[LoadedRun]) -> tuple[str, bool]:
     sections = [render_convergence_report(run.output.meta, run.report) for run in runs]
     passed = all(run.report.converged for run in runs)
-    finest: dict[AeroMode, LoadedRun] = {}
     for mode in AeroMode:
         by_cells = sorted(
             (run for run in runs if run.output.meta.mode is mode), key=lambda run: run.output.meta.mesh_cell_count
         )
-        if by_cells:
-            finest[mode] = by_cells[-1]
         section, mesh_passed = _mesh_section(mode, by_cells)
         sections.append(section)
         passed = passed and mesh_passed
-    section, mode_passed = _mode_section(finest)
+    section, mode_passed = _mode_section(_runs_of_the_mode_comparison(runs))
     return "\n".join([*sections, section]), passed and mode_passed
+
+
+def _runs_of_the_mode_comparison(runs: Sequence[LoadedRun]) -> dict[AeroMode, LoadedRun]:
+    by_mode = {mode: [run for run in runs if run.output.meta.mode is mode] for mode in AeroMode}
+    shared_mesh_pairs = [
+        (corner, straight)
+        for corner in by_mode[AeroMode.CORNER_MODE]
+        for straight in by_mode[AeroMode.STRAIGHT_MODE]
+        if corner.output.meta.mesh == straight.output.meta.mesh
+    ]
+    if shared_mesh_pairs:
+        corner, straight = max(shared_mesh_pairs, key=lambda pair: pair[0].output.meta.mesh_cell_count)
+        return {AeroMode.CORNER_MODE: corner, AeroMode.STRAIGHT_MODE: straight}
+    return {
+        mode: max(mode_runs, key=lambda run: run.output.meta.mesh_cell_count)
+        for mode, mode_runs in by_mode.items()
+        if mode_runs
+    }
 
 
 def _mesh_section(mode: AeroMode, by_cells: Sequence[LoadedRun]) -> tuple[str, bool]:
