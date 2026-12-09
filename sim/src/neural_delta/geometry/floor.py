@@ -27,6 +27,7 @@ HALF_WIDTH_PROFILE = (
 EDGE_UNDERSIDE_HEIGHTS = (52.0, 55.0)
 FLAT_HALF_WIDTH = 250.0
 STEP_HALF_WIDTH = 300.0
+FENCE_END_TAPER = 80.0
 
 
 def underside_height(x: float) -> float:
@@ -90,7 +91,7 @@ def _fence() -> Solid:
     side = [
         (start, underside_height(start) - 45),
         (end, underside_height(end) - 60),
-        (end, underside_height(end) + 6),
+        (end - FENCE_END_TAPER, underside_height(end - FENCE_END_TAPER) + 6),
         (start, underside_height(start) + 6),
     ]
     return prism_along_y(side, 215, 225)
