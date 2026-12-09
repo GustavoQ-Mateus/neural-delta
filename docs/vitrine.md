@@ -1,42 +1,52 @@
-# Vitrine, <Nome do projeto>
+# Vitrine, Neural Delta
 
 Ficha de divulgação. Atualizada ao fechar cada spec, é a base dos posts no LinkedIn e das frases de currículo. Só fatos que existem no código, com o arquivo que comprova quando for afirmação técnica.
 
 ## Estado atual
-- **Em uma frase:** <o que o projeto é hoje>
-- **Última spec entregue:** <vX.Y.Z, nome, data>
-- **Spec em andamento:** <vX.Y.Z, nome>
-- **Situação do projeto:** <ativo, pausado ou encerrado>
+- **Em uma frase:** simulador de corrida em que redes neurais vão pilotar carros com física real. Hoje é o alicerce do repositório, sem física, pista nem carro.
+- **Última spec entregue:** v0.1.0, alicerce, 2026-12-08
+- **Spec em andamento:** v0.2.0, simulação aerodinâmica, em Draft
+- **Situação do projeto:** ativo
 
 ## O que mudou na última spec
-<Em linguagem de quem não é dev, 3 a 5 linhas.>
+O projeto ganhou a base que as próximas etapas vão usar. Um comando sobe o site, em português e inglês, com tema claro e escuro, e o painel que registra cada experimento. Todo experimento guarda a semente, a versão exata do código e a versão dos dados, e se recusa a rodar sem elas. Toda mudança passa por verificação automática de qualidade, testes e segurança antes de entrar.
 
 ## O que dá para mostrar agora
 | Mídia | Arquivo | O que mostra |
 |---|---|---|
-| <print, GIF ou vídeo> | `docs/midia/<arquivo>` | <uma linha> |
+| Nenhuma | | A 0.1.0 é Interno e não gera post |
 
 ## Números medidos
 | Medida | Valor | Onde foi medido |
 |---|---|---|
-| <medida> | <valor> | <teste, benchmark ou documento> |
+| Testes do `sim/` | 69 | `uv run pytest` em `sim/`, changelog da spec 0.1.0 |
+| Testes do `web/` | 17 | `npx vitest run` em `web/`, changelog da spec 0.1.0 |
+| Métricas do `smoke` com a semente 7 | Idênticas no Windows e no Linux | `docs/relatorio-sim.md` |
 
 ## Stack atual
-<Por camada, com versões.>
+- **Simulação:** Python 3.14, uv, Pydantic e pydantic-settings, structlog, Typer e MLflow 3.18 com SQLite local.
+- **Qualidade em Python:** ruff, pyright em modo strict, pytest e import-linter para as regras de dependência entre contextos.
+- **Web:** Node.js 26, Next.js 16 exportado como site estático, React 19, TypeScript 6 em modo strict e next-intl.
+- **Qualidade em TypeScript:** ESLint 10, Prettier e Vitest.
+- **Ambiente:** Docker Compose com imagens fixadas por digest e usuário não root.
+- **CI:** GitHub Actions com CodeQL, gitleaks, Trivy e Renovate.
 
-**Removido ou substituído:** <tecnologias que o projeto já usou e não usa mais, para não aparecerem na divulgação>
+**Removido ou substituído:** nada até aqui.
 
 ## Partes mais difíceis
-<As decisões e problemas que mostram senioridade, cada um em 2 ou 3 linhas, com o porquê.>
+- **Reprodutibilidade como regra de código.** O registro de experimento é um tipo imutável com os campos obrigatórios, e a execução é recusada antes de tocar no MLflow quando falta um deles. Arquivos: `sim/src/neural_delta/platform/experiments.py` e `sim/tests/platform/test_experiments.py`.
+- **Versão dos dados por hash canônico.** O manifesto é serializado de um jeito só, com chaves e entradas ordenadas, e recusa caminho repetido ou fora do padrão, para que o mesmo conteúdo dê sempre o mesmo hash. Arquivos: `sim/src/neural_delta/platform/data_manifest.py` e `docs/contratos/data-manifest.schema.json`.
+- **Arquitetura verificada por teste.** O import-linter impede que o domínio da física importe MLflow, rede, disco ou a linha de comando, e um teste monta um import proibido para provar que a regra pega. Arquivo: `sim/tests/architecture/test_import_contracts.py`.
+- **Logs em JSON mesmo com bibliotecas barulhentas.** O MLflow escrevia texto puro com caminhos da pasta do usuário. A configuração de logs leva tudo para JSON, com o id da execução, e tira a pasta do usuário. Arquivo: `sim/src/neural_delta/platform/logs.py`.
 
 ## Para o currículo e o LinkedIn
-- **Competências do LinkedIn,** com os nomes como existem lá, a mais forte primeiro: <5 a 8>
+- **Competências do LinkedIn,** com os nomes como existem lá, a mais forte primeiro: Python, MLOps, Integração contínua, Docker, Next.js, TypeScript, GitHub Actions
 - **Frases de currículo,** verbo de ação mais tecnologia mais resultado comprovado:
-  1. <frase>
-  2. <frase>
-  3. <frase>
+  1. Estruturei um monorepo Python e Next.js com CI em GitHub Actions, CodeQL, gitleaks e Trivy, e teste de arquitetura com import-linter que impede o domínio de depender de infraestrutura.
+  2. Implementei registro de experimentos no MLflow que recusa execuções sem semente, commit, hash dos dados e versão do modelo, coberto por 69 testes em pytest.
+  3. Montei o ambiente local com um comando em Docker Compose, com imagens fixadas por digest e usuário não root.
 
 ## Divulgação
 | Spec | Classificação | Post | Data | Link |
 |---|---|---|---|---|
-| <vX.Y.Z> | Post, Agrupa ou Interno | <tema> | <data> | <link> |
+| v0.1.0 | Interno | Sem post | 2026-12-08 | |
