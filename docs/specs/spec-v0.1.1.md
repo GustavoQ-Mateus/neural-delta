@@ -1,6 +1,6 @@
 # Spec v0.1.1, governança do repositório
 
-Status: Aprovada
+Status: Entregue
 Classificação: Interno
 Data: 2026-12-08
 Branch: `feature/governanca`
@@ -89,7 +89,7 @@ gh api repos/GustavoQ-Mateus/neural-delta/branches/main/protection
 ```
 
 ## Changelog
-Implementação de 2026-12-08, pela sessão orquestradora, sem sessão implementadora. A spec passa a Entregue no PR de registro depois do merge, com os critérios que só a `main` permite verificar.
+Implementação de 2026-12-08, pela sessão orquestradora, sem sessão implementadora. A spec passou a Entregue no PR de registro depois do merge do PR #4, com os critérios que só a `main` permite verificar.
 
 ### Decisões do autor na aprovação
 - Arquivos de comunidade e templates de issue em inglês.
@@ -107,9 +107,17 @@ Implementação de 2026-12-08, pela sessão orquestradora, sem sessão implement
 | Id | Resultado | Evidência |
 |---|---|---|
 | CA-01 | Passou | `SECURITY.md` com versões suportadas, canal privado, prazo de 14 dias e o que está fora. `gh api repos/GustavoQ-Mateus/neural-delta/private-vulnerability-reporting` devolveu `{"enabled":true}` |
-| CA-02 | Parcial | Os dois arquivos existem, com o contato preenchido e sem nota do modelo. O reconhecimento pelo GitHub é lido da `main` e fica para o PR de registro |
-| CA-03 | Pendente | Os três YAML são válidos. A página New issue lê a `main` e fica para o PR de registro |
-| CA-04 | Pendente | O Scorecard roda no push para a `main` e fica para o PR de registro |
+| CA-02 | Passou | Depois do merge, `gh api repos/GustavoQ-Mateus/neural-delta/community/profile` deu `health_percentage` 100, com código de conduta, contribuição, licença, README e template de PR reconhecidos |
+| CA-03 | Passou | Os dois formulários e o `config.yml` validam contra os schemas `github-issue-forms` e `github-issue-config` do SchemaStore. Pela API GraphQL, o GitHub lê o `config.yml` da `main` e devolve o link de segurança como `contactLinks`. A página New issue pede login e não foi aberta por esta sessão |
+| CA-04 | Passou | Execução `push` na `main` com sucesso, e `https://api.scorecard.dev/projects/github.com/GustavoQ-Mateus/neural-delta` publicou nota 6.4 em 2026-12-09 |
 | CA-05 | Passou | Seção Cobertura prevista com os sete itens, o marco e a condição de cada um |
 | CA-06 | Passou | PR #4 com os oito checks verdes. `scripts/configurar-repo.sh` rodado de novo, e `gh api repos/GustavoQ-Mateus/neural-delta/branches/main/protection` lista os oito como obrigatórios, com histórico linear e sem force push. O Scorecard não entra na lista, porque roda só na `main` |
 | CA-07 | Passou | Cinco linhas novas em `docs/referencias.md` e as ameaças A-14 e A-15 |
+
+### Para as próximas specs
+Primeira nota do Scorecard, 6.4. Os itens abaixo de 5 e o motivo:
+- `Code-Review` 0 e `Contributors` 0: projeto de uma pessoa, com PR sem revisão de outra conta.
+- `Maintained` 0: o repositório tem menos de 90 dias.
+- `Security-Policy` 4: a política existe, mas a nota pede mais detalhe. Revisar o critério do Scorecard na próxima spec que tocar o `SECURITY.md`.
+- `CII-Best-Practices` 0: sem inscrição no programa de boas práticas da OpenSSF.
+- `Fuzzing` 0: sem fuzzing, que pode entrar com a primeira física.
