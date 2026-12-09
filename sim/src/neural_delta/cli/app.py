@@ -1,4 +1,5 @@
 import sys
+from datetime import UTC, datetime
 from enum import IntEnum
 from pathlib import Path
 from typing import Annotated
@@ -141,6 +142,47 @@ def postprocess(
         report.write_text(outcome.text, encoding="utf-8")
     if not outcome.passed:
         raise typer.Exit(ExitCode.CRITERIA_FAILED)
+
+
+@aero_app.command()
+def scene(
+    directories: Annotated[list[Path], typer.Argument(exists=True, file_okay=False, resolve_path=True)],
+    output: Annotated[Path, typer.Option(resolve_path=True)],
+) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.cfd_results.scene_export import SceneExportError, export_scene
+
+    working_directory = Path.cwd()
+    commit = git_commit(working_directory)
+    if commit is None:
+        logger.error("run_rejected", missing_fields=["git_commit"])
+        raise typer.Exit(ExitCode.RUN_REJECTED)
+    if git_dirty(working_directory):
+        logger.warning("scene_generated_from_a_dirty_tree", git_commit=commit)
+    try:
+        exported = export_scene(
+            directories,
+            output=output,
+            data_dir=settings.data_dir,
+            tracking_uri=settings.mlflow_tracking_uri,
+            generator_commit=commit,
+            generated_at=datetime.now(UTC),
+        )
+    except SceneExportError as error:
+        logger.error("scene_refused", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    logger.info(
+        "scene_exported",
+        directory=str(exported.directory),
+        sizes=dict(exported.sizes),
+        total_bytes=sum(exported.sizes.values()),
+        maximum_pressure_distance=exported.maximum_pressure_distance,
+    )
+    typer.echo(exported.directory)
 
 
 def _load_settings_or_exit() -> Settings:
