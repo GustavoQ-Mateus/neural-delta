@@ -6,6 +6,8 @@ from build123d import Solid
 from numpy.typing import NDArray
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
 
+from neural_delta.geometry.proximity import clusters_of, pairs_within
+
 LINEAR_DEFLECTION = 1.5
 ANGULAR_DEFLECTION = 0.25
 FRONTAL_AREA_CELL = 2.0
@@ -40,12 +42,26 @@ def weld(mesh: TriangleMesh, decimals: int) -> TriangleMesh:
     rounded = np.round(mesh.vertices, decimals) + 0.0
     vertices, inverse = np.unique(rounded, axis=0, return_inverse=True)
     triangles = inverse.reshape(-1)[mesh.triangles]
-    collapsed = (
+    return TriangleMesh(vertices=vertices, triangles=triangles[~_collapsed(triangles)].astype(np.int64))
+
+
+def merge_close_vertices(mesh: TriangleMesh, distance: float) -> TriangleMesh:
+    count = len(mesh.vertices)
+    cluster = clusters_of(count, pairs_within(mesh.vertices, distance))
+    first_in_cluster = np.full(int(cluster.max(initial=-1)) + 1, count, dtype=np.int64)
+    np.minimum.at(first_in_cluster, cluster, np.arange(count))
+    triangles = first_in_cluster[cluster][mesh.triangles]
+    triangles = triangles[~_collapsed(triangles)]
+    used, compact = np.unique(triangles, return_inverse=True)
+    return TriangleMesh(vertices=mesh.vertices[used], triangles=compact.reshape(-1, 3).astype(np.int64))
+
+
+def _collapsed(triangles: Triangles) -> NDArray[np.bool_]:
+    return (
         (triangles[:, 0] == triangles[:, 1])
         | (triangles[:, 1] == triangles[:, 2])
         | (triangles[:, 2] == triangles[:, 0])
     )
-    return TriangleMesh(vertices=vertices, triangles=triangles[~collapsed].astype(np.int64))
 
 
 def open_or_shared_edges(mesh: TriangleMesh) -> int:

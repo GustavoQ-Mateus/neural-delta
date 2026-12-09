@@ -12,6 +12,7 @@ from neural_delta.geometry.gltf import GltfMesh, fia_to_gltf, write_glb
 from neural_delta.geometry.mesh import (
     TriangleMesh,
     frontal_area,
+    merge_close_vertices,
     open_or_shared_edges,
     tessellate,
     vertex_normals,
@@ -24,6 +25,7 @@ GEOMETRY_DIRECTORY = "geometry"
 GEOMETRY_FILE_NAME = "geometry.json"
 MILLIMETERS_PER_METER = 1000.0
 METER_DECIMALS = 6
+CLOSE_VERTEX_DISTANCE = 1e-5
 REFERENCE_AREA_MODE = AeroMode.CORNER_MODE
 
 
@@ -98,7 +100,7 @@ def load_geometry(directory: Path) -> GeometryDescription:
 
 def welded_in_meters(surface: TriangleMesh) -> TriangleMesh:
     scaled = TriangleMesh(surface.vertices / MILLIMETERS_PER_METER, surface.triangles)
-    return weld(scaled, METER_DECIMALS)
+    return weld(merge_close_vertices(scaled, CLOSE_VERTEX_DISTANCE), METER_DECIMALS)
 
 
 def stl_bytes(surfaces: dict[str, TriangleMesh]) -> bytes:

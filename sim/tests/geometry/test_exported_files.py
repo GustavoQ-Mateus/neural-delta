@@ -16,10 +16,12 @@ from neural_delta.geometry.car import Car
 from neural_delta.geometry.export import load_geometry
 from neural_delta.geometry.gltf import gltf_to_fia, read_glb
 from neural_delta.geometry.mesh import TriangleMesh, self_intersections
+from neural_delta.geometry.proximity import nearest_neighbour_distances
 
 ENTRY_POINT = Path(sysconfig.get_path("scripts")) / "neural-delta"
 REGIONS = ["body", "wheel_front_left", "wheel_front_right", "wheel_rear_left", "wheel_rear_right"]
 FILE_NAMES = ["CORNER_MODE.glb", "CORNER_MODE.stl", "STRAIGHT_MODE.glb", "STRAIGHT_MODE.stl", "geometry.json"]
+SURFACE_CHECK_TOLERANCE = 1e-6
 
 
 def stl_regions(path: Path) -> dict[str, NDArray[np.float64]]:
@@ -116,6 +118,20 @@ def test_no_triangle_of_the_stl_crosses_another_triangle_of_its_region(mode: Aer
         vertices, indices = np.unique(triangles.reshape(-1, 3), axis=0, return_inverse=True)
         mesh = TriangleMesh(vertices=vertices, triangles=indices.reshape(-1, 3).astype(np.int64))
         assert len(self_intersections(mesh)) == 0, name
+
+
+@pytest.mark.parametrize("mode", list(AeroMode))
+def test_no_two_vertices_of_the_stl_are_closer_than_the_surface_check_tolerance(
+    mode: AeroMode,
+    exported_geometry: Path,
+) -> None:
+    regions = stl_regions(exported_geometry / f"{mode.value}.stl")
+    every_vertex = np.concatenate([triangles.reshape(-1, 3) for triangles in regions.values()])
+    diagonal = float(np.linalg.norm(np.ptp(every_vertex, axis=0)))
+
+    for name, triangles in regions.items():
+        vertices = np.unique(triangles.reshape(-1, 3), axis=0)
+        assert nearest_neighbour_distances(vertices).min() > SURFACE_CHECK_TOLERANCE * diagonal, name
 
 
 @pytest.mark.parametrize("mode", list(AeroMode))
