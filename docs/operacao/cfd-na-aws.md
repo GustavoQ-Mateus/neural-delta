@@ -77,7 +77,7 @@ A duração estimada ainda não foi medida na nuvem. Depois da primeira execuç�
 uv run --directory infra python -m nd_cloud status
 ```
 
-Mostra o estado da instância, os resultados e checkpoints no bucket e as últimas linhas do log do solver e do log da instância. A instância leva alguns minutos instalando o Docker e construindo a imagem, e a malha é gerada antes do primeiro checkpoint. O primeiro checkpoint aparece cerca de 10 minutos depois do início do solver.
+Mostra a conta e o papel consultados na primeira linha, o estado da instância, os resultados e checkpoints no bucket e as últimas linhas do log do solver e do log da instância. A instância leva alguns minutos instalando o Docker e construindo a imagem, e a malha é gerada antes do primeiro checkpoint. O primeiro checkpoint aparece cerca de 10 minutos depois do início do solver.
 
 ## 5. Testar a interrupção e a retomada, CA-07
 1. Suba com um modo só: `... nd_cloud up --geometry-dir <pasta> --job CORNER_MODE:standard`.
@@ -125,7 +125,7 @@ As variáveis da última execução estão em `infra\run.auto.tfvars.json`, fora
 uv run --directory infra python -m nd_cloud leftovers
 ```
 
-Aceita só o bucket de estado e o orçamento `neural-delta-monthly`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. Copie a saída para o changelog.
+Aceita só o bucket de estado e o orçamento `neural-delta-monthly`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. A primeira linha da saída traz a conta e o papel consultados, e a conta tem de ser a mesma da subida. Copie a saída inteira para o changelog.
 
 ## 9. Custo, CA-09
 Depois de 24 horas, no console da AWS, em Cost Explorer, filtre pela tag `project = neural-delta` no dia da execução. Confira também em Budgets que o `neural-delta-monthly` existe.

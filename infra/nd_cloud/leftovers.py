@@ -1,4 +1,4 @@
-from nd_cloud.shell import AwsCall
+from nd_cloud.shell import AwsCall, identify_account
 
 PROJECT_PREFIX = "neural-delta"
 TAG_FILTER = "Name=tag:project,Values=neural-delta"
@@ -18,8 +18,7 @@ CHECKED_BY_SERVICE = (
 )
 
 
-def find_leftovers(aws: AwsCall) -> list[str]:
-    account = str(aws("sts", "get-caller-identity")["Account"])
+def find_leftovers(aws: AwsCall, account: str) -> list[str]:
     instances = aws("ec2", "describe-instances", "--filters", TAG_FILTER, ALIVE_STATES)
     volumes = aws("ec2", "describe-volumes", "--filters", TAG_FILTER)
     requests = aws("ec2", "describe-spot-instance-requests", "--filters", "Name=state,Values=open,active")
@@ -60,7 +59,9 @@ def find_leftovers(aws: AwsCall) -> list[str]:
 
 
 def report_leftovers(aws: AwsCall) -> int:
-    found = find_leftovers(aws)
+    account, line = identify_account(aws)
+    print(line)
+    found = find_leftovers(aws, account)
     if not found:
         print(f"nothing left besides the state bucket and the budget {BUDGET_NAME}")
         return 0

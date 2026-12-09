@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from nd_cloud.pricing import INSTANCE_TYPE, VOLUME_GB, Estimate, expected_hours, on_demand_price, spot_prices
-from nd_cloud.shell import AwsCall, Completed
+from nd_cloud.shell import AwsCall, Completed, identify_account
 
 VARIABLES_FILE = "run.auto.tfvars.json"
 CONFIRMATION = "yes"
@@ -39,8 +39,8 @@ class Operator:
 
 
 def bring_up(options: UpOptions, operator: Operator) -> int:
-    identity = operator.aws("sts", "get-caller-identity")
-    print(f"AWS account {identity['Account']} as {identity['Arn']}")
+    account, line = identify_account(operator.aws)
+    print(line)
     if not operator.confirms("Is this the account that must pay for this run?"):
         return _stop()
     prices = spot_prices(operator.aws, datetime.now(UTC))
@@ -55,7 +55,7 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
     if not _approve(options, operator, purchase, zone, price):
         return _stop()
     initialised = operator.terraform(
-        "init", "-input=false", "-reconfigure", f"-backend-config=bucket=neural-delta-tfstate-{identity['Account']}"
+        "init", "-input=false", "-reconfigure", f"-backend-config=bucket=neural-delta-tfstate-{account}"
     )
     if initialised.code != 0:
         return initialised.code

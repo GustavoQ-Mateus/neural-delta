@@ -1,12 +1,13 @@
 import hashlib
 from pathlib import Path
 
-from nd_cloud.shell import REGION, AwsCall, aws_copy, terraform_outputs
+from nd_cloud.shell import REGION, AwsCall, aws_copy, identify_account, terraform_outputs
 
 LOG_TAIL_LINES = 12
 
 
 def show_status(aws: AwsCall) -> int:
+    print(identify_account(aws)[1])
     outputs = terraform_outputs()
     bucket, instance = outputs["bucket"], outputs["instance_id"]
     reservations = aws("ec2", "describe-instances", "--filters", f"Name=instance-id,Values={instance}")

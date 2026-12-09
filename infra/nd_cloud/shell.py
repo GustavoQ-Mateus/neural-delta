@@ -29,6 +29,11 @@ def aws(*arguments: str) -> Any:
     return json.loads(output) if output.strip() else {}
 
 
+def identify_account(aws_call: AwsCall) -> tuple[str, str]:
+    identity = aws_call("sts", "get-caller-identity")
+    return str(identity["Account"]), f"AWS account {identity['Account']} as {identity['Arn']}"
+
+
 def capture(command: list[str], cwd: Path | None = None) -> str:
     completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8")
     if completed.returncode != 0:

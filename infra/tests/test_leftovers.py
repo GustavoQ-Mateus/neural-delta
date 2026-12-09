@@ -1,13 +1,16 @@
 from typing import Any
 
-from nd_cloud.leftovers import find_leftovers
+import pytest
+
+from nd_cloud.leftovers import find_leftovers, report_leftovers
 
 ACCOUNT = "111111111111"
+CALLER = f"arn:aws:sts::{ACCOUNT}:assumed-role/operator/session"
 
 
 def _cloud(**overrides: Any) -> Any:
     responses: dict[str, Any] = {
-        "get-caller-identity": {"Account": ACCOUNT},
+        "get-caller-identity": {"Account": ACCOUNT, "Arn": CALLER},
         "describe-instances": {"Reservations": []},
         "describe-volumes": {"Volumes": []},
         "describe-spot-instance-requests": {"SpotInstanceRequests": []},
@@ -27,7 +30,7 @@ def _cloud(**overrides: Any) -> Any:
 
 
 def test_state_bucket_and_budget_are_accepted() -> None:
-    assert find_leftovers(_cloud()) == []
+    assert find_leftovers(_cloud(), ACCOUNT) == []
 
 
 def test_any_other_project_resource_is_reported() -> None:
@@ -38,7 +41,7 @@ def test_any_other_project_resource_is_reported() -> None:
         get_resources={"ResourceTagMappingList": [{"ResourceARN": "arn:aws:sqs:us-east-1:1:queue"}]},
     )
 
-    found = find_leftovers(aws)
+    found = find_leftovers(aws, ACCOUNT)
 
     assert found == [
         "instance i-1",
@@ -46,3 +49,11 @@ def test_any_other_project_resource_is_reported() -> None:
         "role neural-delta-cfd-runner",
         "tagged resource arn:aws:sqs:us-east-1:1:queue",
     ]
+
+
+def test_report_names_the_account_that_was_checked(capsys: pytest.CaptureFixture[str]) -> None:
+    code = report_leftovers(_cloud())
+
+    output = capsys.readouterr().out
+    assert code == 0
+    assert f"AWS account {ACCOUNT} as {CALLER}" in output
