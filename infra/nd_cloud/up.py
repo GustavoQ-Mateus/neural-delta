@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from nd_cloud.pricing import INSTANCE_TYPE, Estimate, expected_hours, on_demand_price, spot_prices
+from nd_cloud.pricing import INSTANCE_TYPE, VOLUME_GB, Estimate, expected_hours, on_demand_price, spot_prices
 from nd_cloud.shell import AwsCall, Completed
 
 VARIABLES_FILE = "run.auto.tfvars.json"
@@ -93,6 +93,7 @@ def _apply(options: UpOptions, operator: Operator, purchase: str, zone: str) -> 
         "jobs": [{"mode": mode, "mesh": mesh} for mode, mesh in options.jobs],
         "git_commit": options.git_commit,
         "max_runtime_hours": options.maximum_hours,
+        "volume_size_gb": VOLUME_GB,
     }
     (operator.infra_directory / VARIABLES_FILE).write_text(json.dumps(variables, indent=2) + "\n", encoding="utf-8")
     return operator.terraform("apply")

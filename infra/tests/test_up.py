@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from nd_cloud.pricing import VOLUME_GB
 from nd_cloud.shell import Completed
 from nd_cloud.up import VARIABLES_FILE, Operator, UpOptions, bring_up
 
@@ -84,6 +85,7 @@ def test_confirmed_run_applies_spot_in_the_cheapest_zone_after_showing_the_cost(
     variables = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))
     assert code == 0
     assert variables["availability_zone"] == "us-east-1b"
+    assert variables["volume_size_gb"] == VOLUME_GB
     assert cloud.purchases == ["spot"]
     assert "estimated cost: US$" in capsys.readouterr().out
 

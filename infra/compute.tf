@@ -88,7 +88,7 @@ resource "aws_instance" "runner" {
   root_block_device {
     encrypted             = true
     volume_type           = "gp3"
-    volume_size           = 100
+    volume_size           = var.volume_size_gb
     delete_on_termination = true
   }
 

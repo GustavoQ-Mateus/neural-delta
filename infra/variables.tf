@@ -73,6 +73,16 @@ variable "max_runtime_hours" {
   }
 }
 
+variable "volume_size_gb" {
+  description = "Size of the root volume, sent by the cost command so that the estimate and the volume agree."
+  type        = number
+
+  validation {
+    condition     = var.volume_size_gb >= 30 && var.volume_size_gb <= 500
+    error_message = "volume_size_gb must be between 30 and 500."
+  }
+}
+
 variable "ami_release" {
   description = "Pinned Amazon Linux 2023 release."
   type        = string
