@@ -14,10 +14,10 @@ Verificação do estado final, árvore limpa no commit `7ea9fdf`, a partir de `s
 | `uv run ruff check .` | `All checks passed!` |
 | `uv run ruff format --check .` | `74 files already formatted` |
 | `uv run pyright` | `0 errors, 0 warnings, 0 informations` |
-| `uv run pytest` | `283 passed, 1 warning in 290.91s`. O aviso é um `SADeprecationWarning` do `mlflow`, de fora do projeto |
+| `uv run pytest` | `283 passed, 1 warning in 290.89s`. O aviso é um `SADeprecationWarning` do `mlflow`, de fora do projeto |
 | `docker build -t neural-delta-sim sim` | saiu com 0, imagem `sha256:4baebb1577a77478fe0651c58c1a21fb53ae9ba717b56c632e62c518d44d8009` |
 
-Testes por pasta, pela coleta do pytest: `geometry` 56, `aero` 13, `cfd_results` 117, `architecture` 11, `platform` 56, `cli` 29. A imagem do `docker build` acima é outra que a usada para gerar a geometria 1.0.2 (`sha256:ad328810...`), porque foi refeita depois do commit `7ea9fdf`. O comando de "Geometria oficial 1.0.2", rodado nela sobre uma pasta temporária, gerou os cinco arquivos com os mesmos SHA-256 da tabela, e a pasta `sim/data/container/geometry/1.0.2/` não foi tocada.
+Testes por pasta, pela coleta do pytest: `geometry` 56, `aero` 13, `cfd_results` 117, `architecture` 11, `platform` 56, `cli` 29, `repository` 1. A imagem do `docker build` acima é outra que a usada para gerar a geometria 1.0.2 (`sha256:ad328810...`), porque foi refeita depois do commit `7ea9fdf`. O comando de "Geometria oficial 1.0.2", rodado nela sobre uma pasta temporária, gerou os cinco arquivos com os mesmos SHA-256 da tabela, e a pasta `sim/data/container/geometry/1.0.2/` não foi tocada.
 
 ### O que já está pronto
 - **Geometria 1.0.2**, gerada no contêiner, com `surfaceCheck` limpo nos dois modos e 0 pares no verificador exato. Hashes e comando na seção "Geometria oficial 1.0.2". A cfd usa a pasta `1.0.1` e a `1.0.2` fica ao lado.
@@ -68,7 +68,7 @@ Não dá para fechar na `sim`, porque ela só tem o sample não convergido de `c
 - O `aero postprocess` deriva a chave do objeto de `results/<geometria>/<modo>/<malha>/result.tar.gz`, o layout do `OUTPUT.md` de `c60c86c`.
 - A geometria 1.0.2 muda o hash de `geometry.json` e dos arquivos em relação à 1.0.1, que a `cfd` usou para ajustar a malha. A geometria oficial é a 1.0.2.
 - O Context7 esteve fora do ar na maior parte das duas sessões. Versões fixadas e documentação consultada estão em "Dependências". `jsonschema` 4.26.0 e `import-linter` 2.17 já estavam no `dev` e foram usados pelo que as assinaturas e os testes mostram, sem consulta ao Context7 nesta retomada.
-- Linhas pendentes para `docs/referencias.md`, abaixo: as de `scipy`, `jsonschema`, equação de arrasto e formato de saída do OpenFOAM foram escritas sem abrir os links nesta sessão, então a data de consulta fica em branco até alguém conferir.
+- Linhas para `docs/referencias.md`, abaixo, com os links abertos em 2026-12-09. Em aberto: a licença do SciPy e a do jsonschema não aparecem nas páginas de documentação e vêm de conhecimento comum, a conferir no repositório de cada um; o link do OpenFOAM respondeu sem conteúdo e ficou sem URL, falta apontar a página da documentação do formato de `forceCoeffs`; o DOI de Möller e Trumbore redireciona para o editor, que devolveu 403, então título e autores não foram conferidos.
 
 ### Para quem continua
 - Os scripts do verificador exato e os arquivos de apoio da investigação do CA-03 ficam em `sim/data/scratch/`, pasta fora do git. O sample da cfd extraído está em `sim/data/sample-c60c86c/` e a execução manual do `aero postprocess` em `sim/data/smoke/`, também fora do git.
@@ -163,7 +163,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -e ND_DATA_DIR=/data -e ND_MLFLOW_TRACKING_UR
 Área de referência 1,365188 m², a mesma da 1.0.0. Por decisão da orquestradora, o `geometry.json` não grava sistema nem versão do OCP, e o rastreio da geração fica nesta seção. Para 1.0.1, os hashes enviados foram `06e67d41...` (CORNER_MODE.stl), `fdf07515...` (STRAIGHT_MODE.stl), `8289aace...` (CORNER_MODE.glb), `8dac08c5...` (STRAIGHT_MODE.glb) e `894ac752...` (geometry.json).
 
 ### Formato da saída da cfd
-O formato vem de `git show c60c86c:cfd/OUTPUT.md`, com exemplo em `c60c86c:cfd/sample-output/<MODO>/result.tar.gz`. Não se faz merge da branch da `cfd`. A lista do que falta está em "O que falta", no começo deste relatório.
+O formato vem de `git show c60c86c:cfd/OUTPUT.md`, com exemplo em `c60c86c:cfd/sample-output/<MODO>/result.tar.gz`. Não se faz merge da branch da `cfd`. O que depende do resultado real está em "Pendente do resultado real da CFD", no começo deste relatório.
 
 ## Geometria, commit `8cef3e5`
 
@@ -298,11 +298,11 @@ Todas as outras em `geometry/gltf.py`, porque o `pygltflib` não distribui stubs
 | Diâmetro anterior de 720 mm | `geometry/design.py` | https://www.autosport.com/f1/news/smaller-f1-tyres-similar-grip-pirellis-2026-challenge/10623937/ | Citação de fato | 2026-12-09 |
 | Larguras anteriores de 305 e 405 mm | `geometry/design.py` | https://www.silverstone.co.uk/index.php/news/five-biggest-changes-coming-f1-2026-regulations | Citação de fato | 2026-12-09 |
 
-| Interseção raio e triângulo de Möller e Trumbore, Journal of Graphics Tools, 1997 | `geometry/mesh.py` | https://doi.org/10.1080/10867651.1997.10487468 | Artigo, só o algoritmo | Link não aberto, conferir no fechamento |
+| Interseção raio e triângulo de Möller e Trumbore, Journal of Graphics Tools, 1997 | `geometry/mesh.py` | https://doi.org/10.1080/10867651.1997.10487468 | Artigo, só o algoritmo | Em aberto, ver abaixo |
 
-| SciPy 1.18.1, `spatial.cKDTree`, `sparse` e `sparse.csgraph` | `geometry/proximity.py` e vizinho mais próximo da pressão na cena | https://docs.scipy.org/doc/scipy/ | BSD-3-Clause | A conferir |
-| jsonschema 4.26.0 | `tests/cfd_results/test_scene_export.py`, só em desenvolvimento | https://python-jsonschema.readthedocs.io/ | MIT | A conferir |
-| Equação de arrasto e pressão dinâmica, forças proporcionais a q vezes área vezes coeficiente | `aero/force_model.py` | https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/drageq.html | Obra do governo dos EUA | A conferir |
-| Formato de saída do OpenFOAM lido por `cfd_results` | `cfd_results/case_output.py` | Formato do projeto em `cfd/OUTPUT.md` do commit `c60c86c`, e https://www.openfoam.com/documentation | Documento do projeto, e documentação do OpenFOAM | A conferir |
+| SciPy 1.18.1, `spatial.cKDTree`, `sparse` e `sparse.csgraph` | `geometry/proximity.py`, usado também pelo vizinho mais próximo da pressão em `cfd_results/scene_elements.py` | https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html | BSD-3-Clause, não confirmada na página | 2026-12-09, página do manual 1.18.0 com `query` e `query_pairs` |
+| jsonschema 4.26.0 | `tests/cfd_results/test_scene_export.py`, só em desenvolvimento | https://python-jsonschema.readthedocs.io/ | MIT, não confirmada na página | 2026-12-09, documentação da 4.26.0 |
+| Equação de arrasto e pressão dinâmica, forças proporcionais a q vezes área vezes coeficiente | `aero/force_model.py` | https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/drageq.html | Obra do governo dos EUA | 2026-12-09, página confirma D = Cd * A * 0,5 * rho * V^2 e chama a metade de rho V^2 de pressão dinâmica |
+| Formato de saída do OpenFOAM lido por `cfd_results` | `cfd_results/case_output.py` | Formato do projeto em `cfd/OUTPUT.md` do commit `c60c86c`. Link do OpenFOAM em aberto | Documento do projeto | Em aberto, ver abaixo |
 
 Contas dos pneus: diâmetro 720 - 15 = 705 mm na frente e 720 - 10 = 710 mm atrás. Largura 305 - 25 = 280 mm na frente e 405 - 30 = 375 mm atrás. **Derivado, sem documento primário com o valor final.** A página do Silverstone foi lida pelo resumo da busca, sem abrir o conteúdo.
