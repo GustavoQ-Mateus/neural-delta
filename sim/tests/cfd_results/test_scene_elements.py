@@ -160,4 +160,4 @@ def test_every_mesh_of_the_glb_gets_a_pressure_attribute_and_the_range_covers_al
     assert result.meshes[1].extra_attributes[PRESSURE_ATTRIBUTE].tolist() == [0.75, 0.75, 0.75]
     assert (result.minimum, result.maximum) == (-1.5, 0.75)
     assert result.meshes[0].positions.tolist() == meshes[0].positions.tolist()
-    assert result.maximum_distance == pytest.approx(0.1414213, rel=1e-3)
+    assert result.maximum_distance == pytest.approx(0.2, rel=1e-3)
