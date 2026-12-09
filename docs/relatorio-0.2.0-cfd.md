@@ -22,7 +22,7 @@ Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada
 
 **Sem passos de AWS.** Cota de vCPU e conferência do orçamento estão só documentadas no runbook. Segundo a orquestradora, o autor pediu o aumento para 64 vCPUs em spot e em sob demanda, com os pedidos em `PENDING` na hora da mensagem. Não conferi na conta.
 
-**Execução interrompida por memória.** Ao rodar a `standard` na 1.0.2, o Claude Code encerrou o meu script de fundo porque a máquina estava com 1,1 GB livres de 15,9 GB. O script parou, o contêiner dele continuou. Encerrei esse contêiner (`5dfc344b4cda`) e apaguei o volume `ndcfd-ca03-CORNER_MODE-standard`. Os dois pares `coarse` da sequência já tinham terminado e foram colhidos. A `standard` na 1.0.2 não foi repetida. Resta o contêiner `d9bf61ec2ad9` de outra sessão, que não aparece mais em `docker ps`.
+**Execução interrompida por memória.** Ao rodar a `standard` na 1.0.2, o Claude Code encerrou o meu script de fundo porque a máquina estava com 1,1 GB livres de 15,9 GB. O script parou, o contêiner dele continuou. Encerrei esse contêiner (`5dfc344b4cda`) e apaguei o volume `ndcfd-ca03-CORNER_MODE-standard`. Os dois pares `coarse` da sequência já tinham terminado e foram colhidos. A `standard` na 1.0.2 não foi repetida. O contêiner `d9bf61ec2ad9` de outra sessão, citado no relatório anterior, não aparece mais em `docker ps`.
 
 **Máquina local ao fim:** nenhum contêiner nem volume `ndcfd-*` meu ativo. As prévias e testes usaram a imagem `neural-delta-cfd` e arquivos no scratchpad da sessão, fora do repositório.
 
@@ -91,7 +91,7 @@ O par `CORNER_MODE:fine` é suportado. O `snappyHexMesh` para de refinar em `max
 ### CA-07, provado localmente, falta na nuvem
 - Executor: checkpoints nas iterações 54 e 101, `docker kill` na 139, nova execução com `resuming from iteration 101`. Forças e resíduos com 300 linhas, sem falha nem repetição.
 - Script da instância, com `aws`, `docker` e `shutdown` falsos e sem rede: instância 1 morta depois de enviar `state-000061.tar`, instância 2 com `resuming from iteration 61`, `force rows 300 gaps 0` e `resumed_from_iterations [61]`, instância 3 com `CORNER_MODE/coarse already has a result`.
-- Caminho de falha: com um STL de hash errado, o log subiu para o bucket e a máquina chamou `shutdown -h now`.
+- Caminho de falha: com um STL de hash errado, o log subiu para o bucket e a máquina chamou `shutdown -h now`. Esse teste falha antes da malha. O caminho em que o `checkMesh` falha e o `log.checkMesh` sobe ao bucket não foi executado com o script falso, e está confirmado só pela leitura do script: `set -euo pipefail`, `trap finish`, `sync_progress` sobre `case/logs` e `shutdown -h now`. O executor, esse sim, foi testado: o `_prepare` levanta `CheckError` antes do `_solve`.
 
 Durante o segundo teste, o `aws` falso falhou uma vez porque um checkpoint antigo foi apagado no meio da cópia. O laço real registra a falha e tenta de novo.
 
@@ -114,7 +114,7 @@ trivy 0.70.0 por digest, config e fs (vuln,secret,misconfig, HIGH e CRITICAL, ig
 docker build -t neural-delta-cfd cfd: ok
 gitleaks detect --source <repositório principal> --redact -v, como o seguranca.yml: no leaks found
 ```
-O `gitleaks` rodou na imagem local `zricethezav/gitleaks:latest`, montando o repositório principal, porque na worktree o `.git` é só um arquivo. Escaneou 109 dos 114 commits de `--all`, porque os commits de merge não têm diff. Um escaneamento do intervalo `a19106f..feature/simulacao-aerodinamica-cfd` cobriu os 5 commits de código desta retomada, sem vazamento. Os commits seguintes, o de `4b1962b` e o de `5c32351`, não foram escaneados um a um, e o CI os cobre no PR.
+O `gitleaks` rodou na imagem local `zricethezav/gitleaks:latest`, montando o repositório principal, porque na worktree o `.git` é só um arquivo. Escaneou 109 dos 114 commits de `--all`, porque os commits de merge não têm diff. Um escaneamento do intervalo `a19106f..feature/simulacao-aerodinamica-cfd` cobriu os 5 commits de código desta retomada, sem vazamento. GITLEAKS_PENDING
 
 ## Tempos locais
 Docker Desktop com 6 CPUs e 8 GiB, em um notebook com outras cargas.
@@ -143,7 +143,11 @@ Base: 14,7 s por iteração e 1021 s de malha na `standard` do `CORNER_MODE`, co
 As durações incluem 0,25 h de preparação e os custos incluem US$ 0,016 por hora de IPv4 e disco. O preço sob demanda vem de fontes públicas de terceiros, e o spot varia, com US$ 0,86 a US$ 1,03 por hora nas fontes consultadas. O comando consulta o preço real na hora. **Risco:** com 40% de eficiência, as duas `standard` e a `fine` sob demanda somam cerca de US$ 26,7, e o teto de 8 horas sob demanda é de US$ 26,4, acima dos US$ 20 do orçamento. Em spot, o mesmo plano fica abaixo de US$ 9. Os créditos do autor não entram no alerta, que usa `include_credit = false`.
 
 ### Memória na c7a.16xlarge
-A conta está no runbook, seção 9. Por escala linear do pico de 595 MiB do `coarse`, a `fine` com 7,34 milhões de células precisa de cerca de 23 GiB, e com reserva de 0,5 GiB por processo para os 64 processos e 3 GiB de sistema o total fica perto de 58 GiB, contra 128 GiB. É uma estimativa. O script da instância não registra o pico de memória, e a medição real só existe depois da primeira execução, se o script passar a registrá-la.
+A memória da `standard` não foi medida: só o pico de 595 MiB do `coarse` foi. Dois limites, e os dois cabem nos 128 GiB:
+- **Linear a partir do `coarse`:** cerca de 3,2 KiB por célula, já com o custo fixo de 6 processos. A `fine`, com 7,34 milhões de células, dá cerca de 23 GiB. Com reserva de 0,5 GiB por processo para os 64 processos e 3 GiB de sistema e Docker, o total fica perto de 58 GiB.
+- **A partir da `standard`:** ela terminou com 6 processos dentro da VM do Docker de 8 GiB, o que dá no máximo cerca de 2,2 KiB por célula, ou cerca de 16 GiB para a `fine`, mais a reserva dos processos.
+
+A conta está no runbook, seção 9. São estimativas por escala linear. O script da instância não registra o pico de memória, e a medição real só existe depois da primeira execução, se o script passar a registrá-lo.
 
 ## Desvios e decisões
 - Imagem `openfoam-run` em vez de `openfoam-default`, e o tutorial `motorBike` tirado do pacote oficial de tutoriais, porque a imagem não o traz.
@@ -161,7 +165,7 @@ A conta está no runbook, seção 9. Por escala linear do pico de 595 MiB do `co
 A primeira versão usava ω = V/R. Com o eixo a 0,350 m do chão e raio 0,36 m, a parede no plano do solo andava a 68,06 m/s, 2,8% de escorregamento contra o solo a 70 m/s. O valor medido de 66,24 m/s somava a isso a altura do centro da face mais baixa, em Z = -0,0357. Corrigido em `4de2314` para ω = V / (center_z - ground_height), com teste e erro quando o pneu não toca o chão. Medido depois: Ux = 68,13 m/s em Z = -0,0357, igual a 200 × (0,305 + 0,0357), o que dá 70 m/s no plano do solo. Na geometria 1.0.0, ω é 204,4 rad/s na frente e 202,9 rad/s atrás. Conferir de novo com a malha `standard` na geometria 1.0.2, o que não foi feito, porque a `standard` local não foi repetida.
 
 ## Linhas para `docs/referencias.md`
-OpenFOAM v2606, Menter, EC2 Spot, AWS Budgets, Terraform e provedor AWS já estão lá. Python, uv, ruff, pyright e pytest passam a valer também para `cfd/` e `infra/`.
+OpenFOAM v2606, Menter, EC2 Spot, AWS Budgets, Terraform e provedor AWS já estão lá. Python, uv, ruff, pyright e pytest passam a valer também para `cfd/` e `infra/`. Na retomada entraram as quatro linhas marcadas com 2026-12-09 no fim da tabela.
 
 | Item | Onde é usado | Referência pública | Licença | Consultado em |
 |---|---|---|---|---|
@@ -173,6 +177,10 @@ OpenFOAM v2606, Menter, EC2 Spot, AWS Budgets, Terraform e provedor AWS já est�
 | Histórico de preço spot e Price List API | `infra/nd_cloud/pricing.py` | https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-spot-price-history.html e https://docs.aws.amazon.com/cli/latest/reference/pricing/get-products.html | Serviço da AWS | 2026-12-08 |
 | Preço de IPv4 público e de volume gp3 | `infra/nd_cloud/pricing.py`, constantes | https://aws.amazon.com/blogs/aws/new-aws-public-ipv4-address-charge-public-ip-insights e https://aws.amazon.com/ebs/pricing | Serviço pago da AWS | 2026-12-08 |
 | Trivy 0.70.0 | Verificação local de `cfd/` e `infra/` | https://github.com/aquasecurity/trivy | Apache-2.0 | 2026-12-08 |
+| Campo `IncludeCredit` do AWS Budgets, padrão verdadeiro | `infra/bootstrap/`, `include_credit = false`, e runbook | https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_CostTypes.html | Serviço da AWS | 2026-12-09 |
+| Preço da c7a.16xlarge sob demanda e spot | Runbook seção 9 e relatório, estimativa de custo | https://instances.vantage.sh/aws/ec2/c7a.16xlarge e https://www.doit.com/compute/spot/us-east-1/c7a.16xlarge | Serviço pago da AWS | 2026-12-09 |
+| Comandos `get-service-quota`, `request-service-quota-increase` e `list-requested-service-quota-change-history` do Service Quotas | Runbook, antes de começar | https://docs.aws.amazon.com/cli/latest/reference/service-quotas/ | Apache-2.0 | 2026-12-09 |
+| Fonte de dados `aws_ec2_instance_type` e comando `describe-instance-types` | `infra/compute.tf` e `infra/nd_cloud/pricing.py`, núcleos da instância | https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/ec2_instance_type e https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instance-types.html | MPL-2.0 e Apache-2.0 | 2026-12-09 |
 
 ## Frase para o README
 > The CFD case in `cfd/case/` is derived from the OpenFOAM motorBike tutorial and is licensed under GPL-3.0-or-later. The rest of the repository is MIT. The CFD runs on an OpenFOAM v2606 release candidate package.
@@ -184,6 +192,7 @@ OpenFOAM v2606, Menter, EC2 Spot, AWS Budgets, Terraform e provedor AWS já est�
 - Se 2000 iterações bastam para convergir na `standard`.
 - A malha do `STRAIGHT_MODE` na AWS só é verificada depois do solver do `CORNER_MODE`, porque os pares rodam em ordem. Sugestão: um modo `--stop-after-mesh` no executor, para a instância malhar e checar os pares antes de gastar horas no solver. Não implementei, porque não está na spec.
 - Valores físicos dos coeficientes. A saída de exemplo é de um corpo de teste e não representa o carro.
+- A contagem de células varia entre execuções idênticas, mesmo código e mesmo corpo de teste: 123.021 e 123.090 no `CORNER_MODE`, 116.773 e 116.717 no `STRAIGHT_MODE`. A `sim` não deve fixar a contagem exata de células da saída de exemplo. Por isso a diferença para os 123.000 e 116.696 anteriores não mostra efeito do `maxBoundarySkewness` no corpo de teste.
 
 ## Depende do autor
 Cota de 64 vCPUs em spot e em sob demanda, aprovada pela AWS e conferida pelo comando do runbook, sessão temporária, `bootstrap`, conferência de `IncludeCredit` falso no orçamento, `apply`, teste de interrupção, malha fina, `destroy`, conferência de sobras e custo real.
