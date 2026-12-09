@@ -9,6 +9,8 @@ Sessão implementadora da CFD, branch `feature/simulacao-aerodinamica-cfd`. Nada
 
 **Verificação da correção, `infra/`, no estado `c0ab6ea`:** `ruff check` e `ruff format` limpos, `pyright` com 0 erros, `pytest` com 32 aprovados (27 de unidade e 5 de integração, os 4 com Docker e o do Terraform, 161 s), `terraform test` com 2 aprovados e `fmt -check` e `validate` ok. `trivy` 0.70.0 por digest, `config` e `fs`, saída 0. `gitleaks git` no intervalo `2d76c97..feature/simulacao-aerodinamica-cfd` escaneou 3 commits, sem vazamento, e `gitleaks dir` nos arquivos de `docs/` sem vazamento. Em `infra/`, o `gitleaks dir` acusou 19 `generic-api-key`, todos dentro de `.venv`, que não é versionado. O CI só roda `sim/`, então nem os testes de `infra/` nem o teste novo rodam lá. Esse teste prova que o plano leva `null` no spot e `terminate` no sob demanda, não as chamadas que o provedor faz à EC2.
 
+**CA-05 reprovado na `standard` real, 2026-12-09:** a oscilação dos coeficientes e o platô dos resíduos não têm correção numérica legítima. A investigação, as variantes, a proposta de critério para a spec 0.2.1 e o custo estão em CA-05, a standard real reprova, e a investigação da oscilação. O caso oficial não foi alterado.
+
 **Commits desta retomada**
 | Commit | O que fez |
 |---|---|
@@ -111,6 +113,83 @@ Durante o segundo teste, o `aws` falso falhou uma vez porque um checkpoint antig
 
 ### CA-09, preparado
 Tabela de custo estimado e real no runbook, seção 9.
+
+### CA-05, a standard real reprova, e a investigação da oscilação
+Investigação de 2026-12-09, pedida pela orquestradora, sem usar a AWS e sem alterar o caso oficial nem os resultados baixados (trabalhei em cópia). Dados reais: CORNER_MODE e STRAIGHT_MODE, `standard`, geometria 1.0.2, 3.757.970 células, 2000 iterações, 877 s e 893 s de relógio (0,44 s por iteração). O resultado, em uma frase: **não achei correção numérica legítima, e o comportamento é o de uma esteira que o RANS permanente com esquema de segunda ordem não consegue assentar. Isso foi concluído por exclusão, não provado por uma simulação transiente.**
+
+**O que os dados reais mostram.** Os resíduos iniciais entram em platô por volta da iteração 500 e não decaem. Queda desde a primeira iteração, em ordens de grandeza, no CORNER_MODE: Ux 2,7, Uy 1,4, Uz 2,1, k 3,4, omega 4,1, p 2,4 (STRAIGHT_MODE: 2,5, 1,3, 2,2, 3,3, 4,1, 2,3). Médias por blocos de 250 iterações estáveis desde a iteração 250. O Cs, força lateral, tem média perto de zero e desvio de 0,009 num carro simétrico.
+
+**Cd e Cl por janela, dados reais.** Incerteza da média `u` pelo tempo de autocorrelação (`u² = variância · τ / N`, τ com truncamento em 5τ). Para o CORNER_MODE contra o STRAIGHT_MODE:
+
+| Janela | Cd CORNER | Cd STRAIGHT | Diferença de Cd | Diferença / `u` | Diferença de Cl, razão |
+|---|---|---|---|---|---|
+| 500 | 0,7128 (u 0,0011) | 0,7079 (u 0,0024) | -0,68% | 1,9 | +0,184, 27 a 30 |
+| 1000 | 0,7127 (u 0,0010) | 0,7053 (u 0,0022) | -1,04% | 3,1 a 3,6 | +0,182, 24 a 32 |
+| 1500 | 0,7125 (u 0,0011) | 0,7055 (u 0,0016) | -0,99% | 3,5 a 3,6 | +0,181, 24 a 28 |
+
+**Variantes na malha `medium` (1.038.766 células, `Mesh OK`), só CORNER_MODE.** Malha criada só para este teste, com a mesma tubulação do executor (`_prepare`), `base_cell 0,8`, níveis de superfície 5 e 6, `feature_level` 6, `underbody_level` 4, `near_level` 3, `wake_level` 2 e 3 camadas. 800 iterações, janela das últimas 400. A comparação é só entre linhas da mesma malha, e a janela curta com um Cl de τ longo faz as médias de Cl dessa tabela valerem pouco: use o desvio e o platô dos resíduos, não a média do Cl.
+
+| Variante | Edição exata no caso | Platô Uy | Cd médio | Desvio do Cd | Variação do Cd | Cl médio | Desvio do Cl | u(Cd) / u(Cl) |
+|---|---|---|---|---|---|---|---|---|
+| base | nenhuma | 1,3e-2 | 0,7341 | 0,63% | 2,9% | -0,090 | 0,017 | 0,0004 / 0,0040 |
+| upwind | `div(phi,U) bounded Gauss upwind` | 1,2e-4 | 0,7770 | 0,00% | 0,02% | -0,070 | 0,0001 | 0,0000 / 0,0000 |
+| nolimiter | `grad(U) Gauss linear`, sem `cellLimited` | 1,4e-2 | 0,7516 | 0,59% | 2,8% | -0,170 | 0,017 | 0,0004 / 0,0014 |
+| tight | `relTol` de U, k e omega 0,01, de p 0,001 | 1,5e-2 | 0,7315 | 0,64% | 3,2% | -0,094 | 0,022 | 0,0004 / 0,0044 |
+| simple | `consistent no`, `p 0,3`, `U 0,7` (SIMPLE clássico) | 1,0e-2 | 0,7493 | 1,04% | 4,9% | -0,036 | 0,022 | 0,0012 / 0,0068 |
+| wheelsstatic | rodas `noSlip` em vez de `rotatingWallVelocity`, `potentialFoam` refeito | 1,1e-2 | 0,7642 | 0,50% | 2,4% | +0,138 | 0,009 | 0,0006 / 0,0013 |
+| relax07 | `U 0,7`, `k` e `omega 0,5` mantendo `consistent yes` | divergiu perto da iteração 470, k chegou a 1e17 | | | | | | |
+
+A `relax07` foi erro de desenho meu: o SIMPLEC (`consistent yes`) não tolera relaxação baixa. A `simple` a substitui. Todas as variantes são do CORNER_MODE. Na `wheelsstatic` e na `simple` o `variant.py` teve de ser consertado depois de falhar (regex em campo binário reescrito pelo `potentialFoam`, e uma aspa mal escapada), e as rodadas que valem são as finais.
+
+**Tendência com o refinamento, CORNER_MODE, janela das últimas 400.**
+
+| Malha | Células | Platô Uy | Cd médio | Desvio e variação do Cd | Desvio do Cl |
+|---|---|---|---|---|---|
+| coarse (2000 iterações) | 189.805 | 5,0e-3 | 0,789 | 0,38% e 1,6% | 0,003 |
+| medium (800 iterações) | 1.038.766 | 1,3e-2 | 0,734 | 0,63% e 2,9% | 0,017 |
+| standard real (2000 iterações) | 3.757.970 | 1,9e-2 | 0,713 | 0,86% e 4,3% | 0,021 |
+
+**Diagnóstico por exclusão.**
+- **Tolerância do solver linear:** descartada. A `tight` não mudou nada (Uy 1,5e-2, desvio do Cd 0,64% contra 0,63%).
+- **Limitador de gradiente:** descartado. A `nolimiter` mantém a oscilação (0,59%), embora desloque a média.
+- **Passo pseudo-temporal e relaxação:** descartados. Na `simple` a oscilação persiste e até aumenta (1,04%), e o período dominante dobra (de 25 a 33 para 57 a 80 iterações), como se espera de um passo menor. Esse período é pseudo-tempo, e não uso a sua frequência como prova de física. O que ele mostra é que o mesmo modo sobrevive a mudanças de solver e de limitador (25 a 33 iterações na base, na `tight`, na `nolimiter` e no Cl da standard real).
+- **Qualidade da malha:** descartada como causa. Na `medium`, as células com `nonOrthoAngle` de 40 graus ou mais são 2,12% das células e carregam 3,6% da soma de |ΔU| entre as duas últimas iterações, e a correlação entre |ΔU| e não ortogonalidade é -0,06. Nas 190 células de maior |ΔU| da `medium` a não ortogonalidade mediana é 0,6 graus. As células com |ΔU| acima de 5 m/s ficam 99,7% a menos de 0,3 m do carro, em especial no lado de dentro das rodas traseiras (x 3,07, |y| 0,51, z 0,28 a 0,33, com Uy trocando de sinal por 30 a 50 m/s por iteração), e pelo volume o ΔU se concentra na esteira longa: 60% na esteira a mais de 10 m, 26% na caixa da esteira, 6,5% perto do carro.
+- **Artefato local da `coarse`:** na `coarse` há velocidades de 255 a 316 m/s e Cp de -46 em faces do flanco da roda traseira (x 3,68, |y| 0,94), e |ΔU| de 235 m/s entre iterações. Isso é artefato daquela malha. Na `standard` real o Cp mínimo é -6,4 e só 7 faces têm Cp acima de 1,05, então a `coarse` não reproduz as fontes de resíduo da `standard`, e foi por isso que usei a `medium`.
+- **Rodas como única fonte:** descartada. Com as rodas paradas o desvio do Cd cai de 0,63% para 0,50% e o do Cl de 0,017 para 0,009, mas a oscilação continua, e a média do Cl muda de sinal (-0,090 para +0,138), o que mostra a influência física das rodas e não um conserto.
+
+**Evidência positiva.** A oscilação só desaparece com dissipação de primeira ordem em `div(phi,U)`: na `upwind` os resíduos caem para 1e-4 a 1e-6 e o Cd fica estacionário, mas o Cd médio sobe 5,9%, de 0,734 para 0,777. O mesmo modo (período de 36 a 40 iterações) existe na `upwind`, só que amortecido a amplitude zero. A amplitude cresce com o refinamento (0,38%, 0,63%, 0,86%), que é o que se espera de uma instabilidade da esteira que a dissipação numérica de malhas grossas esconde. A primeira ordem não é correção legítima: o documento da ASME lido exige método de pelo menos segunda ordem em espaço e que a viscosidade numérica seja avaliada e minimizada. **Não há correção numérica legítima para propor, e por isso não alterei o caso.** Uma atribuição física definitiva exigiria uma rodada transiente (URANS) numa malha `medium`, que posso fazer como opção, não como requisito. Não encontrei referência pública verificada para a atribuição às esteiras das rodas, então ela fica como hipótese deste relatório.
+
+**O CA-05 como escrito não é atingível.** O Uy cai só 1,3 a 1,4 ordem, e o critério do documento da ASME citado abaixo pede três ordens para os resíduos normalizados, ressalvando que isso nem sempre basta.
+
+**Proposta de critério para o CA-05 numa spec 0.2.1, para o autor decidir.**
+1. Descartar as primeiras 1000 iterações como transiente e analisar as últimas `W` iterações, com `W` pelo menos 5000.
+2. Para Cd e Cl, calcular a média da janela e a incerteza `u` por médias de lotes, com pelo menos 10 lotes de pelo menos 500 iterações cada (metade do período lento de ~1000 iterações que a STRAIGHT_MODE mostra no Cd, 24% da potência). A estimativa por autocorrelação com truncamento subestima o erro quando há conteúdo lento perto do tamanho da janela, por isso os números de iterações abaixo são limites inferiores.
+3. Estacionariedade: a diferença entre as médias da primeira e da segunda metade da janela, em módulo, deve ser no máximo `2 · sqrt(u_a² + u_b²)`.
+4. Limites: `2u` do Cd no máximo 0,5% do Cd médio, e `2u` do Cl no máximo 1% do Cd médio. O limite do Cd se ancora no documento da ASME (erro de iteração pelo menos uma ordem abaixo do erro de discretização: as mudanças medidas de Cd entre malhas são de 7% e 2,9%, o que dá cerca de 0,3 a 0,7%). **O limite de 1% do Cd para o Cl é uma escolha minha, não do documento, e fica para o autor decidir**, porque o Cl e o Cd usam a mesma normalização, então 1% do Cd são cerca de 29 N a 70 m/s.
+5. Os resíduos deixam de ser critério de aprovação e passam a ser relatados: mediana do platô na janela e razão entre a mediana da última janela e a da anterior, que deve ficar entre 0,5 e 2 (sem crescimento). Isso é um desvio explícito da regra de três ordens, que o autor aprova ou não.
+6. Reportar também os coeficientes como "média de iterações de um solver permanente", não como a média de um escoamento transiente.
+
+**Quantas iterações o critério pede, com os dados reais da `standard` (janelas das últimas 1500).** `N = 4 · variância · τ / limite²` para `2u` no limite.
+
+| Coeficiente | Limite | CORNER | STRAIGHT |
+|---|---|---|---|
+| Cd | 0,5% do Cd | 584 | 1229 |
+| Cd | 1% do Cd | 146 | 307 |
+| Cl | 1% do Cd | 1740 | 5238 |
+| Cl | 0,5% do Cd | 6960 | 20.953 |
+
+O Cl do STRAIGHT_MODE é o que manda: 5238 de janela, como limite inferior. Recomendo 7000 iterações no total (1000 de transiente e 6000 de janela, com 15% de folga). Teste de estacionariedade nos dados reais: as razões diferença sobre `u` ficaram entre 0,0 e 3,7 nas janelas de 500, 1000 e 1500, e as janelas de 1500 passaram em todos os casos (0,1 a 0,9), as de 1000 falharam no Cl dos dois modos (3,7 e 2,6) e a de 500 falhou no Cd do CORNER_MODE (2,9).
+
+**Impacto em tempo e custo na c7a.16xlarge.**
+- **Medido:** 0,444 s por iteração na `standard`, 64 núcleos. 7000 iterações são 3108 s, 0,86 h, mais a preparação de 0,25 h. Com o preço sob demanda de US$ 3,28 por hora (mais US$ 0,016 por hora de IPv4 e disco) são cerca de US$ 3,6, e em spot, a US$ 0,86 a 1,03 por hora, de US$ 1,0 a 1,2.
+- **Suposto, não medido:** a `fine` tem `base_cell` 0,64, ou seja cerca de 1,95 vez as células da `standard` (a contagem real é desconhecida, a `fine` nunca terminou a malha). Com tempo por iteração proporcional às células e a mesma eficiência paralela, 0,87 s por iteração, 7000 iterações são 1,7 h mais a preparação, cerca de 2 a 2,3 h, perto de US$ 6,6 a 7,5 sob demanda, dentro do teto de 3 horas e US$ 10 do `up` sob demanda. Como a amplitude cresce com o refinamento, a `fine` pode pedir mais que 7000. Se não couber, o segundo `up` com retomada é a reserva, e a retomada nunca foi testada na AWS.
+- Subir de 2000 para 7000 iterações exige mudar `MESH_LEVELS` em `cfd/nd_cfd/settings.py`, que o estimador de custo também lê. Isso é mudança do caso oficial e fica para a revisão da orquestradora.
+
+**CA-10, o arrasto.** Com o critério proposto, e janela de 5000 iterações ou mais, a diferença de Cd entre os modos seria decidível (a `u` da diferença cairia para perto de 0,001, contra uma diferença da ordem de 0,007). Mas a diferença depende da janela: -0,68% nas últimas 500 iterações e -1,0% nas últimas 1000 a 1500. E é uma diferença de 1% quando a malha move o Cd de 3 a 7%, então a sua estabilidade entre malhas não foi verificada. O Cl, com diferença de 0,18 e razão de 24 a 32, é decidível em qualquer janela.
+
+**Aviso para o CA-06.** O Cl do CORNER_MODE muda muito com a malha, -0,03 na `coarse`, -0,09 na `medium` e -0,33 na `standard`, e com escolhas numéricas, -0,17 sem limitador e +0,14 com rodas paradas. Um teste de 5% no Cl entre a `standard` e a `fine` tem grande chance de falhar. O Cd muda -7% e -2,9%.
+
+**Limites desta investigação.** Só CORNER_MODE nas variantes. Malha `medium` com 800 iterações, janela de 400. A coarse e a medium foram rodadas no mesmo executor (`_prepare`), a variante muda só o que a tabela descreve. Os scripts de análise ficaram na pasta temporária da sessão e não foram versionados, então a reprodução depende das edições descritas acima e das fórmulas deste texto. O volume Docker `ndcfd-diag` com os campos fica até a revisão.
 
 ### Verificação local
 Estado final da branch. O código está no commit `10ce3d1`, e os commits seguintes só mexem no relatório. O `trivy` e o `gitleaks` foram repetidos no estado de `ba62466`, com o mesmo resultado, descrito abaixo.
