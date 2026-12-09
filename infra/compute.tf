@@ -51,6 +51,8 @@ data "aws_ec2_instance_type" "runner" {
 locals {
   cores                = data.aws_ec2_instance_type.runner.default_cores
   final_upload_minutes = 15
+  # A result or checkpoint made by other case files must never be reused, so any change in them changes this key.
+  case_configuration = sha256(jsonencode({ for file in local.source_files : file => filemd5("${local.case_root}/${file}") }))
   # EC2 refuses to modify this attribute on a spot instance, so only the on demand reserve sends it.
   shutdown_behavior = var.purchase_option == "spot" ? null : "terminate"
 }
@@ -76,6 +78,7 @@ resource "aws_instance" "runner" {
     checkpoint_seconds   = var.checkpoint_seconds
     max_runtime_minutes  = var.max_runtime_hours * 60
     final_upload_minutes = local.final_upload_minutes
+    case_configuration   = local.case_configuration
   })
 
   dynamic "instance_market_options" {
@@ -115,6 +118,10 @@ output "bucket" {
 
 output "instance_id" {
   value = aws_instance.runner.id
+}
+
+output "case_configuration" {
+  value = local.case_configuration
 }
 
 output "geometry_version" {

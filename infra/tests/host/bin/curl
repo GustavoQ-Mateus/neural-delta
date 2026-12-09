@@ -1,0 +1,2 @@
+#!/bin/sh
+case "$*" in *api/token*) echo token;; *) echo i-local-test;; esac

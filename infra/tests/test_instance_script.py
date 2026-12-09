@@ -15,6 +15,9 @@ IMAGE = "neural-delta-cfd"
 BUCKET = "fake-bucket"
 JOB_KEY = "test-body/CORNER_MODE/coarse"
 INSTANCE = "i-local-test"
+CONFIGURATION_A = "configuration-a"
+CONFIGURATION_B = "configuration-b"
+RESULT_KEY = f"results/{JOB_KEY}/result.tar.gz"
 MAX_RUNTIME_MINUTES = 480
 FINAL_UPLOAD_MINUTES = 15
 SOLVER_SECONDS = 20
@@ -55,8 +58,9 @@ def image_is_available() -> None:
         pytest.skip(f"the {IMAGE} image is not built")
 
 
-def render_script() -> str:
+def render_script(case_configuration: str) -> str:
     values = {
+        "case_configuration": case_configuration,
         "bucket": BUCKET,
         "region": "us-east-1",
         "geometry_version": "test-body",
@@ -74,24 +78,29 @@ def render_script() -> str:
     return text
 
 
-def prepare_host(directory: Path) -> Path:
+def prepare_host(directory: Path, case_configuration: str) -> Path:
     host = directory / "host"
-    shutil.copytree(HOST, host)
+    shutil.copytree(HOST, host, dirs_exist_ok=True)
     for path in host.rglob("*"):
         if path.is_file():
             path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
-    (host / "run-jobs.sh").write_text(render_script(), encoding="utf-8", newline="\n")
+    (host / "run-jobs.sh").write_text(render_script(case_configuration), encoding="utf-8", newline="\n")
     return host
 
 
-def run_host(directory: Path, environment: dict[str, str], corrupt_stl: bool = False) -> HostRun:
+def run_host(
+    directory: Path,
+    environment: dict[str, str],
+    corrupt_stl: bool = False,
+    case_configuration: str = CONFIGURATION_A,
+) -> HostRun:
     store = directory / "s3"
     inputs = store / BUCKET / "inputs"
     subprocess.run([sys.executable, str(GENERATOR), str(inputs)], check=True, capture_output=True)
     if corrupt_stl:
         with (inputs / "CORNER_MODE.stl").open("a", encoding="utf-8") as stl:
             stl.write(" ")
-    host = prepare_host(directory)
+    host = prepare_host(directory, case_configuration)
     command = ["docker", "run", "--rm", "--user", "root", "--network", "none", "--shm-size=1g", "--entrypoint", "bash"]
     command += ["-v", f"{store}:/s3", "-v", f"{host}:/host:ro"]
     for name, value in environment.items():
@@ -138,3 +147,53 @@ def test_input_with_a_wrong_hash_stops_before_any_meshing_and_shuts_down(tmp_pat
 
     run.assert_stopped_and_reported()
     assert f"logs/{JOB_KEY}/log.blockMesh" not in run.keys
+
+
+def put_result(directory: Path, content: bytes, case_configuration: str) -> None:
+    result = directory / "s3" / BUCKET / RESULT_KEY
+    result.parent.mkdir(parents=True)
+    result.write_bytes(content)
+    stored = directory / "s3" / "_metadata" / BUCKET / RESULT_KEY
+    stored.parent.mkdir(parents=True)
+    stored.write_text(case_configuration, encoding="utf-8")
+
+
+def test_result_of_the_same_configuration_is_not_run_again(tmp_path: Path) -> None:
+    put_result(tmp_path, b"previous", CONFIGURATION_A)
+
+    run = run_host(tmp_path, {})
+
+    assert run.completed.returncode == 0
+    assert "already has a result" in run.read(f"logs/{INSTANCE}/nd-run.log")
+    assert run.read(RESULT_KEY) == "previous"
+    assert f"logs/{JOB_KEY}/log.simpleFoam" not in run.keys
+
+
+def test_result_of_another_configuration_is_ignored_and_replaced(tmp_path: Path) -> None:
+    put_result(tmp_path, b"previous", CONFIGURATION_B)
+
+    run = run_host(tmp_path, {})
+
+    assert run.completed.returncode == 0
+    assert "has a result of another case configuration" in run.read(f"logs/{INSTANCE}/nd-run.log")
+    assert run.read(RESULT_KEY) != "previous"
+    stored = tmp_path / "s3" / "_metadata" / BUCKET / RESULT_KEY
+    assert stored.read_text(encoding="utf-8") == CONFIGURATION_A
+
+
+def test_checkpoint_of_another_configuration_is_ignored_and_the_same_one_resumes(tmp_path: Path) -> None:
+    crashed = run_host(tmp_path, {"ND_TEST_SOLVER_SECONDS": str(SOLVER_SECONDS)})
+    assert f"checkpoints/{JOB_KEY}/mesh.tar" in crashed.keys
+
+    resumed = run_host(tmp_path, {"ND_TEST_SOLVER_SECONDS": str(SOLVER_SECONDS)}, case_configuration=CONFIGURATION_A)
+    resumed_log = resumed.read(f"logs/{INSTANCE}/nd-run.log")
+    assert "resuming from iteration" in resumed_log
+    assert "ignoring the checkpoint" not in resumed_log
+
+    other = run_host(tmp_path, {}, case_configuration=CONFIGURATION_B)
+
+    other_log = other.read(f"logs/{INSTANCE}/nd-run.log")
+    assert "ignoring the checkpoint of another case configuration" in other_log
+    assert other.completed.returncode == 0
+    assert f"results/{JOB_KEY}/result.tar.gz" in other.keys
+    assert other.read(f"checkpoints/{JOB_KEY}/case-configuration.txt") == CONFIGURATION_B
