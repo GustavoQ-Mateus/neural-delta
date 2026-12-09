@@ -47,6 +47,9 @@ The containers run as user 1000. On a Linux host whose user has another id, the 
 
 From the repository root, with `.env` in place, the command line runs as `uv run --project sim neural-delta experiment smoke --seed 7`.
 
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## Disclaimer
 Unofficial and non-commercial. Drivers, teams and championship use fictional names. Not affiliated with Formula 1, the FIA or any team. Public telemetry is downloaded by script on the user's machine and is never stored in this repository.
 

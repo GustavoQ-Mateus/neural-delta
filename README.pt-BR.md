@@ -47,6 +47,9 @@ Os contêineres rodam com o usuário 1000. Num host Linux em que o usuário tem 
 
 Na raiz do repositório, com o `.env` no lugar, a linha de comando roda como `uv run --project sim neural-delta experiment smoke --seed 7`.
 
+## Como contribuir
+Veja o [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md), ambos em inglês. Vulnerabilidades são relatadas em privado, como descreve o [SECURITY.md](SECURITY.md).
+
 ## Aviso
 Projeto não oficial e sem fins comerciais. Pilotos, equipes e campeonato usam nomes fictícios. Sem vínculo com a Fórmula 1, a FIA ou qualquer equipe. A telemetria pública é baixada por script na máquina de quem roda e nunca fica guardada neste repositório.
 
