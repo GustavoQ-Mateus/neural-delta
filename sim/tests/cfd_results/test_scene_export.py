@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from cfd_cases import GEOMETRY_VERSION, STL_SHA256, write_result_folder
+from cfd_cases import CONVERGED_ITERATIONS, GEOMETRY_VERSION, STL_SHA256, write_result_folder
 from geometry_cases import REFERENCE_AREA, REGULATION_EDITION, write_geometry_folder
 from jsonschema import Draft202012Validator
 
@@ -42,7 +42,7 @@ class Inputs:
 def build_inputs(
     root: Path,
     *,
-    iterations: int = 600,
+    iterations: int = CONVERGED_ITERATIONS,
     geometry_stl: dict[AeroMode, str] | None = None,
     register: bool = True,
 ) -> Inputs:

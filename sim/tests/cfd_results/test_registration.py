@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 
 import pytest
-from cfd_cases import pack, write_case
+from cfd_cases import CONVERGED_ITERATIONS, pack, write_case
 from mlflow import MlflowClient
 
 from neural_delta.cfd_results.case_output import CaseOutput, read_case_output
@@ -16,7 +16,9 @@ ENVIRONMENT = {"python": "3.14"}
 
 
 def downloaded_result(data_dir: Path, *, case_commit: str | None = "a" * 40) -> tuple[Path, CaseOutput]:
-    case = write_case(data_dir.parent / "case", drag=0.90, lift=-2.20, iterations=600, case_commit=case_commit)
+    case = write_case(
+        data_dir.parent / "case", drag=0.90, lift=-2.20, iterations=CONVERGED_ITERATIONS, case_commit=case_commit
+    )
     folder = data_dir / "cfd" / "1.0.2" / "CORNER_MODE" / "medium"
     folder.mkdir(parents=True)
     return pack(case, folder / "result.tar.gz"), read_case_output(case)

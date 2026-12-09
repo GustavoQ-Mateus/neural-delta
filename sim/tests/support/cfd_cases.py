@@ -7,6 +7,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from neural_delta.aero.mode import AeroMode
+from neural_delta.cfd_results.convergence import BATCH_COUNT, MINIMUM_WINDOW_ITERATIONS, TRANSIENT_ITERATIONS
 
 COEFFICIENT_COLUMNS = [
     "Time",
@@ -24,6 +25,9 @@ COEFFICIENT_COLUMNS = [
     "Cs(r)",
 ]
 SOLVED_FIELDS = ["Ux", "Uy", "Uz", "k", "omega", "p"]
+CONVERGED_ITERATIONS = TRANSIENT_ITERATIONS + MINIMUM_WINDOW_ITERATIONS
+BATCH_SIZE = MINIMUM_WINDOW_ITERATIONS // BATCH_COUNT
+TRANSIENT_VALUE = 50.0
 GEOMETRY_VERSION = "1.0.2"
 CASE_COMMIT = "4de231449354fc06357b996470d84182236186af"
 REFERENCE_SPEED = 70.0
@@ -37,6 +41,18 @@ WAKE_Z = [0.0, 0.3, 0.6, 0.9]
 def series(values: ArrayLike, iterations: int) -> NDArray[np.float64]:
     array = np.asarray(values, dtype=np.float64)
     return np.full(iterations, float(array)) if array.ndim == 0 else array
+
+
+def by_batch(batch_means: ArrayLike, *, transient: float = TRANSIENT_VALUE) -> NDArray[np.float64]:
+    return np.concatenate([np.full(TRANSIENT_ITERATIONS, transient), np.repeat(batch_means, BATCH_SIZE)])
+
+
+def alternating(centre: float, amplitude: float) -> NDArray[np.float64]:
+    return centre + amplitude * np.where(np.arange(BATCH_COUNT) % 2 == 0, 1.0, -1.0)
+
+
+def noisy(centre: float, amplitude: float) -> NDArray[np.float64]:
+    return by_batch(alternating(centre, amplitude))
 
 
 def write_case(
@@ -163,7 +179,7 @@ def write_result_folder(
     cell_count: int = 1_000_000,
     drag: float = 0.90,
     lift: float = -2.20,
-    iterations: int = 600,
+    iterations: int = CONVERGED_ITERATIONS,
     geometry_version: str = GEOMETRY_VERSION,
     with_fields: bool = False,
 ) -> Path:

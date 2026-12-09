@@ -101,7 +101,7 @@ def test_a_straight_mode_with_more_drag_fails_the_outcome_and_the_text_says_why(
     outcome = run_postprocess(data_dir, folders)
 
     assert not outcome.passed
-    assert "drag coefficient of STRAIGHT_MODE" in outcome.text
+    assert "drag of STRAIGHT_MODE is not below CORNER_MODE" in outcome.text
 
 
 @pytest.mark.integration
