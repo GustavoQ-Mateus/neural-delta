@@ -111,5 +111,5 @@ Implementação de 2026-12-08, pela sessão orquestradora, sem sessão implement
 | CA-03 | Pendente | Os três YAML são válidos. A página New issue lê a `main` e fica para o PR de registro |
 | CA-04 | Pendente | O Scorecard roda no push para a `main` e fica para o PR de registro |
 | CA-05 | Passou | Seção Cobertura prevista com os sete itens, o marco e a condição de cada um |
-| CA-06 | Preenchido no PR | Checks do PR e proteção da `main` |
+| CA-06 | Passou | PR #4 com os oito checks verdes. `scripts/configurar-repo.sh` rodado de novo, e `gh api repos/GustavoQ-Mateus/neural-delta/branches/main/protection` lista os oito como obrigatórios, com histórico linear e sem force push. O Scorecard não entra na lista, porque roda só na `main` |
 | CA-07 | Passou | Cinco linhas novas em `docs/referencias.md` e as ameaças A-14 e A-15 |
