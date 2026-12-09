@@ -5,9 +5,13 @@ description = "Racing simulator in which neural networks drive cars with real ph
 license = "MIT"
 requires-python = "==3.14.*"
 dependencies = [
+    "build123d==0.14.0",
     "mlflow==3.18.0",
+    "numpy==2.5.5",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "pygltflib==1.16.5",
+    "scipy==1.18.1",
     "structlog==26.1.0",
     "typer==0.29.3",
 ]
@@ -17,6 +21,7 @@ neural-delta = "neural_delta.cli.app:main"
 
 [dependency-groups]
 dev = [
+    "build123d[stubs]==0.14.0",
     "import-linter==2.17",
     "jsonschema==4.26.0",
     "pyright==1.1.414",

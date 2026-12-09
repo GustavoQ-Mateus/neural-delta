@@ -13,7 +13,8 @@ os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
 from mlflow import MlflowClient
 from mlflow.entities import LifecycleStage
 
-REGULATION_EDITION = "2026-C-Iss21"
+from neural_delta.platform.regulation import REGULATION_EDITION
+
 PHYSICS_MODEL_VERSION = "none"
 ARTIFACTS_DIRECTORY = Path("mlflow") / "artifacts"
 OPTIONAL_FIELDS = frozenset({"geometry_version"})

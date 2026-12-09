@@ -1,0 +1,8 @@
+from enum import StrEnum
+
+MAXIMUM_MODE_TRANSITION_SECONDS = 0.4
+
+
+class AeroMode(StrEnum):
+    CORNER_MODE = "CORNER_MODE"
+    STRAIGHT_MODE = "STRAIGHT_MODE"

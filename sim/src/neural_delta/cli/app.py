@@ -26,6 +26,8 @@ logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
 app = typer.Typer(add_completion=False, no_args_is_help=True, pretty_exceptions_enable=False)
 experiment_app = typer.Typer(no_args_is_help=True)
 app.add_typer(experiment_app, name="experiment")
+geometry_app = typer.Typer(no_args_is_help=True)
+app.add_typer(geometry_app, name="geometry")
 
 
 def main() -> None:
@@ -76,6 +78,23 @@ def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
         logger.error("experiment_deleted", experiment=error.experiment_name)
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
     typer.echo(run.run_id)
+
+
+@geometry_app.command()
+def build() -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.geometry.export import build_geometry, load_geometry
+
+    directory = build_geometry(settings.data_dir)
+    description = load_geometry(directory)
+    logger.info(
+        "geometry_built",
+        geometry_version=description.geometry_version,
+        reference_area=description.reference_area,
+        directory=str(directory),
+    )
+    typer.echo(directory)
 
 
 def _load_settings_or_exit() -> Settings:
