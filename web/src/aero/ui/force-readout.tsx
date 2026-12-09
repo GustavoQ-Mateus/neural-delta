@@ -12,7 +12,7 @@ export function ForceReadout({ forces }: { forces: Forces }) {
   return (
     <section className="aero-block">
       <h2 className="aero-heading">{t("title")}</h2>
-      <dl className="aero-forces">
+      <dl className="aero-forces" aria-live="polite" aria-atomic="true">
         {FORCES.map((force) => (
           <div key={force}>
             <dt>{t(force)}</dt>

@@ -22,7 +22,7 @@ export function SpeedControl({ speedKmh, range, onChange }: SpeedControlProps) {
         <label className="aero-heading" htmlFor={id}>
           {t("label")}
         </label>
-        <output className="aero-speed-value" htmlFor={id}>
+        <output className="aero-speed-value" htmlFor={id} aria-live="off">
           {text(speedKmh)}
         </output>
       </div>

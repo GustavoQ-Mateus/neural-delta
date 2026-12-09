@@ -53,11 +53,13 @@ export function OrbitCamera({ bounds, keyboardTarget, resetRequest }: OrbitCamer
     if (keys) {
       created.listenToKeyEvents(keys);
       keys.addEventListener("keydown", started);
+      keys.addEventListener("wheel", leaveWheelToThePage, { capture: true, passive: true });
     }
     controlsRef.current = created;
 
     return () => {
       keys?.removeEventListener("keydown", started);
+      keys?.removeEventListener("wheel", leaveWheelToThePage, { capture: true });
       created.dispose();
       controlsRef.current = null;
     };
@@ -86,4 +88,11 @@ export function OrbitCamera({ bounds, keyboardTarget, resetRequest }: OrbitCamer
   }, [camera, bounds, aspect, resetRequest, invalidate]);
 
   return null;
+}
+
+function leaveWheelToThePage(event: WheelEvent): void {
+  const page = document.documentElement;
+  if (!event.ctrlKey && page.scrollHeight > page.clientHeight) {
+    event.stopPropagation();
+  }
 }

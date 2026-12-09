@@ -105,6 +105,7 @@ export function SceneStage({ data, mode, speedKmh, forces, moving, reducedMotion
           )}
           <p id={helpId} className="aero-help">
             <span className="aero-help-pointer">{t("scene.pointerHelp")}</span>
+            <span className="aero-help-stacked">{t("scene.stackedHelp")}</span>
             <span className="aero-help-touch">{t("scene.touchHelp")}</span>{" "}
             <span className="aero-help-keys">{t("scene.keyboardHelp")}</span>
           </p>

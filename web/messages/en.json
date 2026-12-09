@@ -82,6 +82,7 @@
       "label": "3D view of the car and the air around it",
       "wake": "Wake",
       "pointerHelp": "Drag to turn, scroll or pinch to zoom.",
+      "stackedHelp": "Drag to turn, hold Ctrl and scroll to zoom.",
       "touchHelp": "Drag sideways to turn, pinch to zoom.",
       "keyboardHelp": "Keyboard: arrows move, Shift and arrows turn.",
       "recentre": "Recentre"

@@ -82,6 +82,7 @@
       "label": "Vista 3D do carro e do ar em volta dele",
       "wake": "Esteira",
       "pointerHelp": "Arraste para girar, role ou use dois dedos para aproximar.",
+      "stackedHelp": "Arraste para girar, use Ctrl e a roda do mouse para aproximar.",
       "touchHelp": "Arraste para os lados para girar, use dois dedos para aproximar.",
       "keyboardHelp": "Teclado: setas movem, Shift e setas giram.",
       "recentre": "Recentrar"

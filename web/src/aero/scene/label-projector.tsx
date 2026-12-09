@@ -18,6 +18,7 @@ type LabelProjectorProps = {
 
 export function LabelProjector({ anchors, elements }: LabelProjectorProps) {
   useFrame(({ camera, size }) => {
+    camera.updateMatrixWorld();
     const placed = LABELS.flatMap((name) => {
       const { box, leader } = elements.current[name];
       if (!box || !leader) {

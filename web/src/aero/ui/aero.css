@@ -364,13 +364,15 @@ legend.aero-heading {
   text-wrap: balance;
 }
 
+.aero-help-pointer,
 .aero-help-touch {
   display: none;
 }
 
 @media (pointer: coarse) {
   .aero-help-keys,
-  .aero-help-pointer {
+  .aero-help-pointer,
+  .aero-help-stacked {
     display: none;
   }
 
@@ -398,6 +400,10 @@ legend.aero-heading {
 
   .aero-view canvas {
     touch-action: none !important;
+  }
+
+  .aero-help-stacked {
+    display: none;
   }
 
   .aero-panel {
@@ -430,5 +436,11 @@ legend.aero-heading {
 
   legend.aero-heading {
     margin-bottom: var(--space-1);
+  }
+}
+
+@media (min-width: 56rem) and (pointer: fine) {
+  .aero-help-pointer {
+    display: inline;
   }
 }
