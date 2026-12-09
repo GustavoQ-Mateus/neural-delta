@@ -35,7 +35,8 @@ echo "Merge só por squash e branch apagada depois do merge."
 gh api -X PUT "repos/$REPO/vulnerability-alerts" >/dev/null && echo "Alertas do Dependabot ligados."
 gh api -X PUT "repos/$REPO/automated-security-fixes" >/dev/null && echo "Correções automáticas de segurança ligadas."
 
-CONTEXTS=$(printf '"%s",' ${CHECKS//,/ })
+IFS=, read -r -a CHECK_LIST <<< "$CHECKS"
+CONTEXTS=$(printf '"%s",' "${CHECK_LIST[@]}")
 PROTECTION=$(cat <<JSON
 {
   "required_status_checks": {"strict": true, "contexts": [${CONTEXTS%,}]},
