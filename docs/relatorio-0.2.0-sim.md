@@ -200,7 +200,7 @@ Em `geometry/proximity.py`, porque o `scipy` não distribui stubs: `reportMissin
 Todas as outras em `geometry/gltf.py`, porque o `pygltflib` não distribui stubs: `reportMissingTypeStubs` no import, `reportUnknownMemberType` em `set_binary_blob` e em `load_from_bytes`, e `reportUnknownArgumentType` no `save_to_bytes`.
 
 ## Desvios
-- **Uso do `scipy` além do vizinho mais próximo, a aceitar.** O handoff permite o `scipy` só para o vizinho mais próximo. A fusão de vértices do CA-03 usa `cKDTree.query_pairs` e `scipy.sparse.csgraph.connected_components` para achar os grupos de vértices próximos. A alternativa é trocar o passo de união por um union-find em NumPy puro. Aguarda a decisão da orquestradora.
+- **Uso do `scipy` além do vizinho mais próximo, aceito pela orquestradora.** O handoff permite o `scipy` só para o vizinho mais próximo. A fusão de vértices do CA-03 usa `cKDTree.query_pairs` e `scipy.sparse.csgraph.connected_components` para achar os grupos de vértices próximos, isolado em `geometry/proximity.py`. Não se troca por union-find feito à mão e não se adiciona `scipy-stubs`.
 - **Context7 fora do ar** durante a 1.0.1 e a 1.0.2: ver a linha do `scipy` na tabela de dependências.
 - **E1, aceito pela orquestradora.** STL e glb são escritos pelo projeto a partir da triangulação do build123d, sem `export_stl` e `export_gltf`. Motivo: um bloco `solid` nomeado por região, hash estável e o atributo `_PRESSURE_COEFFICIENT`.
 - A triangulação chama `BRepMesh_IncrementalMesh` do OCP direto, com deflexão absoluta de 1,5 mm e sem paralelismo. O `mesh` do build123d usa deflexão relativa.
