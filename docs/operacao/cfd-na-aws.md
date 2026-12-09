@@ -44,10 +44,13 @@ Se o perfil `default` já tem chave de acesso, o `aws login` recusa. Use um perf
 
 ```powershell
 aws login --profile neural-delta
+Remove-Item Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN, Env:AWS_CREDENTIAL_EXPIRATION -ErrorAction SilentlyContinue
 aws configure export-credentials --profile neural-delta --format powershell | Invoke-Expression
 aws sts get-caller-identity
 $env:AWS_SESSION_TOKEN.Length
 ```
+
+A segunda linha é obrigatória a cada nova sessão. As quatro variáveis ficam na janela depois do `export-credentials` anterior e têm precedência sobre o perfil, então um novo `aws login` sozinho deixa a janela com o token vencido. A credencial temporária vence no meio de uma execução longa, e isso já aconteceu, então os comandos da AWS passam a falhar por credencial expirada. Nesse caso, repita as quatro linhas na ordem acima, sem pular a limpeza, e rode o comando de novo. A instância não depende da janela, porque ela roda sozinha com o próprio papel, e perder a sessão não interrompe a simulação.
 
 Confira que a conta mostrada é a sua conta pessoal antes de qualquer passo. O `AWS_SESSION_TOKEN` tem de estar preenchido, porque credencial temporária sempre traz token, e o `Arn` não pode ser o de um usuário que ainda tem chave de longa duração. Sem token, pare e refaça o login. As variáveis exportadas valem só nesta janela e têm precedência sobre o perfil `default`. Feche a janela ao terminar.
 
@@ -81,7 +84,13 @@ uv run --directory infra python -m nd_cloud up --geometry-dir C:\caminho\complet
 
 Ele mostra a conta e pede confirmação, consulta o preço spot do momento em cada zona, mostra a duração e o custo estimados e o teto pelo tempo máximo, pede confirmação e só então chama o `terraform apply`, que mostra o plano e pede `yes` de novo. **Copie a saída com a estimativa para o changelog da spec**, CA-04 e CA-09.
 
-Por padrão roda `CORNER_MODE` e `STRAIGHT_MODE` na malha `standard`. O comando mostra também os núcleos da instância, lidos da AWS, e a eficiência paralela que a estimativa de duração supõe.
+Por padrão roda `CORNER_MODE` e `STRAIGHT_MODE` na malha `standard`. O comando mostra também os núcleos da instância, lidos da AWS, e a escala que a estimativa de duração usa: segundos por iteração medidos na instância de 64 núcleos, proporcionais ao número de células.
+
+**Fluxo da spec 0.2.1.** Tudo roda sob demanda, com um `up` por par, nesta ordem. Depois de cada par, baixe o resultado e só então rode o par seguinte. Não rode `destroy` entre os `up`, porque ele apaga o bucket com os resultados e checkpoints. Um resultado ou checkpoint de outra configuração do caso é ignorado pela instância, então os arquivos que já estão no bucket de uma execução antiga não são reaproveitados.
+
+1. `up --on-demand --job CORNER_MODE:standard`, com o teste de interrupção da seção 5 (CA-07).
+2. `up --on-demand --job STRAIGHT_MODE:standard`.
+3. `up --on-demand --job CORNER_MODE:fine`.
 
 **Primeira execução paga.** Ela começa pela malha `standard`, que é a padrão. A instância malha e roda o `checkMesh` de um par antes do solver. Se o `surfaceCheck`, o `checkMesh` ou a verificação do limite de células falhar, o executor sai com erro antes do `simpleFoam`, a instância envia os logs ao bucket e se encerra sozinha, e o custo fica nos minutos da malha. O autor confere o log do `checkMesh` no S3:
 
@@ -103,14 +112,14 @@ Outras opções:
 | `--hours 3` | Troca a duração estimada |
 | `--max-hours 10` | Troca o tempo máximo ligado, até 12. Em spot o padrão é 8. Sob demanda o padrão é calculado para a execução, e a opção só baixa esse teto |
 
-**Spot e sob demanda.** Em spot o plano completo roda num `up` só, com o teto de 8 horas, e a estimativa fica abaixo de US$ 9. Sob demanda é a reserva, e roda um `up` por modo e por malha:
+**Spot e sob demanda.** Em spot o plano completo roda num `up` só, com o teto de 8 horas, e a estimativa dos três pares, a US$ 1,00 por hora de referência, fica perto de US$ 4. Sob demanda é a reserva, e roda um `up` por modo e por malha:
 
 - `--on-demand` com mais de um par é recusado, e o comando imprime uma linha `up ... --on-demand --job <modo>:<malha>` para cada par.
 - Se não houver capacidade spot e o plano tiver um par só, o comando oferece a mesma instância sob demanda, com nova estimativa e nova confirmação. Se o plano tiver vários pares, ele imprime as linhas por par e termina sem comprar nada.
 - O teto de horas sob demanda é calculado para aquela execução: 1,5 vez a duração estimada, arredondado para cima, e no máximo o que cabe em cerca de US$ 10 (hoje 3 horas, a US$ 3,3 por hora). Nenhuma confirmação mostra mais de cerca de US$ 10.
 - Se a estimativa passar do teto, o comando avisa. Quando a instância se desliga no teto, rode o mesmo `up` de novo, e a execução retoma do último checkpoint no bucket. **Não rode `destroy` entre as duas**, porque ele apaga o bucket com os checkpoints. A retomada por um segundo `up` não foi testada na AWS.
 
-A duração estimada ainda não foi medida na nuvem. Depois da primeira execução, compare com `started_at` e `finished_at` do `case-meta.json`.
+A estimativa usa a medição da `standard` na c7a.16xlarge de 64 núcleos: 0,446 s por iteração do solver e 216 s de `snappyHexMesh`, para 3.757.970 células. Compare com `started_at` e `finished_at` do `case-meta.json` de cada par e registre a diferença no changelog.
 
 ## 4. Acompanhar
 ```powershell
@@ -169,16 +178,16 @@ Aceita só o bucket de estado e o orçamento `neural-delta-monthly`. Qualquer ou
 
 ## 9. Custo, CA-09
 ### Estimativa para a c7a.16xlarge
-Base medida: malha `standard` do `CORNER_MODE` na geometria 1.0.0, 3.756.404 células, 6 núcleos de um notebook com Docker, 14,7 s por iteração do solver e 1021 s no `snappyHexMesh`. A malha `fine` tem base de 0,64 m em vez de 0,8 m, o que dá cerca de 7,34 milhões de células, 1,95 vez a `standard`. A escala para 64 núcleos é uma hipótese, ainda não medida na instância: o modelo divide o trabalho em núcleos-segundo por 64 e por uma eficiência paralela. O preço do `up` é o consultado na hora. Os valores abaixo usam sob demanda de US$ 3,28 por hora e spot de US$ 1,00 por hora, mais US$ 0,016 por hora de IPv4 e disco, de referência pública de terceiros que o comando confirma na AWS.
+Base medida na instância: malha `standard` do `CORNER_MODE`, 3.757.970 células, 64 núcleos, 0,446 s por iteração do solver (877 s e 893 s para 2000 iterações em duas execuções) e 216 s no `snappyHexMesh`. A estimativa escala esses tempos pelo número de células e pelas 7000 iterações da spec 0.2.1. A malha `fine` tem base de 0,64 m em vez de 0,8 m, o que dá cerca de 7,34 milhões de células, 1,95 vez a `standard`. Mais núcleos ou outra instância exigem nova medição, porque a escala paralela não é modelada. O preço do `up` é o consultado na hora. Os valores abaixo usam sob demanda de US$ 3,28 por hora, mais US$ 0,016 por hora de IPv4 e disco, de referência pública de terceiros que o comando confirma na AWS.
 
-| Plano | Duração com eficiência de 100% | Duração com 60% | Duração com 40% | Custo sob demanda com 60% | Custo spot com 60% |
-|---|---|---|---|---|---|
-| Uma `standard` | 1,0 h | 1,6 h | 2,2 h | US$ 5,2 | US$ 1,6 |
-| Duas `standard`, os dois modos | 1,8 h | 2,9 h | 4,2 h | US$ 9,5 | US$ 2,9 |
-| Uma `fine` | 1,8 h | 2,8 h | 4,1 h | US$ 9,3 | US$ 2,9 |
-| Duas `standard` e uma `fine` | 3,4 h | 5,5 h | 8,1 h | US$ 18,1 | US$ 5,6 |
+| Par, um `up` cada | Duração | Custo sob demanda | Teto de horas |
+|---|---|---|---|
+| `CORNER_MODE` `standard` | 1,18 h | US$ 3,89 | 2 h |
+| `STRAIGHT_MODE` `standard` | 1,18 h | US$ 3,89 | 2 h |
+| `CORNER_MODE` `fine` | 2,06 h | US$ 6,80 | 3 h |
+| Total dos três | 4,42 h | US$ 14,58 | |
 
-As durações incluem 0,25 h de preparação da instância. Com 40% de eficiência o plano completo sob demanda custaria cerca de US$ 26,7, acima do orçamento de US$ 20, e o teto de 8 horas sob demanda é de US$ 26,4. Em spot, os mesmos planos ficam abaixo de US$ 9.
+A tabela da spec 0.2.1 dá 1,1 h e US$ 3,6 para a `standard`. A diferença é a malha: os 216 s do `snappyHexMesh` e os 0,25 h de preparação da instância entram na estimativa do comando e não na tabela da spec. A `fine` cai na faixa de 2,0 a 2,3 h da spec. O teto sob demanda é 1,5 vez a duração, arredondado para cima, e no máximo o que cabe em cerca de US$ 10, então a `fine` cabe nas 3 horas sem aviso. A soma estimada dos três `up` fica abaixo do orçamento de US$ 20, mas o teto de cada um somado (2 h, 2 h e 3 h) passaria disso. Por isso o fluxo é um par por vez, conferindo o resultado e o custo real entre eles.
 
 ### Memória
 O pico medido do contêiner no `coarse` da 1.0.2, 190 mil células e 6 processos, é de 595 MiB, somando malha e solver. Por célula são cerca de 3,2 KiB, já com o custo fixo dos processos. Na `fine`, com 7,34 milhões de células, a conta linear dá cerca de 23 GiB. Somando 0,5 GiB por processo de reserva para os 64 processos e 3 GiB de sistema e Docker, o total fica perto de 58 GiB, contra 128 GiB da instância. As `standard` de 3,76 milhões de células rodaram dentro da VM do Docker de 8 GiB, o que também limita o pico delas a menos de 8 GiB. É uma estimativa por escala linear. A instância não tem acesso de entrada e o script dela não registra o pico de memória, então o valor real da `standard` na c7a.16xlarge fica sem medida até o script passar a registrá-lo.
