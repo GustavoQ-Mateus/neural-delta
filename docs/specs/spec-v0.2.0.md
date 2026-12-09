@@ -1,6 +1,6 @@
 # Spec v0.2.0, simulação aerodinâmica
 
-Status: Draft, só é aprovada depois que a 0.1.0 for entregue
+Status: Aprovada em 2026-12-08
 Classificação: Post, idealização
 Data: 2026-12-08
 Branch: `feature/simulacao-aerodinamica`
@@ -22,13 +22,13 @@ A spec separa três coisas, conforme a ADR 0006:
    - contêiner Docker com a versão do OpenFOAM fixada;
    - checkpoint gravado no S3 a cada no máximo 15 minutos de cálculo.
 4. **Infraestrutura** em `infra/`, conforme a ADR 0009:
-   - instância spot de CPU, bucket de resultado, papel de IAM com privilégio mínimo e alerta de orçamento de US$ 20 por mês com avisos em 50%, 80% e 100%;
+   - instância spot de CPU, com sob demanda como reserva conforme a ADR 0011, bucket de resultado, papel de IAM com privilégio mínimo e alerta de orçamento de US$ 20 por mês com avisos em 50%, 80% e 100%;
    - estado remoto num bucket próprio;
-   - comando que estima o custo pelo preço spot do momento antes do `apply`;
+   - comando que estima o custo pelo preço spot do momento antes do `apply`, e pelo preço sob demanda quando o spot não tiver capacidade;
    - runbook de subir, retomar e derrubar em `docs/operacao/cfd-na-aws.md`.
 5. **Pós-processamento** na linha de comando: baixa o resultado com hash no manifesto, verifica convergência, calcula os coeficientes, extrai as linhas de corrente, o mapa de pressão e a esteira, e gera os arquivos da cena no formato de `docs/contratos/aero-scene.schema.json`.
 6. **Modelo de forças** no contexto `aero`, feito por TDD. Carga aerodinâmica e arrasto pela pressão dinâmica, área de referência e coeficiente do modo ativo. A troca de modo leva no máximo 400 ms, conforme os artigos C3.10.10 e C3.11.6.
-7. **Cena 3D** na web, com three.js:
+7. **Cena 3D** na web, com three.js por `@react-three/fiber`:
    - o carro sem pintura de equipe;
    - linhas de corrente animadas e mapa de pressão vindos da CFD;
    - setas de carga aerodinâmica e de arrasto com os valores na velocidade escolhida;
@@ -46,11 +46,12 @@ A spec separa três coisas, conforme a ADR 0006:
 - Física do carro em movimento numa pista, que é a 0.4.0.
 - Simulação rodando no navegador.
 
-## Pontos abertos, decididos na aprovação desta spec
-- **Biblioteca de CAD por script**, como build123d ou CadQuery, escolhida pela documentação da versão em uso: precisa gerar sólido fechado, exportar STL e glTF e ter licença compatível.
-- **three.js direto ou por camada de componentes React**, conforme a ADR 0005.
-- **Fonte pública para comparar os coeficientes** com carros de fórmula reais. Se não houver número público confiável de 2026, a comparação usa estudos acadêmicos de CFD de monopostos, citados, e o README diz isso.
-- **Tipo de instância, região e número de núcleos**, com o preço consultado na data.
+## Decisões da aprovação
+Os quatro pontos abertos do rascunho, decididos pelo autor em 2026-12-08, com a documentação consultada na data.
+- **Biblioteca de CAD por script: build123d 0.14.0**, licença Apache-2.0, sobre o OpenCascade pelo `cadquery-ocp-novtk` 8.0, que tem pacote para Python 3.11 a 3.14. Exporta STL por `export_stl` e glTF por `export_gltf`, sem conversor. Não exige licença de CAD.
+- **Cena 3D: `@react-three/fiber` 9 sobre o three.js**, porque a versão 9 acompanha o React 19 do projeto e velocidade, modo e tema já são estado React. O `three` entra em `transpilePackages` do Next.js, como pede a documentação. O `@react-three/drei` fica de fora até uma necessidade concreta.
+- **Fonte para comparar os coeficientes: estudos acadêmicos citados, com as metas públicas da FIA como direção.** As equipes não publicam coeficientes de 2026. A faixa de referência vem da revisão de Katz, "Aerodynamics of Race Cars", Annual Review of Fluid Mechanics 38, 2006, e do estudo de CFD de Joslin e Brinklow, 2025, sobre asa traseira e assoalho de monoposto. A direção vem da meta divulgada pela FIA em 2024 de cerca de 30% menos carga aerodinâmica e 55% menos arrasto em relação ao carro anterior. A comparação usa a mesma convenção de área de referência de cada fonte, e o README diz que não há número oficial de 2026.
+- **Instância: c7a.8xlarge em us-east-1, com 32 núcleos físicos.** A família c7a não tem hyperthreading, então cada vCPU é um núcleo para o MPI do OpenFOAM. Preço consultado em 2026-12-08: cerca de US$ 0,51 a US$ 0,66 por hora no spot e US$ 1,64 por hora sob demanda. Plano B de família: c6a. Se não houver capacidade spot, a mesma instância sob demanda, conforme a ADR 0011.
 
 ## Critérios de aceite
 | Id | Critério | Como verificar |

@@ -58,3 +58,11 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | actions/upload-artifact v7.0.2 | `scorecard.yml`, guarda o SARIF da execução | https://github.com/actions/upload-artifact | MIT | 2026-12-08 |
 | Relato privado de vulnerabilidade do GitHub | `SECURITY.md` | https://docs.github.com/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository | Termos do GitHub | 2026-12-08 |
 | Formulários de issue do GitHub | `.github/ISSUE_TEMPLATE/` | https://docs.github.com/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms | Termos do GitHub | 2026-12-08 |
+| build123d 0.14.0 | Spec 0.2.0, gerador da geometria, `export_stl` e `export_gltf` | https://build123d.readthedocs.io/ e https://pypi.org/project/build123d/ | Apache-2.0 | 2026-12-08 |
+| cadquery-ocp-novtk 8.0, OpenCascade para Python | Spec 0.2.0, núcleo geométrico do build123d | https://pypi.org/project/cadquery-ocp-novtk/ | Apache-2.0 | 2026-12-08 |
+| @react-three/fiber 9.8.2 | Spec 0.2.0, cena 3D em `web/` | https://r3f.docs.pmnd.rs/getting-started/installation | MIT | 2026-12-08 |
+| three 0.187.0 | Spec 0.2.0, cena 3D em `web/` | https://threejs.org/docs/ | MIT | 2026-12-08 |
+| Katz, Aerodynamics of Race Cars, Annual Review of Fluid Mechanics 38, 2006 | Spec 0.2.0, faixa de referência dos coeficientes | https://doi.org/10.1146/annurev.fluid.38.050304.092016 | Artigo publicado | 2026-12-08 |
+| Joslin e Brinklow, rear wing placement and underbody aerodynamic interactions, 2025 | Spec 0.2.0, faixa de referência dos coeficientes de monoposto por CFD | https://doi.org/10.1177/17543371251384445 | Artigo publicado | 2026-12-08 |
+| Anúncio da FIA do regulamento de 2026, metas de carga aerodinâmica e arrasto | Spec 0.2.0, direção da comparação | https://fia.com/node/51855 | Direitos reservados da FIA. Só citação | 2026-12-08 |
+| Amazon EC2 On-Demand e preço da c7a.8xlarge | ADR 0011 e spec 0.2.0, instância e custo | https://aws.amazon.com/ec2/pricing/on-demand/ e https://instances.vantage.sh/aws/ec2/c7a.8xlarge | Serviço pago da AWS | 2026-12-08 |
