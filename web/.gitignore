@@ -4,3 +4,4 @@ out/
 next-env.d.ts
 cache/
 *.tsbuildinfo
+!src/aero/data/
