@@ -8,12 +8,14 @@ from nd_cloud.pricing import (
     MEASURED_MESHING_SECONDS,
     MEASURED_SECONDS_PER_ITERATION,
     MESH_ITERATIONS,
+    ON_DEMAND_CONFIRMATION_LIMIT_USD,
     SCALING_EFFICIENCY,
     SECONDS_PER_HOUR,
     Estimate,
     expected_hours,
     instance_cores,
     job_hours,
+    on_demand_maximum_hours,
     spot_prices,
 )
 
@@ -64,3 +66,18 @@ def test_newest_spot_price_of_each_zone_wins() -> None:
     prices = spot_prices(aws, datetime(2026, 12, 8, 10, tzinfo=UTC))
 
     assert prices == {"us-east-1a": 0.55}
+
+
+@pytest.mark.parametrize("meshes", [["coarse"], ["standard"], ["fine"]])
+def test_on_demand_ceiling_of_one_run_stays_near_the_confirmation_limit(meshes: list[str]) -> None:
+    on_demand_price = 3.2845
+    hours = expected_hours(meshes, cores=64)
+
+    maximum = on_demand_maximum_hours(hours, on_demand_price)
+
+    assert maximum >= 1
+    assert Estimate(hours, on_demand_price, maximum).ceiling_usd <= ON_DEMAND_CONFIRMATION_LIMIT_USD
+
+
+def test_on_demand_ceiling_follows_the_estimate_when_the_run_is_short() -> None:
+    assert on_demand_maximum_hours(0.3, instance_usd_per_hour=0.5) == 1

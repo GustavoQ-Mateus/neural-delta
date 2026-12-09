@@ -11,7 +11,6 @@ from nd_cloud.up import Operator, UpOptions, bring_up
 
 MODES = ("CORNER_MODE", "STRAIGHT_MODE")
 DEFAULT_JOBS = ["CORNER_MODE:standard", "STRAIGHT_MODE:standard"]
-DEFAULT_MAXIMUM_HOURS = 8
 
 
 def main() -> int:
@@ -41,7 +40,7 @@ def _parser() -> argparse.ArgumentParser:
     up.add_argument("--on-demand", action="store_true", help="the reserve of ADR 0011")
     up.add_argument("--zone", help="defaults to the cheapest spot zone")
     up.add_argument("--hours", type=float, help="overrides the estimated duration")
-    up.add_argument("--max-hours", type=int, default=DEFAULT_MAXIMUM_HOURS)
+    up.add_argument("--max-hours", type=int, help="spot defaults to 8, on demand to a ceiling computed for the run")
     commands.add_parser("status", help="instance state, objects in the bucket and last log lines")
     download = commands.add_parser("fetch", help="download results and logs, with hash and URL")
     download.add_argument("--data-dir", default=os.environ.get("ND_DATA_DIR"))

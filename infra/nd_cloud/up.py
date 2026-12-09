@@ -5,12 +5,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from nd_cloud.pricing import (
+    DEFAULT_SPOT_MAXIMUM_HOURS,
     INSTANCE_TYPE,
     SCALING_EFFICIENCY,
     VOLUME_GB,
     Estimate,
     expected_hours,
     instance_cores,
+    on_demand_maximum_hours,
     on_demand_price,
     spot_prices,
 )
@@ -20,6 +22,7 @@ VARIABLES_FILE = "run.auto.tfvars.json"
 CONFIRMATION = "yes"
 NO_CAPACITY_MARKERS = ("InsufficientInstanceCapacity", "capacity-not-available", "SpotMaxPriceTooLow")
 QUOTA_MARKERS = ("MaxSpotInstanceCountExceeded", "VcpuLimitExceeded")
+MAXIMUM_RUNTIME_HOURS = 12
 
 Ask = Callable[[str], str]
 Terraform = Callable[..., Completed]
@@ -33,7 +36,16 @@ class UpOptions:
     on_demand: bool
     zone: str | None
     hours: float | None
-    maximum_hours: int
+    maximum_hours: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    purchase: str
+    zone: str
+    price: float
+    runs: str
+    estimate: Estimate
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +60,8 @@ class Operator:
 
 
 def bring_up(options: UpOptions, operator: Operator) -> int:
+    if options.on_demand and len(options.jobs) != 1:
+        return _split_on_demand(options)
     account, line = identify_account(operator.aws)
     print(line)
     if not operator.confirms("Is this the account that must pay for this run?"):
@@ -63,14 +77,15 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
         return 1
     purchase = "on-demand" if options.on_demand else "spot"
     price = on_demand_price(operator.aws) if options.on_demand else prices[zone]
-    if not _approve(options, operator, cores, purchase, zone, price):
+    plan = _plan(options, cores, purchase, zone, price)
+    if not _approve(operator, plan, cores):
         return _stop()
     initialised = operator.terraform(
         "init", "-input=false", "-reconfigure", f"-backend-config=bucket=neural-delta-tfstate-{account}"
     )
     if initialised.code != 0:
         return initialised.code
-    outcome = _apply(options, operator, purchase, zone)
+    outcome = _apply(options, operator, plan)
     if outcome.code == 0:
         return 0
     if any(marker in outcome.errors for marker in QUOTA_MARKERS):
@@ -82,36 +97,59 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
     if purchase != "spot" or not any(marker in outcome.errors for marker in NO_CAPACITY_MARKERS):
         return outcome.code
     print(f"There is no spot capacity in {zone}. ADR 0011 allows the same instance on demand.")
-    if not _approve(options, operator, cores, "on-demand", zone, on_demand_price(operator.aws)):
+    if len(options.jobs) != 1:
+        _split_on_demand(options)
+        return outcome.code
+    fallback = _plan(options, cores, "on-demand", zone, on_demand_price(operator.aws))
+    if not _approve(operator, fallback, cores):
         return _stop()
-    return _apply(options, operator, "on-demand", zone).code
+    return _apply(options, operator, fallback).code
 
 
-def _approve(options: UpOptions, operator: Operator, cores: int, purchase: str, zone: str, price: float) -> bool:
+def _plan(options: UpOptions, cores: int, purchase: str, zone: str, price: float) -> Plan:
     hours = options.hours or expected_hours([mesh for _, mesh in options.jobs], cores)
-    estimate = Estimate(hours, price, options.maximum_hours)
+    if purchase == "spot":
+        maximum = options.maximum_hours or DEFAULT_SPOT_MAXIMUM_HOURS
+    else:
+        maximum = min(options.maximum_hours or MAXIMUM_RUNTIME_HOURS, on_demand_maximum_hours(hours, price))
+    runs = ", ".join(f"{mode}/{mesh}" for mode, mesh in options.jobs)
+    return Plan(purchase, zone, price, runs, Estimate(hours, price, maximum))
+
+
+def _split_on_demand(options: UpOptions) -> int:
+    print("On demand runs one execution per up, so that no confirmation shows more than about US$ 10.")
+    print("Run these one at a time, and do not destroy between them, so that a stopped run resumes:")
+    for mode, mesh in options.jobs:
+        print(f"  up --geometry-dir {options.geometry_directory} --on-demand --job {mode}:{mesh}")
+    return 1
+
+
+def _approve(operator: Operator, plan: Plan, cores: int) -> bool:
+    estimate = plan.estimate
     print()
-    print(f"purchase: {purchase} in {zone}, US$ {price:.4f} per hour")
-    print(f"runs: {', '.join(f'{mode}/{mesh}' for mode, mesh in options.jobs)}")
+    print(f"purchase: {plan.purchase} in {plan.zone}, US$ {plan.price:.4f} per hour")
+    print(f"runs: {plan.runs}")
     print(f"estimated duration: {estimate.hours:.2f} h, estimated cost: US$ {estimate.total_usd:.2f}")
     print(
         f"the duration assumes {SCALING_EFFICIENCY:.0%} parallel efficiency on {cores} cores, "
         "a hypothesis not yet measured"
     )
-    print(f"the instance shuts down after {options.maximum_hours} h, ceiling: US$ {estimate.ceiling_usd:.2f}")
+    print(f"the instance shuts down after {estimate.maximum_hours} h, ceiling: US$ {estimate.ceiling_usd:.2f}")
+    if estimate.hours > estimate.maximum_hours:
+        print("the estimate is longer than the ceiling: if the instance stops, run the same up again to resume")
     print()
     return operator.confirms("Apply this plan?")
 
 
-def _apply(options: UpOptions, operator: Operator, purchase: str, zone: str) -> Completed:
+def _apply(options: UpOptions, operator: Operator, plan: Plan) -> Completed:
     variables = {
-        "purchase_option": purchase,
+        "purchase_option": plan.purchase,
         "instance_type": INSTANCE_TYPE,
-        "availability_zone": zone,
+        "availability_zone": plan.zone,
         "geometry_dir": options.geometry_directory.resolve().as_posix(),
         "jobs": [{"mode": mode, "mesh": mesh} for mode, mesh in options.jobs],
         "git_commit": options.git_commit,
-        "max_runtime_hours": options.maximum_hours,
+        "max_runtime_hours": plan.estimate.maximum_hours,
         "volume_size_gb": VOLUME_GB,
     }
     (operator.infra_directory / VARIABLES_FILE).write_text(json.dumps(variables, indent=2) + "\n", encoding="utf-8")

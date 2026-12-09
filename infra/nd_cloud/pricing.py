@@ -1,4 +1,5 @@
 import json
+import math
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -12,6 +13,9 @@ VOLUME_GB = 100
 HOURS_PER_MONTH = 730
 SETUP_HOURS = 0.25
 SECONDS_PER_HOUR = 3600
+DEFAULT_SPOT_MAXIMUM_HOURS = 8
+ON_DEMAND_CEILING_FACTOR = 1.5
+ON_DEMAND_CONFIRMATION_LIMIT_USD = 10.0
 
 MEASURED_CORES = 6
 MEASURED_STANDARD_CELLS = 3_756_404
@@ -46,8 +50,18 @@ class Estimate:
         return self._cost(self.maximum_hours)
 
     def _cost(self, hours: float) -> float:
-        extras = PUBLIC_IPV4_USD_PER_HOUR + GP3_USD_PER_GB_MONTH * VOLUME_GB / HOURS_PER_MONTH
-        return hours * (self.instance_usd_per_hour + extras)
+        return hours * hourly_usd(self.instance_usd_per_hour)
+
+
+def hourly_usd(instance_usd_per_hour: float) -> float:
+    extras = PUBLIC_IPV4_USD_PER_HOUR + GP3_USD_PER_GB_MONTH * VOLUME_GB / HOURS_PER_MONTH
+    return instance_usd_per_hour + extras
+
+
+def on_demand_maximum_hours(estimated_hours: float, instance_usd_per_hour: float) -> int:
+    by_estimate = math.ceil(estimated_hours * ON_DEMAND_CEILING_FACTOR)
+    by_confirmation_limit = math.floor(ON_DEMAND_CONFIRMATION_LIMIT_USD / hourly_usd(instance_usd_per_hour))
+    return max(1, min(by_estimate, by_confirmation_limit))
 
 
 def job_hours(mesh: str, cores: int) -> float:

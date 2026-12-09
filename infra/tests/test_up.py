@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from nd_cloud.pricing import INSTANCE_TYPE, VOLUME_GB
+from nd_cloud.pricing import DEFAULT_SPOT_MAXIMUM_HOURS, INSTANCE_TYPE, VOLUME_GB
 from nd_cloud.shell import Completed
 from nd_cloud.up import VARIABLES_FILE, Operator, UpOptions, bring_up
 
@@ -52,16 +52,22 @@ class FakeCloud:
     def ask(self, _: str) -> str:
         return self.answers.pop(0)
 
-    def run(self, directory: Path) -> int:
+    def run(
+        self,
+        directory: Path,
+        jobs: list[tuple[str, str]] | None = None,
+        on_demand: bool = False,
+        maximum_hours: int | None = None,
+    ) -> int:
         self.infra_directory = directory
         options = UpOptions(
             geometry_directory=directory,
-            jobs=[("CORNER_MODE", "standard")],
+            jobs=jobs or [("CORNER_MODE", "standard")],
             git_commit="",
-            on_demand=False,
+            on_demand=on_demand,
             zone=None,
             hours=None,
-            maximum_hours=8,
+            maximum_hours=maximum_hours,
         )
         return bring_up(options, Operator(self.aws, self.terraform, self.ask, directory))
 
@@ -120,3 +126,69 @@ def test_other_apply_errors_do_not_offer_on_demand(tmp_path: Path) -> None:
 
     assert code == 1
     assert cloud.purchases == ["spot"]
+
+
+def test_spot_keeps_the_default_ceiling_of_eight_hours(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    cloud = FakeCloud(["yes", "yes"], applies=[SUCCESS])
+    plan = [("CORNER_MODE", "standard"), ("STRAIGHT_MODE", "standard"), ("CORNER_MODE", "fine")]
+
+    code = cloud.run(tmp_path, jobs=plan)
+
+    variables = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))
+    assert code == 0
+    assert variables["max_runtime_hours"] == DEFAULT_SPOT_MAXIMUM_HOURS
+    assert len(variables["jobs"]) == 3
+    assert "runs: CORNER_MODE/standard, STRAIGHT_MODE/standard, CORNER_MODE/fine" in capsys.readouterr().out
+
+
+def test_on_demand_for_several_runs_is_refused_with_one_command_per_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cloud = FakeCloud([], applies=[])
+    plan = [("CORNER_MODE", "standard"), ("STRAIGHT_MODE", "standard")]
+
+    code = cloud.run(tmp_path, jobs=plan, on_demand=True)
+
+    output = capsys.readouterr().out
+    assert code == 1
+    assert cloud.terraform_calls == []
+    assert "--on-demand --job CORNER_MODE:standard" in output
+    assert "--on-demand --job STRAIGHT_MODE:standard" in output
+
+
+def test_on_demand_for_one_run_gets_a_ceiling_computed_for_that_run(tmp_path: Path) -> None:
+    cloud = FakeCloud(["yes", "yes"], applies=[SUCCESS])
+
+    code = cloud.run(tmp_path, on_demand=True)
+
+    variables = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))
+    assert code == 0
+    assert variables["purchase_option"] == "on-demand"
+    assert variables["max_runtime_hours"] < DEFAULT_SPOT_MAXIMUM_HOURS
+
+
+def test_missing_spot_capacity_for_several_runs_does_not_offer_on_demand(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cloud = FakeCloud(["yes", "yes"], applies=[NO_CAPACITY])
+    plan = [("CORNER_MODE", "standard"), ("STRAIGHT_MODE", "standard")]
+
+    code = cloud.run(tmp_path, jobs=plan)
+
+    output = capsys.readouterr().out
+    assert code == 1
+    assert cloud.purchases == ["spot"]
+    assert "--on-demand --job STRAIGHT_MODE:standard" in output
+
+
+def test_an_explicit_ceiling_can_lower_but_not_raise_the_on_demand_ceiling(tmp_path: Path) -> None:
+    lowered = FakeCloud(["yes", "yes"], applies=[SUCCESS])
+    raised = FakeCloud(["yes", "yes"], applies=[SUCCESS])
+
+    lowered.run(tmp_path, on_demand=True, maximum_hours=1)
+    low = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))["max_runtime_hours"]
+    raised.run(tmp_path, on_demand=True, maximum_hours=12)
+    high = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))["max_runtime_hours"]
+
+    assert low == 1
+    assert high < 12
