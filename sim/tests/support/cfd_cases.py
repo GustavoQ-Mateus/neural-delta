@@ -141,3 +141,30 @@ def pack(directory: Path, archive: Path) -> Path:
         for path in sorted(directory.rglob("*")):
             packed.add(path, arcname=path.relative_to(directory).as_posix(), recursive=False)
     return archive
+
+
+def write_result_folder(
+    data_dir: Path,
+    *,
+    mode: AeroMode = AeroMode.CORNER_MODE,
+    mesh: str = "medium",
+    cell_count: int = 1_000_000,
+    drag: float = 0.90,
+    lift: float = -2.20,
+    iterations: int = 600,
+    geometry_version: str = GEOMETRY_VERSION,
+) -> Path:
+    case = write_case(
+        data_dir.parent / "cases" / f"{mode.value}-{mesh}-{geometry_version}",
+        drag=drag,
+        lift=lift,
+        iterations=iterations,
+        mode=mode,
+        mesh=mesh,
+        cell_count=cell_count,
+        geometry_version=geometry_version,
+    )
+    folder = data_dir / "cfd" / geometry_version / mode.value / mesh
+    folder.mkdir(parents=True)
+    pack(case, folder / "result.tar.gz")
+    return folder

@@ -19,11 +19,19 @@ class RegistrationError(Exception):
         self.reason = reason
 
 
-def register_result(data_dir: Path, archive: Path, bucket_url: str, meta: CaseMeta) -> ManifestEntry:
+def require_https_url(bucket_url: str) -> None:
     if not bucket_url.startswith(HTTPS_PREFIX):
         raise RegistrationError(f"the bucket url must start with {HTTPS_PREFIX}")
+
+
+def require_inside_data_directory(data_dir: Path, archive: Path) -> None:
     if not archive.resolve().is_relative_to(data_dir.resolve()):
         raise RegistrationError(f"{archive.name} is not inside the data directory")
+
+
+def register_result(data_dir: Path, archive: Path, bucket_url: str, meta: CaseMeta) -> ManifestEntry:
+    require_https_url(bucket_url)
+    require_inside_data_directory(data_dir, archive)
     key = f"results/{meta.geometry_version}/{meta.mode.value}/{meta.mesh}/{RESULT_ARCHIVE_NAME}"
     return add_file(
         data_dir,

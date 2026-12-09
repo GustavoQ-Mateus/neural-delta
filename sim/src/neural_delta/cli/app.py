@@ -20,6 +20,8 @@ class ExitCode(IntEnum):
     USAGE_ERROR = 2
     CONFIG_INVALID = 3
     RUN_REJECTED = 4
+    RESULT_INVALID = 5
+    CRITERIA_FAILED = 6
 
 
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
@@ -28,6 +30,8 @@ experiment_app = typer.Typer(no_args_is_help=True)
 app.add_typer(experiment_app, name="experiment")
 geometry_app = typer.Typer(no_args_is_help=True)
 app.add_typer(geometry_app, name="geometry")
+aero_app = typer.Typer(no_args_is_help=True)
+app.add_typer(aero_app, name="aero")
 
 
 def main() -> None:
@@ -95,6 +99,48 @@ def build() -> None:
         directory=str(directory),
     )
     typer.echo(directory)
+
+
+@aero_app.command()
+def postprocess(
+    directories: Annotated[list[Path], typer.Argument(exists=True, file_okay=False, resolve_path=True)],
+    bucket_url: Annotated[str, typer.Option()],
+    report: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.cfd_results.postprocess import InvalidResultError
+    from neural_delta.cfd_results.postprocess import postprocess as process_results
+    from neural_delta.platform.experiments import DeletedExperimentError, IncompleteRecordError
+
+    working_directory = Path.cwd()
+    try:
+        outcome = process_results(
+            directories,
+            bucket_url=bucket_url,
+            data_dir=settings.data_dir,
+            tracking_uri=settings.mlflow_tracking_uri,
+            code_commit=git_commit(working_directory),
+            code_dirty=git_dirty(working_directory),
+            environment=environment_versions(),
+        )
+    except InvalidResultError as error:
+        logger.error("result_invalid", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except IncompleteRecordError as error:
+        logger.error("run_rejected", missing_fields=list(error.missing_fields))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except DeletedExperimentError as error:
+        logger.error("experiment_deleted", experiment=error.experiment_name)
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    typer.echo(outcome.text, nl=False)
+    if report is not None:
+        report.write_text(outcome.text, encoding="utf-8")
+    if not outcome.passed:
+        raise typer.Exit(ExitCode.CRITERIA_FAILED)
 
 
 def _load_settings_or_exit() -> Settings:
