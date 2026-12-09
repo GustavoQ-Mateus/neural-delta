@@ -26,5 +26,12 @@ def nearest_neighbour_distances(points: NDArray[np.float64]) -> NDArray[np.float
     return np.asarray(distances[:, 1], dtype=np.float64)
 
 
+def nearest_indices(
+    points: NDArray[np.float64], queries: NDArray[np.float64]
+) -> tuple[NDArray[np.int64], NDArray[np.float64]]:
+    distances, indices = _tree(points).query(queries, k=1)
+    return np.asarray(indices, dtype=np.int64), np.asarray(distances, dtype=np.float64)
+
+
 def _tree(points: NDArray[np.float64]) -> Any:
     return UNTYPED_SPATIAL.cKDTree(points)
