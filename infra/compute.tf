@@ -49,7 +49,8 @@ data "aws_ec2_instance_type" "runner" {
 }
 
 locals {
-  cores = data.aws_ec2_instance_type.runner.default_cores
+  cores                = data.aws_ec2_instance_type.runner.default_cores
+  final_upload_minutes = 15
 }
 
 resource "aws_instance" "runner" {
@@ -64,14 +65,15 @@ resource "aws_instance" "runner" {
   volume_tags                          = local.tags
 
   user_data = templatefile("${path.module}/templates/run-jobs.sh.tftpl", {
-    bucket              = aws_s3_bucket.cfd.id
-    region              = local.region
-    geometry_version    = local.geometry.geometry_version
-    jobs                = join(" ", [for job in var.jobs : "${job.mode}/${job.mesh}"])
-    git_commit          = var.git_commit
-    cores               = local.cores
-    checkpoint_seconds  = var.checkpoint_seconds
-    max_runtime_minutes = var.max_runtime_hours * 60
+    bucket               = aws_s3_bucket.cfd.id
+    region               = local.region
+    geometry_version     = local.geometry.geometry_version
+    jobs                 = join(" ", [for job in var.jobs : "${job.mode}/${job.mesh}"])
+    git_commit           = var.git_commit
+    cores                = local.cores
+    checkpoint_seconds   = var.checkpoint_seconds
+    max_runtime_minutes  = var.max_runtime_hours * 60
+    final_upload_minutes = local.final_upload_minutes
   })
 
   dynamic "instance_market_options" {

@@ -20,6 +20,7 @@ upload_boot_log() {
 
 finish() {
   status=$?
+  shutdown -h "+${final_upload_minutes}" || true
   [ -n "$sync_pid" ] && kill "$sync_pid" 2>/dev/null
   echo "$(date -u +%FT%TZ) finished with status $status"
   [ -n "$work" ] && { sync_progress "$work" "$key" || true; }
@@ -63,7 +64,7 @@ for job in ${jobs}; do
   chown -R 10001:10001 "$work"
   upload_boot_log
 
-  (while sleep 60; do sync_progress "$work" "$key" || echo "sync failed, trying again"; done) &
+  (while sleep 60; do echo "$(date -u +%FT%TZ) memory used MiB $(free -m | awk '/^Mem:/ {print $3}')"; sync_progress "$work" "$key" || echo "sync failed, trying again"; done) &
   sync_pid=$!
   echo "$(date -u +%FT%TZ) running $job"
   docker run --rm --network none --shm-size=8g \

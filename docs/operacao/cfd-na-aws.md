@@ -93,12 +93,17 @@ Outras opções:
 | Opção | Efeito |
 |---|---|
 | `--job CORNER_MODE:fine` | Escolhe os pares de modo e malha. Pode repetir |
-| `--on-demand` | Compra sob demanda direto, a reserva da ADR 0011 |
+| `--on-demand` | Compra sob demanda direto, a reserva da ADR 0011. Aceita um par de modo e malha por `up` |
 | `--zone us-east-1c` | Fixa a zona. O padrão é a zona spot mais barata |
 | `--hours 3` | Troca a duração estimada |
-| `--max-hours 10` | Troca o tempo máximo ligado, até 12 |
+| `--max-hours 10` | Troca o tempo máximo ligado, até 12. Em spot o padrão é 8. Sob demanda o padrão é calculado para a execução, e a opção só baixa esse teto |
 
-Se não houver capacidade spot, o comando oferece a mesma instância sob demanda, com nova estimativa e nova confirmação.
+**Spot e sob demanda.** Em spot o plano completo roda num `up` só, com o teto de 8 horas, e a estimativa fica abaixo de US$ 9. Sob demanda é a reserva, e roda um `up` por modo e por malha:
+
+- `--on-demand` com mais de um par é recusado, e o comando imprime uma linha `up ... --on-demand --job <modo>:<malha>` para cada par.
+- Se não houver capacidade spot e o plano tiver um par só, o comando oferece a mesma instância sob demanda, com nova estimativa e nova confirmação. Se o plano tiver vários pares, ele imprime as linhas por par e termina sem comprar nada.
+- O teto de horas sob demanda é calculado para aquela execução: 1,5 vez a duração estimada, arredondado para cima, e no máximo o que cabe em cerca de US$ 10 (hoje 3 horas, a US$ 3,3 por hora). Nenhuma confirmação mostra mais de cerca de US$ 10.
+- Se a estimativa passar do teto, o comando avisa. Quando a instância se desliga no teto, rode o mesmo `up` de novo, e a execução retoma do último checkpoint no bucket. **Não rode `destroy` entre as duas**, porque ele apaga o bucket com os checkpoints. A retomada por um segundo `up` não foi testada na AWS.
 
 A duração estimada ainda não foi medida na nuvem. Depois da primeira execução, compare com `started_at` e `finished_at` do `case-meta.json`.
 
@@ -181,6 +186,16 @@ Depois de 24 horas, no console da AWS, em Cost Explorer, filtre pela tag `projec
 | | | | | | | |
 
 Copie as linhas preenchidas para o changelog da spec.
+
+## Teste local do script da instância
+Antes de qualquer execução paga, rode os testes de integração do script, que usam a imagem `neural-delta-cfd` e AWS, Docker e `shutdown` falsos, em `infra/tests/host/`:
+
+```powershell
+docker build -t neural-delta-cfd cfd
+uv run --directory infra pytest -m integration
+```
+
+Eles levam cerca de 3 minutos e cobrem: execução normal com resultado e desligamento, falha do `checkMesh` (o `checkMesh` real roda e o veredito de falha é injetado), queda do solver no meio da execução (o `simpleFoam` é morto por `timeout` depois de 20 s) e entrada com hash errado. Em cada falha conferem que o log do caso e o `nd-run.log` sobem ao bucket falso, que nenhum resultado é publicado e que o `shutdown -h now` é chamado. O `finish` do script agenda um `shutdown -h +15` antes de subir os logs, para que uma rede travada não mantenha a máquina ligada. O `shutdown` agendado de 8 horas continua como último recurso. O que os testes não provam: o `shutdown` e o `aws` reais no Amazon Linux 2023, e se um segundo `shutdown` agendado substitui o primeiro.
 
 ## Quando algo der errado
 | Sintoma | O que fazer |
