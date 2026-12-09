@@ -13,3 +13,7 @@ export function advanceBlend(current: number, target: number, deltaSeconds: numb
 
   return current < target ? Math.min(target, current + step) : Math.max(target, current - step);
 }
+
+export function easeBlend(progress: number): number {
+  return progress * progress * (3 - 2 * progress);
+}

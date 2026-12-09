@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStreamlineSegments, DASH_PERIOD, MINIMUM_TRAVEL_RATIO } from "./streamline-segments";
+import { buildStreamlineSegments, DASH_PERIOD, lineOpacity, MINIMUM_TRAVEL_RATIO } from "./streamline-segments";
 
 const LINE = { points: [0, 0, 0, 0, 0, -1, 0, 0, -3], speed_ratio: [1, 1, 0.5] };
 
@@ -40,5 +40,15 @@ describe("buildStreamlineSegments", () => {
     expect(segments.travel[0]).not.toBeCloseTo(segments.travel[4]);
     expect(segments.travel[4]).toBeGreaterThanOrEqual(0);
     expect(segments.travel[4]).toBeLessThan(DASH_PERIOD);
+  });
+});
+
+describe("lineOpacity", () => {
+  it.each([
+    [10, 0.9],
+    [200, 0.5],
+    [5000, 0.35],
+  ])("%i lines are drawn at opacity %f, so a dense set does not hide the car", (count, opacity) => {
+    expect(lineOpacity(count)).toBeCloseTo(opacity);
   });
 });

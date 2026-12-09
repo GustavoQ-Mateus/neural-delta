@@ -1,4 +1,4 @@
-export const VELOCITY_BAND_EDGES = [0.5, 0.8, 1, 1.2];
+export const VELOCITY_BAND_EDGES = [0.6, 0.9, 1.1];
 
 const PRESSURE_EDGE_MULTIPLES = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
 const PRESSURE_BANDS_PER_SIDE = 3;

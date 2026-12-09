@@ -4,11 +4,11 @@ import { bandIndex, bandsInRange, pressureBandEdges, VELOCITY_BAND_EDGES } from 
 describe("velocity bands", () => {
   it.each([
     [0, 0],
-    [0.5, 1],
-    [0.99, 2],
-    [1, 3],
-    [1.2, 4],
-    [40, 4],
+    [0.6, 1],
+    [0.89, 1],
+    [1, 2],
+    [1.1, 3],
+    [40, 3],
   ])("speed ratio %f falls in band %i", (ratio, band) => {
     expect(bandIndex(ratio, VELOCITY_BAND_EDGES)).toBe(band);
   });

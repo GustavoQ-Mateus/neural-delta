@@ -7,12 +7,19 @@ export const MINIMUM_TRAVEL_RATIO = 0.15;
 
 const PHASE_SPREAD = 0.618034;
 const COORDINATES = 3;
+const LINES_AT_FULL_OPACITY = 50;
+const DENSEST_OPACITY = 0.9;
+const FAINTEST_OPACITY = 0.35;
 
 export type StreamlineSegments = {
   positions: Float32Array;
   ratios: Float32Array;
   travel: Float32Array;
 };
+
+export function lineOpacity(lineCount: number): number {
+  return Math.min(DENSEST_OPACITY, Math.max(FAINTEST_OPACITY, Math.sqrt(LINES_AT_FULL_OPACITY / lineCount)));
+}
 
 export function buildStreamlineSegments(lines: Streamline[]): StreamlineSegments {
   const count = lines.reduce((total, line) => total + line.speed_ratio.length - 1, 0);

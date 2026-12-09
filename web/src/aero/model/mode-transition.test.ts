@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceBlend, blendTarget } from "./mode-transition";
+import { advanceBlend, blendTarget, easeBlend } from "./mode-transition";
 
 describe("mode transition", () => {
   it("corner mode is blend zero and straight mode is blend one", () => {
@@ -36,5 +36,12 @@ describe("mode transition", () => {
     const blend = advanceBlend(0, 1, 0.016, 0);
 
     expect(blend).toBe(1);
+  });
+
+  it("easing keeps both ends and the middle, and slows near them", () => {
+    expect(easeBlend(0)).toBe(0);
+    expect(easeBlend(0.5)).toBe(0.5);
+    expect(easeBlend(1)).toBe(1);
+    expect(easeBlend(0.1)).toBeLessThan(0.1);
   });
 });
