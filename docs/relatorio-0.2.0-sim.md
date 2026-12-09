@@ -1,11 +1,44 @@
 # Relatório, sim, spec 0.2.0
 
-Status: parcial. Geometria 1.0.2 e modelo de forças feitos. Pós-processamento, exportação da cena e contratos de arquitetura por fazer. Ver "Estado atual".
+Status: parcial, em pausa para troca de sessão. Geometria 1.0.2, modelo de forças, pós-processamento e exportação da cena prontos e testados com dados sintéticos. Faltam os contratos de arquitetura, `TRACKED_PACKAGES`, a verificação do estado final, o `docker build` e o fechamento deste relatório. Ver "Estado atual" e "O que falta".
 Branch: `feature/simulacao-aerodinamica-sim`
+Último commit de código: `f3aac76`.
 
 ## Estado atual
 
-Verificação em `sim/` no commit `aa3709d`: `uv run ruff check .`, `uv run ruff format --check .` e `uv run pyright` limpos e `uv run pytest tests/geometry` com `56 passed`. A suíte inteira e o `docker build` do estado final ficam para o fechamento.
+Verificação em `sim/` no commit `f3aac76`, árvore limpa: `uv run ruff check .`, `uv run ruff format --check .` e `uv run pyright` limpos, e `uv run pytest` com `276 passed in 215.68s`. O `docker build` do estado final não foi rodado depois da geometria 1.0.2.
+
+### O que já está pronto
+- **Geometria 1.0.2**, gerada no contêiner, com `surfaceCheck` limpo nos dois modos e 0 pares no verificador exato. Hashes e comando na seção "Geometria oficial 1.0.2". A cfd usa a pasta `1.0.1` e a `1.0.2` fica ao lado.
+- **Decisões da orquestradora, aceitas e registradas:** geometria oficial é a do contêiner da `sim`; rodas com `radius - 0,010`; STL ASCII com os 5 sólidos; C4.1 e C4.2 não se aplicam à geometria; pneus 280/705 e 375/710 como interpretação; STL e glb escritos pelo projeto; semente `none` só em execução de CFD; `force_curve` de 0 a 100 m/s com passo de no máximo 5 m/s; uso do `scipy` em `geometry/proximity.py` mantido, sem `scipy-stubs`; `geometry.json` sem sistema nem versão do OCP; formato da cfd lido só de `c60c86c`, sem merge da branch dela.
+- **Modelo de forças** (`aero/force_model.py`), CA-11.
+- **Pós-processamento** (`cfd_results/`, comando `neural-delta aero postprocess --bucket-url <url> [--report <arquivo>] <pasta>...`), CA-05, CA-06, CA-10 e CA-12:
+  - cada pasta traz o `result.tar.gz` como baixado; a extração é segura (recusa caminho absoluto, `..`, link e arquivo especial, com limite de 1.000 membros e 2 GiB);
+  - CA-05: resíduos `*_initial` da última iteração abaixo de 1e-4, e `(max - min) / |média|` de Cd e Cl abaixo de 1% nas últimas 500 iterações, com menos de 500 iterações sempre reprovando;
+  - CA-06: diferença relativa à malha mais fina, no máximo 5%, entre as duas malhas mais finas de cada modo; CA-10: Cd menor e `-Cl` menor no modo de reta, com a média da janela; as duas comparações recusam execuções não convergidas, de geometrias diferentes, de modos errados ou com a malha mais fina sem mais células;
+  - registra o arquivo bruto no manifesto, com a URL `<bucket-url>/results/<geometria>/<modo>/<malha>/result.tar.gz`, e a execução no MLflow com `seed` igual a `none`, `nd.geometry_version`, `nd.aero.mode`, `nd.cfd.mesh`, `nd.cfd.mesh_cell_count`, `nd.cfd.openfoam_version`, o commit do código em `nd.git_commit` e o commit do caso, quando existe, em `nd.cfd.case_git_commit`;
+  - tudo é lido e validado antes de qualquer registro. Códigos de saída: 4 execução recusada, 5 resultado inválido, 6 critério reprovado.
+  - Rodado à mão no sample de `c60c86c`: os dois modos aparecem como não convergidos (300 iterações, malha grossa, corpo de teste), o comando registra as duas execuções e sai com 6, como esperado.
+- **Regra da semente:** `ExperimentRecord.seed` aceita `"none"` só com `kind=RunKind.CFD`, com testes nos dois sentidos para cada tipo.
+- **Exportação da cena** (`cfd_results/scene_export.py`, comando `neural-delta aero scene --output <pasta> <pasta-do-modo>...`), CA-14 na parte da `sim`:
+  - exige uma pasta por modo, as duas já registradas por `aero postprocess` (hash do arquivo igual ao do manifesto e execução no MLflow achada pelas tags), convergidas, da mesma geometria e com o STL igual ao do `geometry.json`;
+  - escreve só `scene.json` e um glb por modo; o glb leva `_PRESSURE_COEFFICIENT` por vértice, pelo vizinho mais próximo da face da CFD; `force_curve` pelo `AeroForceModel`; linhas de corrente cortadas no plano da esteira, com espaçamento mínimo de 0,1 m e no máximo 100 linhas por modo; esteira em ordem de linha e coluna do referencial do glTF;
+  - limite de 10 MiB para o conjunto, recusa sem escrever nada; mesma entrada e mesmo relógio dão os mesmos bytes;
+  - os testes validam a saída contra `docs/contratos/aero-scene.schema.json` com `jsonschema` e conferem o que o schema não expressa: três coordenadas por ponto, `rows` vezes `columns` valores na esteira e o hash de cada glb.
+- **Dependência nova de teste:** `jsonschema` já estava em dev. O `pyproject.toml` ganhou `pythonpath = ["tests/support"]` no pytest e `extraPaths = ["src", "tests/support"]` no pyright, para os testes importarem `cfd_cases` e `geometry_cases`.
+
+### O que falta
+1. **Contratos de arquitetura** no `pyproject.toml` e em `tests/architecture/test_import_contracts.py`: `geometry` e `cfd_results` não são importados por `track`, `vehicle`, `aero` e `driving`; `build123d`, `OCP` e `scipy` entram na lista proibida do domínio. Conferir antes que o `aero` não importe `geometry` nem `cfd_results` (hoje `cfd_results` importa `aero`, e não o contrário).
+2. **`TRACKED_PACKAGES`** em `platform/provenance.py`: acrescentar os pacotes novos (`build123d`, `cadquery-ocp-novtk`, `numpy`, `pygltflib`, `scipy`, `pydantic`) e atualizar o teste exato de tags em `tests/cli/test_smoke_command.py`, que hoje espera só `mlflow`, `structlog`, `pydantic-settings` e `typer`, com teste de que cada pacote da lista está instalado.
+3. **Verificação do estado final**, a partir de `sim/`: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright` e `uv run pytest`, e `docker build -t neural-delta-sim sim`.
+4. **O que não foi exercitado com dado real** e deve ser olhado quando houver resultado de CFD convergido, porque a `sim` só tem o sample não convergido de `c60c86c`, de um corpo de teste: a distância máxima entre vértice do glb e face da CFD (o comando registra `maximum_pressure_distance` no log `scene_exported`), o tamanho real das linhas de corrente e do conjunto frente aos 10 MiB, e a regularidade da esteira de 61 por 38 pontos. As constantes estão em `cfd_results/scene_elements.py` (`MAXIMUM_STREAMLINES`, `STREAMLINE_POINT_SPACING`) e `cfd_results/scene_export.py` (`MAXIMUM_SCENE_BYTES`).
+5. **Relatório final**, no formato do handoff: o que foi feito por pacote; versão fixada de cada dependência com a documentação consultada (o Context7 esteve fora do ar na maior parte desta sessão, e isso deve constar); cada critério (CA-01, CA-02, CA-03, CA-05, CA-06, CA-10, CA-11, CA-12 e CA-14 na parte da `sim`) com o comando e a saída; desvios; linhas prontas para `docs/referencias.md`, incluindo a que falta da equação de arrasto e pressão dinâmica de `aero/force_model.py`, as de `scipy` e `jsonschema` e a do formato de saída do OpenFOAM; e o que ficou em aberto.
+6. **Pontos a avisar à orquestradora no fechamento:** o `aero scene` só avisa, e não recusa, quando a árvore do git está suja; o `aero postprocess` deriva a chave do objeto de `results/<geometria>/<modo>/<malha>/result.tar.gz`, que é o layout do `OUTPUT.md` de `c60c86c`; a geometria 1.0.2 muda o hash de `geometry.json` e dos arquivos em relação à 1.0.1, que a cfd usou para ajustar a malha.
+
+### Para quem continua
+- Os scripts do verificador exato e os arquivos de apoio da investigação do CA-03 ficam em `sim/data/scratch/`, pasta fora do git. O sample da cfd extraído está em `sim/data/sample-c60c86c/` e a execução manual do `aero postprocess` em `sim/data/smoke/`, também fora do git.
+- Os testes usam `tests/support/cfd_cases.py` e `tests/support/geometry_cases.py` para montar saídas de CFD e uma geometria sintética pequena. Nenhum teste lê `c60c86c` nem escreve no `data/` real.
+- O hook de formatação reescreve os arquivos depois de cada escrita. Um `replace` por script sobre um arquivo recém-escrito pode falhar em silêncio, então confira a saída antes de encadear um commit.
 
 ### Commits
 | Commit | Conteúdo |
@@ -14,12 +47,23 @@ Verificação em `sim/` no commit `aa3709d`: `uv run ruff check .`, `uv run ruff
 | `829c764` | Cordas, incidências e envergaduras das asas como constantes em `design.py` |
 | `a5c7ebd` | `AeroForceModel` por TDD, CA-11 |
 | `f176215` | `self_intersections` em `geometry/mesh.py`, com testes sintéticos |
-| `560c12d` | Tira a seção central repetida das asas (`_full_span`) e sobe a versão para 1.0.1 |
+| `560c12d` | Tira a seção central repetida das asas e sobe a versão para 1.0.1 |
 | `c046a40` | Teste que aplica `self_intersections` a cada região dos dois STL |
 | `e9d45ce` | Fim afilado, de 80 mm, na cerca do assoalho |
 | `c3014d2` | Funde os vértices do STL a menos de 10 µm um do outro, com `geometry/proximity.py` |
 | `bc922d2` | Sobe a versão para 1.0.2 |
 | `aa3709d` | Nome do teste da cadeia de vértices diz que triângulos repetidos são permitidos |
+| `fd4dd59`, `e34adf8` | Relatório: verificação da 1.0.2 e desvio do `scipy` aceito |
+| `6b62cf3` | Leitura da saída do caso e extração segura do resultado |
+| `ab0a889` | Convergência do CA-05 e relatório em texto |
+| `d21c4f8` | Comparação de malhas e de modos, CA-06 e CA-10 |
+| `b8c2a08` | Semente `none` só para execução de CFD |
+| `476783e` | Registro do resultado no manifesto e no MLflow, CA-12 |
+| `5369b22` | Comando `aero postprocess` |
+| `79ccf14` | Leitura da pressão na superfície, das linhas de corrente e da esteira |
+| `887a87b`, `8db9faf`, `db722ad` | Curva de forças, linhas de corrente e pressão por vértice da cena (o `8db9faf` foi commitado com um teste falhando por engano e o `db722ad` o corrige) |
+| `5628c40` | Exportador da cena e busca da execução no MLflow por tags |
+| `f3aac76` | Comando `aero scene` |
 
 ### CA-03 e as versões 1.0.1 e 1.0.2
 
@@ -80,10 +124,8 @@ MSYS_NO_PATHCONV=1 docker run --rm -e ND_DATA_DIR=/data -e ND_MLFLOW_TRACKING_UR
 
 Área de referência 1,365188 m², a mesma da 1.0.0. Por decisão da orquestradora, o `geometry.json` não grava sistema nem versão do OCP, e o rastreio da geração fica nesta seção. Para 1.0.1, os hashes enviados foram `06e67d41...` (CORNER_MODE.stl), `fdf07515...` (STRAIGHT_MODE.stl), `8289aace...` (CORNER_MODE.glb), `8dac08c5...` (STRAIGHT_MODE.glb) e `894ac752...` (geometry.json).
 
-### Falta do handoff
-Pós-processamento (`cfd_results` e `aero postprocess`), exportação da cena, contratos de arquitetura, `jsonschema` em dev, pacotes novos em `TRACKED_PACKAGES`, `docker build` no estado final e fechamento deste relatório.
-
-Formato da saída da cfd: `git show c60c86c:cfd/OUTPUT.md`, com exemplo em `c60c86c:cfd/sample-output/<MODO>/result.tar.gz`. Não se faz merge da branch da `cfd`. Regra aceita para a semente: `seed` igual a `none` só em execução de CFD, com teste garantindo semente inteira nos outros tipos.
+### Formato da saída da cfd
+O formato vem de `git show c60c86c:cfd/OUTPUT.md`, com exemplo em `c60c86c:cfd/sample-output/<MODO>/result.tar.gz`. Não se faz merge da branch da `cfd`. A lista do que falta está em "O que falta", no começo deste relatório.
 
 ## Geometria, commit `8cef3e5`
 
