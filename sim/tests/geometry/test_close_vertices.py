@@ -21,7 +21,7 @@ def test_two_close_vertices_become_the_first_one_and_the_triangle_between_them_i
     assert merged.vertices[merged.triangles].tolist() == [[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]]
 
 
-def test_a_chain_of_close_vertices_collapses_to_one_even_when_its_ends_are_far_apart() -> None:
+def test_a_chain_of_close_vertices_collapses_to_one_vertex_and_may_leave_repeated_triangles() -> None:
     mesh = mesh_of(
         [(0.0, 0.0, 0.0), (6e-6, 0.0, 0.0), (12e-6, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)],
         [(0, 3, 4), (1, 3, 4), (2, 3, 4)],
