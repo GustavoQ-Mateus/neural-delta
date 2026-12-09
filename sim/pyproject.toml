@@ -74,6 +74,9 @@ forbidden_modules = [
     "neural_delta.telemetry",
     "mlflow",
     "torch",
+    "build123d",
+    "OCP",
+    "scipy",
     "aiohttp",
     "boto3",
     "botocore",
@@ -110,6 +113,20 @@ forbidden_modules = [
     "tarfile",
     "tempfile",
     "zipfile",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain contexts do not depend on geometry or CFD results"
+type = "forbidden"
+source_modules = [
+    "neural_delta.aero",
+    "neural_delta.driving",
+    "neural_delta.track",
+    "neural_delta.vehicle",
+]
+forbidden_modules = [
+    "neural_delta.cfd_results",
+    "neural_delta.geometry",
 ]
 
 [[tool.importlinter.contracts]]

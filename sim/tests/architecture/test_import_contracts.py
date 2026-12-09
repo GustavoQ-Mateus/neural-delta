@@ -32,7 +32,7 @@ def test_real_package_keeps_every_contract() -> None:
     result = lint_imports(PROJECT_ROOT)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "2 kept, 0 broken" in result.stdout
+    assert "3 kept, 0 broken" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -43,6 +43,11 @@ def test_real_package_keeps_every_contract() -> None:
         ("aero", "from urllib.request import urlopen", "neural_delta.aero -> urllib"),
         ("driving", "from neural_delta import platform", "neural_delta.driving -> neural_delta.platform"),
         ("telemetry", "from neural_delta import cli", "neural_delta.telemetry -> neural_delta.cli"),
+        ("aero", "import build123d", "neural_delta.aero -> build123d"),
+        ("vehicle", "import OCP", "neural_delta.vehicle -> OCP"),
+        ("track", "import scipy", "neural_delta.track -> scipy"),
+        ("aero", "from neural_delta import geometry", "neural_delta.aero -> neural_delta.geometry"),
+        ("driving", "from neural_delta import cfd_results", "neural_delta.driving -> neural_delta.cfd_results"),
     ],
 )
 def test_forbidden_import_breaks_the_contract(module: str, statement: str, violation: str, tmp_path: Path) -> None:
