@@ -1,0 +1,115 @@
+import json
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from nd_cloud.shell import Completed
+from nd_cloud.up import VARIABLES_FILE, Operator, UpOptions, bring_up
+
+SPOT_HISTORY = {
+    "SpotPriceHistory": [
+        {"AvailabilityZone": "us-east-1a", "Timestamp": "2026-12-08T10:00:00Z", "SpotPrice": "0.60"},
+        {"AvailabilityZone": "us-east-1b", "Timestamp": "2026-12-08T10:00:00Z", "SpotPrice": "0.52"},
+    ]
+}
+ON_DEMAND = {
+    "PriceList": [
+        json.dumps({"terms": {"OnDemand": {"a": {"priceDimensions": {"b": {"pricePerUnit": {"USD": "1.64"}}}}}}})
+    ]
+}
+NO_CAPACITY = Completed(1, "Error: InsufficientInstanceCapacity: no capacity")
+SUCCESS = Completed(0, "")
+
+
+class FakeCloud:
+    def __init__(self, answers: Sequence[str], applies: Sequence[Completed]) -> None:
+        self.answers = list(answers)
+        self.applies = list(applies)
+        self.terraform_calls: list[tuple[str, ...]] = []
+        self.purchases: list[str] = []
+        self.infra_directory = Path()
+
+    def aws(self, service: str, operation: str, *_: str) -> Any:
+        responses: dict[str, Any] = {
+            "get-caller-identity": {"Account": "111111111111", "Arn": "arn:aws:iam::111111111111:user/test"},
+            "describe-spot-price-history": SPOT_HISTORY,
+            "get-products": ON_DEMAND,
+        }
+        return responses[operation]
+
+    def terraform(self, *arguments: str) -> Completed:
+        self.terraform_calls.append(arguments)
+        if arguments[0] != "apply":
+            return SUCCESS
+        variables = json.loads((self.infra_directory / VARIABLES_FILE).read_text(encoding="utf-8"))
+        self.purchases.append(variables["purchase_option"])
+        return self.applies.pop(0)
+
+    def ask(self, _: str) -> str:
+        return self.answers.pop(0)
+
+    def run(self, directory: Path) -> int:
+        self.infra_directory = directory
+        options = UpOptions(
+            geometry_directory=directory,
+            jobs=[("CORNER_MODE", "standard")],
+            git_commit="",
+            on_demand=False,
+            zone=None,
+            hours=None,
+            maximum_hours=8,
+        )
+        return bring_up(options, Operator(self.aws, self.terraform, self.ask, directory))
+
+
+@pytest.mark.parametrize("answers", [["no"], ["yes", "no"], ["yes", ""]])
+def test_nothing_is_applied_without_both_confirmations(tmp_path: Path, answers: list[str]) -> None:
+    cloud = FakeCloud(answers, applies=[])
+
+    code = cloud.run(tmp_path)
+
+    assert code == 1
+    assert cloud.terraform_calls == []
+
+
+def test_confirmed_run_applies_spot_in_the_cheapest_zone_after_showing_the_cost(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cloud = FakeCloud(["yes", "yes"], applies=[SUCCESS])
+
+    code = cloud.run(tmp_path)
+
+    variables = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))
+    assert code == 0
+    assert variables["availability_zone"] == "us-east-1b"
+    assert cloud.purchases == ["spot"]
+    assert "estimated cost: US$" in capsys.readouterr().out
+
+
+def test_missing_spot_capacity_offers_on_demand_only_with_a_new_confirmation(tmp_path: Path) -> None:
+    cloud = FakeCloud(["yes", "yes", "yes"], applies=[NO_CAPACITY, SUCCESS])
+
+    code = cloud.run(tmp_path)
+
+    assert code == 0
+    assert cloud.purchases == ["spot", "on-demand"]
+
+
+def test_refusing_the_on_demand_offer_applies_nothing_else(tmp_path: Path) -> None:
+    cloud = FakeCloud(["yes", "yes", "no"], applies=[NO_CAPACITY])
+
+    code = cloud.run(tmp_path)
+
+    assert code == 1
+    assert cloud.purchases == ["spot"]
+
+
+def test_other_apply_errors_do_not_offer_on_demand(tmp_path: Path) -> None:
+    cloud = FakeCloud(["yes", "yes"], applies=[Completed(1, "Error: AccessDenied")])
+
+    code = cloud.run(tmp_path)
+
+    assert code == 1
+    assert cloud.purchases == ["spot"]

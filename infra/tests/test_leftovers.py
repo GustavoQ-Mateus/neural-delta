@@ -1,0 +1,48 @@
+from typing import Any
+
+from nd_cloud.leftovers import find_leftovers
+
+ACCOUNT = "111111111111"
+
+
+def _cloud(**overrides: Any) -> Any:
+    responses: dict[str, Any] = {
+        "get-caller-identity": {"Account": ACCOUNT},
+        "describe-instances": {"Reservations": []},
+        "describe-volumes": {"Volumes": []},
+        "describe-spot-instance-requests": {"SpotInstanceRequests": []},
+        "describe-security-groups": {"SecurityGroups": []},
+        "list-buckets": {"Buckets": [{"Name": f"neural-delta-tfstate-{ACCOUNT}"}, {"Name": "unrelated"}]},
+        "list-roles": {"Roles": [{"RoleName": "other-project"}]},
+        "list-instance-profiles": {"InstanceProfiles": []},
+        "describe-budgets": {"Budgets": [{"BudgetName": "neural-delta-monthly"}]},
+        "get-resources": {"ResourceTagMappingList": [{"ResourceARN": "arn:aws:s3:::neural-delta-tfstate"}]},
+    }
+    responses.update({name.replace("_", "-"): value for name, value in overrides.items()})
+
+    def aws(_: str, operation: str, *__: str) -> Any:
+        return responses[operation]
+
+    return aws
+
+
+def test_state_bucket_and_budget_are_accepted() -> None:
+    assert find_leftovers(_cloud()) == []
+
+
+def test_any_other_project_resource_is_reported() -> None:
+    aws = _cloud(
+        describe_instances={"Reservations": [{"Instances": [{"InstanceId": "i-1"}]}]},
+        list_buckets={"Buckets": [{"Name": f"neural-delta-cfd-{ACCOUNT}"}]},
+        list_roles={"Roles": [{"RoleName": "neural-delta-cfd-runner"}]},
+        get_resources={"ResourceTagMappingList": [{"ResourceARN": "arn:aws:sqs:us-east-1:1:queue"}]},
+    )
+
+    found = find_leftovers(aws)
+
+    assert found == [
+        "instance i-1",
+        f"bucket neural-delta-cfd-{ACCOUNT}",
+        "role neural-delta-cfd-runner",
+        "tagged resource arn:aws:sqs:us-east-1:1:queue",
+    ]
