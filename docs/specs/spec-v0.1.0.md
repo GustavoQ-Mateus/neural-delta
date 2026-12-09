@@ -1,6 +1,6 @@
 # Spec v0.1.0, alicerce
 
-Status: Aprovada
+Status: Entregue
 Classificação: Interno
 Data: 2026-12-08
 Branch: `feature/alicerce`
@@ -128,6 +128,9 @@ Entrega de 2026-12-08, pela sessão orquestradora com as implementadoras de `sim
 ### Correções do `/code-review`
 Experimento apagado na interface do MLflow recusa a execução com saída 4. Manifesto com caminho repetido, caminho não canônico, data inválida ou arquivo ilegível recusa a execução com saída 4. Falha ao encerrar a execução não esconde o erro original. O servidor do MLflow grava artefatos em `data/mlflow/artifacts`. Idioma escolhido pela lista inteira do navegador. Ações do CI fixadas por SHA sem credencial persistida.
 
+### Correção no `scripts/configurar-repo.sh`
+O script separava a lista de checks por espaço, então `codeql (actions)` virava dois nomes e a API recusava a proteção, com a mensagem enganosa de plano gratuito. A lista passou a ser separada só por vírgula.
+
 ### Verificação dos critérios
 | Id | Resultado | Evidência |
 |---|---|---|
@@ -141,7 +144,7 @@ Experimento apagado na interface do MLflow recusa a execução com saída 4. Man
 | CA-08 | Passou | `tests/platform/test_data_manifest.py`, validando com `jsonschema` contra o contrato |
 | CA-09 | Passou | `tests/architecture/test_import_contracts.py`, com `vehicle` importando `mlflow` e outros quatro imports proibidos |
 | CA-10 | Passou | Em `sim/`: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` com 0 erros e `pytest` com 69 testes. Em `web/`, numa cópia limpa com Node 26.14.0: `npm ci`, `eslint`, `prettier --check`, `tsc --noEmit`, `vitest run` com 17 testes e `next build` |
-| CA-11 | Pendente | Verificado depois do CI do PR e da proteção da `main` |
+| CA-11 | Passou | PR #3 com `lint-test`, `lint-test-build`, `segredos`, `vulnerabilidades`, `codeql (actions)`, `codeql (javascript-typescript)`, `codeql (python)` e `CodeQL` verdes. `gh api repos/GustavoQ-Mateus/neural-delta/branches/main/protection` lista os oito como obrigatórios, com histórico linear, conversas resolvidas e sem force push |
 | CA-12 | Passou | `tests/repository/test_data_is_not_tracked.py` e `git ls-files data` vazio |
 | CA-13 | Passou | READMEs em inglês e português com a mesma estrutura, `docs/vitrine.md`, `docs/seguranca/modelo-de-ameacas.md` e `docs/referencias.md` |
 
