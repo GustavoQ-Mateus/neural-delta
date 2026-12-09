@@ -44,28 +44,31 @@ def write_case(
     mesh: str = "medium",
     cell_count: int = 1_000_000,
     case_commit: str | None = CASE_COMMIT,
+    geometry_version: str = GEOMETRY_VERSION,
 ) -> Path:
     forces = directory / "postProcessing" / "forces"
     solver = directory / "postProcessing" / "residuals"
     forces.mkdir(parents=True)
     solver.mkdir(parents=True)
     (directory / "case-meta.json").write_text(
-        json.dumps(case_meta(mode, mesh, cell_count, iterations, case_commit), indent=2), encoding="utf-8"
+        json.dumps(case_meta(mode, mesh, cell_count, iterations, case_commit, geometry_version), indent=2),
+        encoding="utf-8",
     )
-    (forces / "coefficient.dat").write_text(coefficient_text(series(drag, iterations), series(lift, iterations)))
+    drag_series, lift_series = series(drag, iterations), series(lift, iterations)
+    (forces / "coefficient.dat").write_text(coefficient_text(drag_series, lift_series))
     (solver / "solverInfo.dat").write_text(solver_text(iterations, residuals or {}))
     return directory
 
 
 def case_meta(
-    mode: AeroMode, mesh: str, cell_count: int, iterations: int, case_commit: str | None
+    mode: AeroMode, mesh: str, cell_count: int, iterations: int, case_commit: str | None, geometry_version: str
 ) -> dict[str, object]:
     return {
         "openfoam_version": "v2606",
         "openfoam_package": "2606.0~rc2-1",
         "base_image": "opencfd/openfoam-run:2606@sha256:" + "0" * 64,
         "case_git_commit": case_commit,
-        "geometry_version": GEOMETRY_VERSION,
+        "geometry_version": geometry_version,
         "regulation_edition": "2026-C-Iss21",
         "mode": mode.value,
         "mesh": mesh,
