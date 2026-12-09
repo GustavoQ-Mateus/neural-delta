@@ -27,6 +27,8 @@ SOLVED_FIELDS = ["Ux", "Uy", "Uz", "k", "omega", "p"]
 GEOMETRY_VERSION = "1.0.2"
 CASE_COMMIT = "4de231449354fc06357b996470d84182236186af"
 REFERENCE_SPEED = 70.0
+STL_SHA256 = {AeroMode.CORNER_MODE: "1" * 64, AeroMode.STRAIGHT_MODE: "2" * 64}
+SURFACE_POINTS = np.array([[0.0, 0.0, 0.2, -1.0], [1.0, 0.5, 0.3, 0.5], [2.0, -0.5, 0.4, 1.0], [3.0, 0.0, 0.5, -2.0]])
 WAKE_X = 4.7
 WAKE_Y = [-1.0, -0.5, 0.0, 0.5, 1.0]
 WAKE_Z = [0.0, 0.3, 0.6, 0.9]
@@ -77,7 +79,7 @@ def case_meta(
         "mode": mode.value,
         "mesh": mesh,
         "mesh_cell_count": cell_count,
-        "stl_sha256": "1" * 64,
+        "stl_sha256": STL_SHA256[mode],
         "started_at": "2026-12-09T02:52:59Z",
         "finished_at": "2026-12-09T02:55:51Z",
         "iterations": iterations,
@@ -163,6 +165,7 @@ def write_result_folder(
     lift: float = -2.20,
     iterations: int = 600,
     geometry_version: str = GEOMETRY_VERSION,
+    with_fields: bool = False,
 ) -> Path:
     case = write_case(
         data_dir.parent / "cases" / f"{mode.value}-{mesh}-{geometry_version}",
@@ -174,10 +177,28 @@ def write_result_folder(
         cell_count=cell_count,
         geometry_version=geometry_version,
     )
+    if with_fields:
+        write_fields(case, surface=SURFACE_POINTS, streamlines=SYNTHETIC_STREAMLINES)
     folder = data_dir / "cfd" / geometry_version / mode.value / mesh
     folder.mkdir(parents=True)
     pack(case, folder / "result.tar.gz")
     return folder
+
+
+SYNTHETIC_STREAMLINES = [
+    np.stack(
+        [
+            np.arange(-1.8, 6.0, 0.05),
+            np.full(156, 0.3 * (index - 2)),
+            np.full(156, 0.2),
+            np.full(156, 66.0),
+            np.full(156, 1.0),
+            np.full(156, 0.1),
+        ],
+        axis=1,
+    )
+    for index in range(5)
+]
 
 
 def wake_velocity(y: float, z: float) -> tuple[float, float, float]:

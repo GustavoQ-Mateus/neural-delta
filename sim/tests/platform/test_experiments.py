@@ -15,6 +15,7 @@ from neural_delta.platform.experiments import (
     SeedNotAllowedError,
     ensure_complete,
     experiment_run,
+    find_latest_run_id,
 )
 from neural_delta.platform.logs import configure_logging
 
@@ -178,3 +179,44 @@ def test_the_no_seed_value_and_the_extra_tags_are_stored_on_the_run(data_dir: Pa
     stored = MlflowClient(tracking_uri=tracking_uri).get_run(run.run_id)
     assert stored.data.params["seed"] == "none"
     assert stored.data.tags["nd.cfd.mesh"] == "medium"
+
+
+def _record_run(tracking_uri: str, data_dir: Path, experiment_name: str, tags: dict[str, str]) -> str:
+    record = replace(COMPLETE_RECORD, extra_tags=tags)
+    with experiment_run(
+        tracking_uri=tracking_uri, data_dir=data_dir, experiment_name=experiment_name, record=record
+    ) as run:
+        pass
+    return run.run_id
+
+
+@pytest.mark.integration
+def test_the_latest_run_with_all_the_tags_is_found(data_dir: Path) -> None:
+    data_dir.mkdir()
+    tracking_uri = f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}"
+    _record_run(tracking_uri, data_dir, "cfd", {"nd.aero.mode": "CORNER_MODE", "nd.cfd.mesh": "fine"})
+    newest = _record_run(tracking_uri, data_dir, "cfd", {"nd.aero.mode": "CORNER_MODE", "nd.cfd.mesh": "fine"})
+    _record_run(tracking_uri, data_dir, "cfd", {"nd.aero.mode": "STRAIGHT_MODE", "nd.cfd.mesh": "fine"})
+
+    found = find_latest_run_id(tracking_uri, "cfd", {"nd.aero.mode": "CORNER_MODE", "nd.cfd.mesh": "fine"})
+
+    assert found == newest
+
+
+@pytest.mark.integration
+def test_no_run_is_found_for_an_unknown_experiment_or_tag_value(data_dir: Path) -> None:
+    data_dir.mkdir()
+    tracking_uri = f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}"
+    _record_run(tracking_uri, data_dir, "cfd", {"nd.cfd.mesh": "fine"})
+
+    assert find_latest_run_id(tracking_uri, "missing", {"nd.cfd.mesh": "fine"}) is None
+    assert find_latest_run_id(tracking_uri, "cfd", {"nd.cfd.mesh": "coarse"}) is None
+
+
+@pytest.mark.integration
+def test_a_tag_name_or_value_with_a_quote_is_refused(data_dir: Path) -> None:
+    data_dir.mkdir()
+    tracking_uri = f"sqlite:///{(data_dir / 'mlflow.db').as_posix()}"
+
+    with pytest.raises(ValueError, match="quote"):
+        find_latest_run_id(tracking_uri, "cfd", {"nd.cfd.mesh": "fine' or '1'='1"})

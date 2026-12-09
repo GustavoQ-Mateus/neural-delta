@@ -107,6 +107,23 @@ def experiment_run(
             client.set_terminated(run_id, "FINISHED")
 
 
+def find_latest_run_id(tracking_uri: str, experiment_name: str, tags: Mapping[str, str]) -> str | None:
+    if any("'" in text or '"' in text for pair in tags.items() for text in pair):
+        raise ValueError("tag names and values must not contain a quote")
+    client = MlflowClient(tracking_uri=tracking_uri)
+    experiment = client.get_experiment_by_name(experiment_name)
+    if experiment is None or experiment.lifecycle_stage != LifecycleStage.ACTIVE:
+        return None
+    conditions = [f"tags.\"{name}\" = '{value}'" for name, value in tags.items()]
+    runs = client.search_runs(
+        [experiment.experiment_id],
+        filter_string=" and ".join([*conditions, "attributes.status = 'FINISHED'"]),
+        order_by=["attributes.start_time DESC"],
+        max_results=1,
+    )
+    return runs[0].info.run_id if runs else None
+
+
 def _terminate_as_failed(client: MlflowClient, run_id: str) -> None:
     try:
         client.set_terminated(run_id, "FAILED")
