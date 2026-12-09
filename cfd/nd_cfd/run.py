@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from nd_cfd import checkpoint, foam
-from nd_cfd.checks import require_valid_mesh, require_valid_surface
+from nd_cfd.checks import require_complete_refinement, require_valid_mesh, require_valid_surface
 from nd_cfd.geometry import Geometry
 from nd_cfd.parameters import Job, render_case_parameters
 from nd_cfd.result import RESULT_ARCHIVE, write_result
@@ -66,7 +66,8 @@ def _prepare(geometry: Geometry, job: Job, case: Path, checkpoints: Path) -> Run
     foam.run(["surfaceFeatureExtract"], case, logs / "log.surfaceFeatureExtract")
     foam.run(["blockMesh"], case, logs / "log.blockMesh")
     foam.run(["decomposePar"], case, logs / "log.decomposePar")
-    foam.run(foam.parallel(job.cores, "snappyHexMesh", "-overwrite"), case, logs / "log.snappyHexMesh")
+    meshing_log = foam.run(foam.parallel(job.cores, "snappyHexMesh", "-overwrite"), case, logs / "log.snappyHexMesh")
+    require_complete_refinement(meshing_log)
     for processor in sorted(case.glob("processor*")):
         shutil.copytree(case / "0.orig", processor / "0", dirs_exist_ok=True)
     mesh_log = foam.run(foam.parallel(job.cores, "checkMesh"), case, logs / "log.checkMesh")

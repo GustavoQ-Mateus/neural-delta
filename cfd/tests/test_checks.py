@@ -1,6 +1,6 @@
 import pytest
 
-from nd_cfd.checks import CheckError, require_valid_mesh, require_valid_surface
+from nd_cfd.checks import CheckError, require_complete_refinement, require_valid_mesh, require_valid_surface
 
 GOOD_SURFACE = """Surface has no illegal triangles.
 Surface is closed. All edges connected to two faces.
@@ -36,3 +36,16 @@ def test_mesh_with_failed_checks_fails() -> None:
 
     with pytest.raises(CheckError, match="Failed 1 mesh checks"):
         require_valid_mesh(log)
+
+
+def test_refinement_that_hit_the_cell_limit_fails() -> None:
+    log = (
+        "Stopping refining since too few cells selected.\nNo cells marked for refinement since reached limit 120000.\n"
+    )
+
+    with pytest.raises(CheckError, match="reached limit 120000"):
+        require_complete_refinement(log)
+
+
+def test_refinement_that_ended_by_itself_passes() -> None:
+    require_complete_refinement("Stopping refining since too few cells selected.\n")
