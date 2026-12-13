@@ -133,6 +133,23 @@ def test_checkmesh_failure_ships_the_log_and_shuts_down_before_the_solver(tmp_pa
     assert "finished with status 1" in run.read(f"logs/{INSTANCE}/nd-run.log")
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_sync_loop_that_already_ended_does_not_stop_the_shutdown(tmp_path: Path, fails: bool) -> None:
+    environment = {"ND_TEST_SYNC_LOOP_ENDS": "1"}
+    if fails:
+        environment["ND_TEST_FAIL_CHECKMESH"] = "1"
+
+    run = run_host(tmp_path, environment)
+
+    assert f"logs/{INSTANCE}/nd-run.log" in run.keys
+    assert run.shutdown_calls[-1] == "-h now"
+    if fails:
+        run.assert_stopped_and_reported()
+    else:
+        assert run.completed.returncode == 0
+        assert RESULT_KEY in run.keys
+
+
 def test_solver_crash_keeps_the_mesh_checkpoint_and_the_solver_log_and_shuts_down(tmp_path: Path) -> None:
     run = run_host(tmp_path, {"ND_TEST_SOLVER_SECONDS": str(SOLVER_SECONDS)})
 

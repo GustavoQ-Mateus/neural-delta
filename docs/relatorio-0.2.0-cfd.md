@@ -77,6 +77,14 @@ O `gitleaks` rodou no repositório principal pelo mesmo motivo de antes (na work
 
 **CI de `cfd/` e `infra/`, por decisão do autor.** `.github/workflows/ci-infra.yml` traz os checks `cfd-lint-test`, `infra-lint-test` e `infra-terraform`, e o `.gitignore` ganhou a exceção `!infra/tests/host/bin/`, o que encerra as ressalvas acima sobre o CI e os falsos de teste. Os testes de integração continuam fora do CI. Verificado com `actionlint` e, num clone novo, com os mesmos comandos em Windows e sem credencial da AWS: `cfd` e `infra` limpos, `infra` com 30 testes e 8 desmarcados, `fmt`, `validate` nos dois diretórios e `terraform test` com 2 aprovados. Não rodei em Linux, porque o Docker Desktop estava parado, e o workflow ainda não rodou no GitHub.
 
+## Correções do code review, 2026-12-13
+
+- O trap de saída do script e o laço principal toleram o laço de sync já encerrado. Antes, o `kill` falho interrompia o trap e a instância só desligava pelo prazo agendado.
+- `up --on-demand --zone` exige apenas que a zona seja da região.
+- `leftovers` filtra os pedidos spot pela tag do projeto. Como o provider AWS 6.75.0 não marca o pedido spot, `compute.tf` passou a marcá-lo com `aws_ec2_tag`.
+- Marcador `e2e` declarado em `infra/pyproject.toml`, usado pelo hook de verificação rápida.
+- Verificação: `cfd` com 43 testes, `infra` com 35 sem integração e 10 de integração, `ruff`, `pyright`, `terraform fmt`, `validate` e `test` limpos. Nada executado na AWS.
+
 ## O que foi feito
 | Caminho | Conteúdo |
 |---|---|

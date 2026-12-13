@@ -37,6 +37,9 @@ class FakeCloud:
             "get-caller-identity": {"Account": "111111111111", "Arn": "arn:aws:iam::111111111111:user/test"},
             "describe-spot-price-history": SPOT_HISTORY,
             "get-products": ON_DEMAND,
+            "describe-availability-zones": {
+                "AvailabilityZones": [{"ZoneName": "us-east-1a"}, {"ZoneName": "us-east-1c"}]
+            },
             "describe-instance-types": {"InstanceTypes": [{"VCpuInfo": {"DefaultCores": 64}}]},
         }
         return responses[operation]
@@ -58,6 +61,7 @@ class FakeCloud:
         jobs: list[tuple[str, str]] | None = None,
         on_demand: bool = False,
         maximum_hours: int | None = None,
+        zone: str | None = None,
     ) -> int:
         self.infra_directory = directory
         options = UpOptions(
@@ -65,7 +69,7 @@ class FakeCloud:
             jobs=jobs or [("CORNER_MODE", "standard")],
             git_commit="",
             on_demand=on_demand,
-            zone=None,
+            zone=zone,
             hours=None,
             maximum_hours=maximum_hours,
         )
@@ -193,3 +197,23 @@ def test_an_explicit_ceiling_can_lower_but_not_raise_the_on_demand_ceiling(tmp_p
 
     assert low == 1
     assert high < 12
+
+
+def test_on_demand_in_a_zone_without_spot_price_is_applied(tmp_path: Path) -> None:
+    cloud = FakeCloud(["yes", "yes"], applies=[SUCCESS])
+
+    code = cloud.run(tmp_path, on_demand=True, zone="us-east-1c")
+
+    variables = json.loads((tmp_path / VARIABLES_FILE).read_text(encoding="utf-8"))
+    assert code == 0
+    assert variables["availability_zone"] == "us-east-1c"
+
+
+@pytest.mark.parametrize(("on_demand", "zone"), [(True, "eu-west-1a"), (False, "us-east-1c")])
+def test_unusable_zone_applies_nothing(tmp_path: Path, on_demand: bool, zone: str) -> None:
+    cloud = FakeCloud(["yes"], applies=[])
+
+    code = cloud.run(tmp_path, on_demand=on_demand, zone=zone)
+
+    assert code == 1
+    assert cloud.terraform_calls == []

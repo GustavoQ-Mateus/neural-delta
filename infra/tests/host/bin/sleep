@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -n "${ND_TEST_SYNC_LOOP_ENDS:-}" ] && [ "$1" = "60" ]; then
+  exit 1
+fi
+exec /usr/bin/sleep "$@"

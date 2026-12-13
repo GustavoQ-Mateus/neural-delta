@@ -9,6 +9,7 @@ from nd_cloud.pricing import (
     INSTANCE_TYPE,
     MEASURED_CORES,
     MEASURED_SECONDS_PER_ITERATION,
+    REGION,
     VOLUME_GB,
     Estimate,
     expected_hours,
@@ -69,15 +70,21 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
         return _stop()
     cores = instance_cores(operator.aws)
     print(f"{INSTANCE_TYPE}: {cores} cores, one MPI process per core")
-    prices = spot_prices(operator.aws, datetime.now(UTC))
-    for zone, price in prices.items():
-        print(f"spot {INSTANCE_TYPE} in {zone}: US$ {price:.4f} per hour")
-    zone = options.zone or min(prices, key=lambda name: prices[name])
-    if zone not in prices:
-        print(f"{INSTANCE_TYPE} has no spot price in {zone}")
-        return 1
+    if options.on_demand and options.zone:
+        if options.zone not in _region_zones(operator.aws):
+            print(f"{options.zone} is not an availability zone of {REGION}")
+            return 1
+        zone, price = options.zone, on_demand_price(operator.aws)
+    else:
+        prices = spot_prices(operator.aws, datetime.now(UTC))
+        for name, spot_price in prices.items():
+            print(f"spot {INSTANCE_TYPE} in {name}: US$ {spot_price:.4f} per hour")
+        zone = options.zone or min(prices, key=lambda name: prices[name])
+        if zone not in prices:
+            print(f"{INSTANCE_TYPE} has no spot price in {zone}")
+            return 1
+        price = on_demand_price(operator.aws) if options.on_demand else prices[zone]
     purchase = "on-demand" if options.on_demand else "spot"
-    price = on_demand_price(operator.aws) if options.on_demand else prices[zone]
     plan = _plan(options, cores, purchase, zone, price)
     if not _approve(operator, plan, cores):
         return _stop()
@@ -105,6 +112,11 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
     if not _approve(operator, fallback, cores):
         return _stop()
     return _apply(options, operator, fallback).code
+
+
+def _region_zones(aws: AwsCall) -> set[str]:
+    response = aws("ec2", "describe-availability-zones")
+    return {str(entry["ZoneName"]) for entry in response["AvailabilityZones"]}
 
 
 def _plan(options: UpOptions, cores: int, purchase: str, zone: str, price: float) -> Plan:

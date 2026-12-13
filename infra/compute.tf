@@ -112,6 +112,15 @@ resource "aws_instance" "runner" {
   depends_on = [aws_s3_object.source, aws_s3_object.input, aws_iam_role_policy.runner]
 }
 
+# The provider does not tag the spot request it creates, and the leftovers check finds project requests by tag.
+resource "aws_ec2_tag" "spot_request" {
+  count = var.purchase_option == "spot" ? 1 : 0
+
+  resource_id = aws_instance.runner.spot_instance_request_id
+  key         = "project"
+  value       = local.tags.project
+}
+
 output "bucket" {
   value = aws_s3_bucket.cfd.id
 }

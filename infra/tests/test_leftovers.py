@@ -57,3 +57,17 @@ def test_report_names_the_account_that_was_checked(capsys: pytest.CaptureFixture
     output = capsys.readouterr().out
     assert code == 0
     assert f"AWS account {ACCOUNT} as {CALLER}" in output
+
+
+@pytest.mark.parametrize(("tagged_project", "expected"), [("neural-delta", ["spot request sir-1"]), ("other", [])])
+def test_only_spot_requests_of_the_project_are_reported(tagged_project: str, expected: list[str]) -> None:
+    cloud = _cloud()
+
+    def aws(service: str, operation: str, *arguments: str) -> Any:
+        if operation != "describe-spot-instance-requests":
+            return cloud(service, operation, *arguments)
+        tag_filter = f"Name=tag:project,Values={tagged_project}"
+        filtered_out = any(item.startswith("Name=tag:") and item != tag_filter for item in arguments)
+        return {"SpotInstanceRequests": [] if filtered_out else [{"SpotInstanceRequestId": "sir-1"}]}
+
+    assert find_leftovers(aws, ACCOUNT) == expected

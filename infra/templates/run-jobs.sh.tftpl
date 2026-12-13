@@ -22,8 +22,8 @@ upload_boot_log() {
 finish() {
   status=$?
   shutdown -h "+${final_upload_minutes}" || true
-  [ -n "$sync_pid" ] && kill "$sync_pid" 2>/dev/null
-  echo "$(date -u +%FT%TZ) finished with status $status"
+  [ -n "$sync_pid" ] && kill "$sync_pid" 2>/dev/null || true
+  echo "$(date -u +%FT%TZ) finished with status $status" || true
   [ -n "$work" ] && { sync_progress "$work" "$key" || true; }
   upload_boot_log || true
   shutdown -h now
@@ -83,7 +83,7 @@ for job in ${jobs}; do
     --cores "${cores}" \
     --checkpoint-seconds "${checkpoint_seconds}" \
     --case-configuration "$case_configuration"
-  kill "$sync_pid"
+  kill "$sync_pid" || true
   wait "$sync_pid" || true
   sync_pid=""
 
