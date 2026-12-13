@@ -1,0 +1,96 @@
+#!/bin/bash
+set -euo pipefail
+
+bucket="${bucket}"
+geometry_version="${geometry_version}"
+case_configuration="${case_configuration}"
+export AWS_DEFAULT_REGION="${region}"
+log=/var/log/nd-run.log
+exec > >(tee -a "$log") 2>&1
+
+shutdown -h "+${max_runtime_minutes}"
+
+instance=unknown
+sync_pid=""
+work=""
+key=""
+
+upload_boot_log() {
+  aws s3 cp "$log" "s3://$bucket/logs/$instance/nd-run.log" --only-show-errors
+}
+
+finish() {
+  status=$?
+  shutdown -h "+${final_upload_minutes}" || true
+  [ -n "$sync_pid" ] && kill "$sync_pid" 2>/dev/null || true
+  echo "$(date -u +%FT%TZ) finished with status $status" || true
+  [ -n "$work" ] && { sync_progress "$work" "$key" || true; }
+  upload_boot_log || true
+  shutdown -h now
+}
+trap finish EXIT
+
+sync_progress() {
+  local work=$1 key=$2
+  if [ -f "$work/checkpoint/mesh.tar" ]; then
+    aws s3 sync "$work/checkpoint" "s3://$bucket/checkpoints/$key" --exclude "*.part" --delete --only-show-errors
+  fi
+  if [ -d "$work/case/logs" ]; then
+    aws s3 sync "$work/case/logs" "s3://$bucket/logs/$key" --only-show-errors
+  fi
+  upload_boot_log
+}
+
+token=$(curl -sf -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+instance=$(curl -sf -H "X-aws-ec2-metadata-token: $token" http://169.254.169.254/latest/meta-data/instance-id)
+echo "$(date -u +%FT%TZ) preparing $instance"
+dnf install -y -q docker
+systemctl enable --now docker
+aws s3 sync "s3://$bucket/source" /opt/nd/source --only-show-errors
+aws s3 sync "s3://$bucket/inputs" /opt/nd/input --only-show-errors
+docker build -q -t neural-delta-cfd /opt/nd/source
+
+for job in ${jobs}; do
+  mode=$(dirname "$job")
+  mesh=$(basename "$job")
+  key="$geometry_version/$job"
+  stored=$(aws s3api head-object --bucket "$bucket" --key "results/$key/result.tar.gz" \
+    --query 'Metadata."case-configuration"' --output text 2>/dev/null || true)
+  if [ -n "$stored" ] && [ "$stored" = "$case_configuration" ]; then
+    echo "$(date -u +%FT%TZ) $job already has a result"
+    continue
+  fi
+  [ -n "$stored" ] && echo "$(date -u +%FT%TZ) $job has a result of another case configuration, ignoring it"
+
+  work="/opt/nd/work/$mode-$mesh"
+  mkdir -p "$work/checkpoint"
+  aws s3 sync "s3://$bucket/checkpoints/$key" "$work/checkpoint" --only-show-errors
+  chown -R 10001:10001 "$work"
+  upload_boot_log
+
+  (while sleep 60; do echo "$(date -u +%FT%TZ) memory used MiB $(free -m | awk '/^Mem:/ {print $3}')"; sync_progress "$work" "$key" || echo "sync failed, trying again"; done) &
+  sync_pid=$!
+  echo "$(date -u +%FT%TZ) running $job"
+  docker run --rm --network none --shm-size=8g \
+    -e ND_GIT_COMMIT="${git_commit}" \
+    -v /opt/nd/input:/work/input:ro \
+    -v "$work:/work/run" \
+    neural-delta-cfd \
+    --geometry /work/input/geometry.json \
+    --mode "$mode" \
+    --mesh "$mesh" \
+    --work /work/run \
+    --cores "${cores}" \
+    --checkpoint-seconds "${checkpoint_seconds}" \
+    --case-configuration "$case_configuration"
+  kill "$sync_pid" || true
+  wait "$sync_pid" || true
+  sync_pid=""
+
+  sync_progress "$work" "$key"
+  aws s3 cp "$work/result/result.tar.gz" "s3://$bucket/results/$key/result.tar.gz" \
+    --metadata "case-configuration=$case_configuration" --only-show-errors
+  echo "$(date -u +%FT%TZ) $job done"
+  rm -rf "$work"
+  work=""
+done

@@ -1,4 +1,5 @@
 import sys
+from datetime import UTC, datetime
 from enum import IntEnum
 from pathlib import Path
 from typing import Annotated
@@ -20,12 +21,18 @@ class ExitCode(IntEnum):
     USAGE_ERROR = 2
     CONFIG_INVALID = 3
     RUN_REJECTED = 4
+    RESULT_INVALID = 5
+    CRITERIA_FAILED = 6
 
 
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
 app = typer.Typer(add_completion=False, no_args_is_help=True, pretty_exceptions_enable=False)
 experiment_app = typer.Typer(no_args_is_help=True)
 app.add_typer(experiment_app, name="experiment")
+geometry_app = typer.Typer(no_args_is_help=True)
+app.add_typer(geometry_app, name="geometry")
+aero_app = typer.Typer(no_args_is_help=True)
+app.add_typer(aero_app, name="aero")
 
 
 def main() -> None:
@@ -76,6 +83,106 @@ def smoke(seed: Annotated[int, typer.Option(min=0)]) -> None:
         logger.error("experiment_deleted", experiment=error.experiment_name)
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
     typer.echo(run.run_id)
+
+
+@geometry_app.command()
+def build() -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.geometry.export import build_geometry, load_geometry
+
+    directory = build_geometry(settings.data_dir)
+    description = load_geometry(directory)
+    logger.info(
+        "geometry_built",
+        geometry_version=description.geometry_version,
+        reference_area=description.reference_area,
+        directory=str(directory),
+    )
+    typer.echo(directory)
+
+
+@aero_app.command()
+def postprocess(
+    directories: Annotated[list[Path], typer.Argument(exists=True, file_okay=False, resolve_path=True)],
+    bucket_url: Annotated[str, typer.Option()],
+    report: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.cfd_results.postprocess import InvalidResultError
+    from neural_delta.cfd_results.postprocess import postprocess as process_results
+    from neural_delta.platform.experiments import DeletedExperimentError, IncompleteRecordError
+
+    working_directory = Path.cwd()
+    try:
+        outcome = process_results(
+            directories,
+            bucket_url=bucket_url,
+            data_dir=settings.data_dir,
+            tracking_uri=settings.mlflow_tracking_uri,
+            code_commit=git_commit(working_directory),
+            code_dirty=git_dirty(working_directory),
+            environment=environment_versions(),
+        )
+    except InvalidResultError as error:
+        logger.error("result_invalid", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except IncompleteRecordError as error:
+        logger.error("run_rejected", missing_fields=list(error.missing_fields))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except DeletedExperimentError as error:
+        logger.error("experiment_deleted", experiment=error.experiment_name)
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    typer.echo(outcome.text, nl=False)
+    if report is not None:
+        report.write_text(outcome.text, encoding="utf-8")
+    if not outcome.passed:
+        raise typer.Exit(ExitCode.CRITERIA_FAILED)
+
+
+@aero_app.command()
+def scene(
+    directories: Annotated[list[Path], typer.Argument(exists=True, file_okay=False, resolve_path=True)],
+    output: Annotated[Path, typer.Option(resolve_path=True)],
+) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.cfd_results.scene_export import SceneExportError, export_scene
+
+    working_directory = Path.cwd()
+    commit = git_commit(working_directory)
+    if commit is None:
+        logger.error("run_rejected", missing_fields=["git_commit"])
+        raise typer.Exit(ExitCode.RUN_REJECTED)
+    if git_dirty(working_directory):
+        logger.warning("scene_generated_from_a_dirty_tree", git_commit=commit)
+    try:
+        exported = export_scene(
+            directories,
+            output=output,
+            data_dir=settings.data_dir,
+            tracking_uri=settings.mlflow_tracking_uri,
+            generator_commit=commit,
+            generated_at=datetime.now(UTC),
+        )
+    except SceneExportError as error:
+        logger.error("scene_refused", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    logger.info(
+        "scene_exported",
+        directory=str(exported.directory),
+        sizes=dict(exported.sizes),
+        total_bytes=sum(exported.sizes.values()),
+        maximum_pressure_distance=exported.maximum_pressure_distance,
+    )
+    typer.echo(exported.directory)
 
 
 def _load_settings_or_exit() -> Settings:

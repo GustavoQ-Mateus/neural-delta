@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2606                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from OpenFOAM v2606 tutorials/incompressible/simpleFoam/motorBike
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      forceCoeffs;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+forces
+{
+    type            forceCoeffs;
+
+    libs            (forces);
+
+    writeControl    timeStep;
+    writeInterval   1;
+
+    log             yes;
+
+    patches         (carGroup);
+    rho             rhoInf;
+    rhoInf          $airDensity;
+    liftDir         (0 0 1);
+    dragDir         (1 0 0);
+    CofR            $centreOfRotation;
+    pitchAxis       (0 1 0);
+    magUInf         $referenceSpeed;
+    lRef            $referenceLength;
+    Aref            $referenceArea;
+}

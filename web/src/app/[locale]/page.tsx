@@ -14,11 +14,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
 
   const t = await getTranslations("Home");
+  const aero = await getTranslations("Aero");
   const otherLocales = routing.locales.filter((candidate) => candidate !== locale);
 
   return (
     <Statement title={t("title")}>
       <p className="statement-text">{t("disclaimer")}</p>
+      <Link className="statement-link" href={`/${locale}/aero/`}>
+        {aero("link")}
+      </Link>
       {otherLocales.map((otherLocale) => (
         <Link
           key={otherLocale}

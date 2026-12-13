@@ -20,6 +20,33 @@
   --space-4: 3rem;
   --page-margin: clamp(1.25rem, 4vw, 3.5rem);
   --stroke: 0.125rem;
+  --hairline: 0.0625rem;
+  --color-muted: #5a5a5a;
+  --color-line: #e4e4e4;
+  --color-skeleton: #ececec;
+  --scene-floor: #efefef;
+  --text-app: 0.875rem;
+  --text-app-small: 0.75rem;
+  --text-app-title: 1.125rem;
+  --text-app-figure: 1.75rem;
+  --leading-app: 1.4;
+  --space-app-1: 0.5rem;
+  --space-app-2: 1rem;
+  --space-app-3: 1.25rem;
+  --radius-control: 0.375rem;
+  --control-height: 2.5rem;
+  --panel-width: 22.5rem;
+  --flow-1: #06322f;
+  --flow-2: #0b5f55;
+  --flow-3: #148a7b;
+  --flow-4: #4cae9f;
+  --pressure-1: #123f86;
+  --pressure-2: #3573c4;
+  --pressure-3: #8db6e6;
+  --pressure-4: #c3c5c7;
+  --pressure-5: #eeb09c;
+  --pressure-6: #d4624a;
+  --pressure-7: #94260f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,6 +54,15 @@
     --color-ground: #111111;
     --color-ink: #f4f4f4;
     --color-accent: #8fadff;
+    --color-muted: #b0b0b0;
+    --color-line: #2c2c2c;
+    --color-skeleton: #222222;
+    --scene-floor: #1a1a1a;
+    --flow-1: #d9fff6;
+    --flow-2: #83e0ce;
+    --flow-3: #36a894;
+    --flow-4: #227366;
+    --pressure-4: #8d9093;
   }
 }
 

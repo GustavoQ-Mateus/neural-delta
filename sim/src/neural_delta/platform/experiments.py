@@ -1,8 +1,10 @@
 import os
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
+from enum import StrEnum
 from pathlib import Path
+from typing import Final, Literal
 
 import structlog
 
@@ -13,16 +15,34 @@ os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
 from mlflow import MlflowClient
 from mlflow.entities import LifecycleStage
 
-REGULATION_EDITION = "2026-C-Iss21"
+from neural_delta.platform.regulation import REGULATION_EDITION
+
 PHYSICS_MODEL_VERSION = "none"
 ARTIFACTS_DIRECTORY = Path("mlflow") / "artifacts"
-OPTIONAL_FIELDS = frozenset({"geometry_version"})
+NO_SEED: Final = "none"
+OPTIONAL_FIELDS = frozenset({"geometry_version", "extra_tags"})
+ENVIRONMENT_TAG_PREFIX = "nd.env."
+RESERVED_TAGS = frozenset(
+    {
+        "nd.git_commit",
+        "nd.git_dirty",
+        "nd.data_manifest_sha256",
+        "nd.regulation_edition",
+        "nd.physics_model_version",
+        "nd.geometry_version",
+    }
+)
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
+
+
+class RunKind(StrEnum):
+    SEEDED = "seeded"
+    CFD = "cfd"
 
 
 @dataclass(frozen=True, slots=True)
 class ExperimentRecord:
-    seed: int | None
+    seed: int | Literal["none"] | None
     hyperparameters: Mapping[str, int | float | str]
     git_commit: str | None
     git_dirty: bool | None
@@ -31,12 +51,26 @@ class ExperimentRecord:
     regulation_edition: str | None = REGULATION_EDITION
     physics_model_version: str | None = PHYSICS_MODEL_VERSION
     geometry_version: str | None = None
+    kind: RunKind = RunKind.SEEDED
+    extra_tags: Mapping[str, str] = field(default_factory=dict[str, str])
 
 
 class IncompleteRecordError(Exception):
     def __init__(self, missing_fields: tuple[str, ...]) -> None:
         super().__init__(f"experiment run refused, missing required fields: {', '.join(missing_fields)}")
         self.missing_fields = missing_fields
+
+
+class SeedNotAllowedError(Exception):
+    def __init__(self, kind: RunKind) -> None:
+        super().__init__(f"experiment run refused, a {kind.value} run needs an integer seed, not '{NO_SEED}'")
+        self.kind = kind
+
+
+class ReservedTagError(Exception):
+    def __init__(self, names: tuple[str, ...]) -> None:
+        super().__init__(f"experiment run refused, reserved tags in extra_tags: {', '.join(names)}")
+        self.names = names
 
 
 class DeletedExperimentError(Exception):
@@ -62,6 +96,13 @@ def ensure_complete(record: ExperimentRecord) -> None:
     )
     if missing_fields:
         raise IncompleteRecordError(missing_fields)
+    if record.seed == NO_SEED and record.kind is not RunKind.CFD:
+        raise SeedNotAllowedError(record.kind)
+    reserved = tuple(
+        name for name in record.extra_tags if name in RESERVED_TAGS or name.startswith(ENVIRONMENT_TAG_PREFIX)
+    )
+    if reserved:
+        raise ReservedTagError(reserved)
 
 
 @contextmanager
@@ -88,6 +129,23 @@ def experiment_run(
             client.set_terminated(run_id, "FINISHED")
 
 
+def find_latest_run_id(tracking_uri: str, experiment_name: str, tags: Mapping[str, str]) -> str | None:
+    if any("'" in text or '"' in text for pair in tags.items() for text in pair):
+        raise ValueError("tag names and values must not contain a quote")
+    client = MlflowClient(tracking_uri=tracking_uri)
+    experiment = client.get_experiment_by_name(experiment_name)
+    if experiment is None or experiment.lifecycle_stage != LifecycleStage.ACTIVE:
+        return None
+    conditions = [f"tags.\"{name}\" = '{value}'" for name, value in tags.items()]
+    runs = client.search_runs(
+        [experiment.experiment_id],
+        filter_string=" and ".join([*conditions, "attributes.status = 'FINISHED'"]),
+        order_by=["attributes.start_time DESC"],
+        max_results=1,
+    )
+    return runs[0].info.run_id if runs else None
+
+
 def _terminate_as_failed(client: MlflowClient, run_id: str) -> None:
     try:
         client.set_terminated(run_id, "FAILED")
@@ -112,7 +170,8 @@ def _tags(record: ExperimentRecord) -> dict[str, str]:
         "nd.data_manifest_sha256": str(record.data_manifest_sha256),
         "nd.regulation_edition": str(record.regulation_edition),
         "nd.physics_model_version": str(record.physics_model_version),
-        **{f"nd.env.{name}": version for name, version in record.environment.items()},
+        **{f"{ENVIRONMENT_TAG_PREFIX}{name}": version for name, version in record.environment.items()},
+        **record.extra_tags,
     }
     if record.geometry_version:
         tags["nd.geometry_version"] = record.geometry_version

@@ -1,0 +1,35 @@
+[project]
+name = "neural-delta-cfd"
+version = "0.2.0"
+description = "Runner of the OpenFOAM case of Neural Delta"
+license = "MIT"
+requires-python = "==3.14.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["case", "sample-output"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "SIM", "UP", "W"]
+
+[tool.pyright]
+include = ["nd_cfd", "test_body", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+extraPaths = ["."]
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--import-mode=importlib", "--strict-markers"]

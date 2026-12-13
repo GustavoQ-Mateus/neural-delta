@@ -3,5 +3,89 @@
     "title": "Neural Delta",
     "disclaimer": "Projeto não oficial e sem fins comerciais. Pilotos, equipes e campeonato usam nomes fictícios. Sem vínculo com a Fórmula 1, a FIA ou qualquer equipe. A telemetria pública é baixada por script na máquina de quem roda e nunca fica guardada neste repositório.",
     "otherLanguage": "English"
+  },
+  "Aero": {
+    "title": "Aerodinâmica",
+    "description": "O ar passando pelo carro de fórmula do projeto, com carga aerodinâmica, arrasto e esteira.",
+    "link": "Ver a aerodinâmica",
+    "loading": "Carregando a cena",
+    "retry": "Tentar de novo",
+    "error": {
+      "missing": {
+        "title": "A cena ainda não foi gerada",
+        "detail": "Os arquivos que saem do cálculo do escoamento não foram publicados. Nada é mostrado no lugar deles."
+      },
+      "unreachable": {
+        "title": "Não foi possível baixar a cena",
+        "detail": "Confira a conexão e tente de novo."
+      },
+      "invalid": {
+        "title": "Os arquivos da cena não puderam ser lidos",
+        "detail": "O scene.json não está no formato que esta página espera. O console do navegador diz qual é o problema."
+      },
+      "geometry": {
+        "title": "Não foi possível carregar o modelo do carro",
+        "detail": "Um arquivo 3D está faltando ou sem os dados de pressão. O console do navegador diz qual."
+      },
+      "webgl": {
+        "title": "Este navegador não consegue desenhar a cena 3D",
+        "detail": "O WebGL 2 não está disponível. As forças e as legendas continuam funcionando."
+      }
+    },
+    "mode": {
+      "legend": "Modo aerodinâmico",
+      "CORNER_MODE": "Curva",
+      "STRAIGHT_MODE": "Reta",
+      "detail": {
+        "CORNER_MODE": "Asas com mais incidência",
+        "STRAIGHT_MODE": "Asas com menos incidência"
+      }
+    },
+    "speed": {
+      "label": "Velocidade",
+      "value": "{value} km/h"
+    },
+    "forces": {
+      "title": "Forças do ar",
+      "downforce": "Carga aerodinâmica",
+      "drag": "Arrasto",
+      "newtons": "{value} N",
+      "lifting": "Negativa: o ar levanta o carro",
+      "arrows": "As duas setas usam a mesma escala. A posição delas no carro é esquemática."
+    },
+    "flow": {
+      "title": "Velocidade do ar",
+      "unit": "parte da velocidade do carro",
+      "below": "abaixo de {value}",
+      "between": "{from} a {to}",
+      "above": "acima de {value}",
+      "dashes": "Traço mais longo é ar mais rápido.",
+      "slowed": "O movimento é {factor} vezes mais lento que o real.",
+      "wake": "O plano atrás do carro mostra a esteira na mesma escala."
+    },
+    "pressure": {
+      "title": "Pressão na superfície",
+      "unit": "coeficiente de pressão, Cp",
+      "below": "abaixo de {value}",
+      "between": "{from} a {to}",
+      "above": "acima de {value}",
+      "meaning": "Negativo é sucção. Positivo é o ar empurrando a superfície."
+    },
+    "illustration": {
+      "badge": "Ilustração",
+      "notice": "Ilustração, sem cálculo: {elements}.",
+      "streamlines": "linhas de corrente",
+      "pressure": "pressão na superfície",
+      "wake": "esteira"
+    },
+    "scene": {
+      "label": "Vista 3D do carro e do ar em volta dele",
+      "wake": "Esteira",
+      "pointerHelp": "Arraste para girar, role ou use dois dedos para aproximar.",
+      "stackedHelp": "Arraste para girar, use Ctrl e a roda do mouse para aproximar.",
+      "touchHelp": "Arraste para os lados para girar, use dois dedos para aproximar.",
+      "keyboardHelp": "Teclado: setas movem, Shift e setas giram.",
+      "recentre": "Recentrar"
+    }
   }
 }

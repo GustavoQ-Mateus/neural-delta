@@ -1,0 +1,446 @@
+.aero {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  font-size: var(--text-app);
+  line-height: var(--leading-app);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.aero h2,
+.aero ul,
+.aero dl,
+.aero dd {
+  margin: 0;
+  padding: 0;
+}
+
+.aero-link,
+.aero-button,
+.aero-segment {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.aero-link:active {
+  opacity: 0.6;
+}
+
+.aero-bar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-app-2);
+  padding: 0 var(--space-app-3);
+  border-bottom: var(--hairline) solid var(--color-line);
+}
+
+.aero-title {
+  font-size: var(--text-app-title);
+  font-weight: var(--weight-strong);
+  line-height: var(--control-height);
+  text-wrap: balance;
+}
+
+.aero-link {
+  padding-block: var(--space-app-1);
+  color: var(--color-muted);
+  text-underline-offset: var(--space-1);
+}
+
+.aero-language {
+  margin-inline-start: auto;
+  color: var(--color-ink);
+}
+
+.aero-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.aero-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aero-view {
+  position: relative;
+  height: min(62svh, 100vw);
+  min-height: 18rem;
+  overflow: hidden;
+}
+
+.aero-view canvas {
+  touch-action: pan-y !important;
+}
+
+.aero-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+
+.aero-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 14rem;
+  padding: var(--space-1) var(--space-app-1);
+  border-radius: var(--radius-control);
+  background: var(--color-ground);
+  font-size: var(--text-app-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.aero-label strong {
+  font-size: var(--text-app);
+}
+
+.aero-stage-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-app-2);
+  padding: var(--space-app-1) var(--space-app-3);
+}
+
+.aero-notice {
+  font-weight: var(--weight-strong);
+}
+
+.aero-help,
+.aero-note {
+  color: var(--color-muted);
+  font-size: var(--text-app-small);
+  text-wrap: pretty;
+}
+
+.aero-badge {
+  display: inline-block;
+  align-self: start;
+  padding: 0 var(--space-1);
+  border: var(--hairline) dashed currentcolor;
+  border-radius: var(--space-1);
+  font-size: var(--text-app-small);
+  font-style: normal;
+  font-weight: var(--weight-regular);
+}
+
+.aero-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-app-3);
+  min-width: 0;
+  padding: var(--space-app-3);
+  border-top: var(--hairline) solid var(--color-line);
+}
+
+.aero-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-app-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.aero-heading {
+  padding: 0;
+  font-size: var(--text-app);
+  font-weight: var(--weight-strong);
+}
+
+legend.aero-heading {
+  margin-bottom: var(--space-app-1);
+}
+
+.aero-segments {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: calc(var(--radius-control) + var(--space-1));
+}
+
+.aero-segment {
+  position: relative;
+  display: grid;
+}
+
+.aero-segment input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.aero-segment span {
+  display: grid;
+  place-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-app-1);
+  border-radius: var(--radius-control);
+  text-align: center;
+  pointer-events: none;
+}
+
+.aero-segment input:active:not(:checked) + span {
+  background: var(--color-skeleton);
+}
+
+.aero-segment input:checked + span {
+  background: var(--color-ink);
+  color: var(--color-ground);
+  font-weight: var(--weight-strong);
+}
+
+.aero-segment input:focus-visible + span {
+  outline: var(--stroke) solid var(--color-ink);
+  outline-offset: var(--space-1);
+}
+
+.aero-speed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-app-1);
+}
+
+.aero-speed-value {
+  font-size: var(--text-app-figure);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.aero-range {
+  width: 100%;
+  min-height: var(--control-height);
+  margin: 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+.aero-range-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-muted);
+  font-size: var(--text-app-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.aero-forces {
+  display: grid;
+  gap: var(--space-app-1);
+}
+
+.aero-forces div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-app-2);
+}
+
+.aero-forces dd {
+  margin-inline-start: auto;
+  font-size: var(--text-app-figure);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.aero-bands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-app-2);
+  font-size: var(--text-app-small);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.aero-bands li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-app-1);
+}
+
+.aero-swatch {
+  flex: none;
+  width: var(--space-app-3);
+  height: var(--space-app-1);
+}
+
+.aero-button {
+  flex: none;
+  min-height: var(--control-height);
+  padding: 0 var(--space-app-2);
+  border: var(--hairline) solid var(--color-muted);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.aero-button:active {
+  transform: scale(0.97);
+}
+
+.aero-link:focus-visible,
+.aero-button:focus-visible,
+.aero-range:focus-visible {
+  outline: var(--stroke) solid var(--color-ink);
+  outline-offset: var(--space-1);
+}
+
+.aero-view:focus-visible {
+  outline: var(--stroke) solid var(--color-ink);
+  outline-offset: calc(var(--stroke) * -1);
+}
+
+.aero-stage-loading {
+  align-items: center;
+  justify-content: center;
+  min-height: 18rem;
+  color: var(--color-muted);
+}
+
+.aero-placeholder {
+  border-radius: var(--radius-control);
+  background: var(--color-skeleton);
+}
+
+.aero-placeholder-mode,
+.aero-placeholder-speed {
+  height: 5rem;
+}
+
+.aero-placeholder-forces {
+  height: 8rem;
+}
+
+.aero-placeholder-flow,
+.aero-placeholder-pressure {
+  height: 7rem;
+}
+
+.aero-failure {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+.aero-message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-app-2);
+  max-width: var(--measure);
+  padding: var(--space-app-3);
+}
+
+.aero-message h2 {
+  font-size: var(--text-app-title);
+  text-wrap: balance;
+}
+
+.aero-help-pointer,
+.aero-help-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .aero-help-keys,
+  .aero-help-pointer,
+  .aero-help-stacked {
+    display: none;
+  }
+
+  .aero-help-touch {
+    display: inline;
+  }
+}
+
+@media (min-width: 56rem) {
+  .aero {
+    height: 100svh;
+  }
+
+  .aero-body {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) var(--panel-width);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .aero-view {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .aero-view canvas {
+    touch-action: none !important;
+  }
+
+  .aero-help-stacked {
+    display: none;
+  }
+
+  .aero-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 0;
+    border-left: var(--hairline) solid var(--color-line);
+  }
+}
+
+@media (min-width: 56rem) and (max-height: 52rem) {
+  .aero-panel {
+    gap: var(--space-app-2);
+    padding-block: var(--space-app-2);
+  }
+
+  .aero-block {
+    gap: var(--space-1);
+  }
+
+  .aero-speed-value,
+  .aero-forces dd {
+    font-size: var(--text-app-title);
+  }
+
+  .aero-segment span,
+  .aero-range {
+    min-height: calc(var(--control-height) - var(--space-1));
+  }
+
+  legend.aero-heading {
+    margin-bottom: var(--space-1);
+  }
+}
+
+@media (min-width: 56rem) and (pointer: fine) {
+  .aero-help-pointer {
+    display: inline;
+  }
+}

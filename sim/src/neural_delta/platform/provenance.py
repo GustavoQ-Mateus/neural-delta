@@ -4,7 +4,18 @@ from importlib import metadata
 from pathlib import Path
 
 GIT_TIMEOUT_SECONDS = 30
-TRACKED_PACKAGES = ("mlflow", "pydantic-settings", "structlog", "typer")
+TRACKED_PACKAGES = (
+    "build123d",
+    "cadquery-ocp-novtk",
+    "mlflow",
+    "numpy",
+    "pydantic",
+    "pydantic-settings",
+    "pygltflib",
+    "scipy",
+    "structlog",
+    "typer",
+)
 
 
 def git_commit(directory: Path) -> str | None:
