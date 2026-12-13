@@ -5,6 +5,7 @@ TAG_FILTER = "Name=tag:project,Values=neural-delta"
 BUDGET_NAME = "neural-delta-monthly"
 STATE_BUCKET_PREFIX = "neural-delta-tfstate-"
 ALIVE_STATES = "Name=instance-state-name,Values=pending,running,shutting-down,stopping,stopped"
+OPEN_REQUEST_STATES = "Name=state,Values=open,active"
 CHECKED_BY_SERVICE = (
     ":instance/",
     ":volume/",
@@ -21,7 +22,7 @@ CHECKED_BY_SERVICE = (
 def find_leftovers(aws: AwsCall, account: str) -> list[str]:
     instances = aws("ec2", "describe-instances", "--filters", TAG_FILTER, ALIVE_STATES)
     volumes = aws("ec2", "describe-volumes", "--filters", TAG_FILTER)
-    requests = aws("ec2", "describe-spot-instance-requests", "--filters", "Name=state,Values=open,active")
+    requests = aws("ec2", "describe-spot-instance-requests", "--filters", TAG_FILTER, OPEN_REQUEST_STATES)
     groups = aws("ec2", "describe-security-groups", "--filters", TAG_FILTER)
     buckets = aws("s3api", "list-buckets")
     roles = aws("iam", "list-roles")

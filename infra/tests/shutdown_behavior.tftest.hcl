@@ -44,6 +44,11 @@ run "spot_plan_does_not_send_the_shutdown_behavior" {
     condition     = length(aws_instance.runner.instance_market_options) == 1
     error_message = "The spot plan must request a spot instance."
   }
+
+  assert {
+    condition     = length(aws_ec2_tag.spot_request) == 1 && aws_ec2_tag.spot_request[0].key == "project"
+    error_message = "The spot request must carry the project tag, or the leftovers check cannot see it."
+  }
 }
 
 run "on_demand_plan_sends_terminate" {
@@ -61,5 +66,10 @@ run "on_demand_plan_sends_terminate" {
   assert {
     condition     = length(aws_instance.runner.instance_market_options) == 0
     error_message = "The on demand plan must not request a spot instance."
+  }
+
+  assert {
+    condition     = length(aws_ec2_tag.spot_request) == 0
+    error_message = "The on demand plan has no spot request to tag."
   }
 }
