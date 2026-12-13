@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from cfd_cases import write_result_folder
+from cfd_cases import pack, write_case, write_result_folder
 from typer.testing import CliRunner
 
 from neural_delta.aero.mode import AeroMode
@@ -61,6 +61,20 @@ def test_an_archive_that_is_not_a_result_exits_with_the_invalid_result_code(data
     folder = data_dir / "cfd" / "broken"
     folder.mkdir(parents=True)
     (folder / "result.tar.gz").write_bytes(b"not an archive")
+
+    exit_code, _ = invoke("--bucket-url", BUCKET_URL, folder)
+
+    assert exit_code == ExitCode.RESULT_INVALID
+
+
+@pytest.mark.usefixtures("git_repository")
+def test_a_result_without_a_coefficient_column_exits_with_the_invalid_result_code(data_dir: Path) -> None:
+    case = write_case(data_dir.parent / "case", drag=0.90, lift=-2.20, iterations=3)
+    coefficients = case / "postProcessing" / "forces" / "coefficient.dat"
+    coefficients.write_text(coefficients.read_text().replace("Cd ", "Cx ", 1))
+    folder = data_dir / "cfd" / "no-drag"
+    folder.mkdir(parents=True)
+    pack(case, folder / "result.tar.gz")
 
     exit_code, _ = invoke("--bucket-url", BUCKET_URL, folder)
 
