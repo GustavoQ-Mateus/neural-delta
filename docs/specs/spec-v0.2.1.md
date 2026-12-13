@@ -1,6 +1,6 @@
 # Spec v0.2.1, convergência e dependência de malha da CFD
 
-Status: Aprovada em 2026-12-09
+Status: Entregue em 2026-12-13
 Classificação: Agrupa, entra no post da 0.2.0
 Data: 2026-12-09
 Branch: `feature/simulacao-aerodinamica`, entregue no mesmo PR da 0.2.0
