@@ -15,7 +15,12 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 
 ## Riscos conhecidos para as próximas specs
 - **Validação física da aerodinâmica, na 0.4.0.** A CFD da 0.2.0 dá, no modo de curva, Cd 0,741 e Cl -0,287, ou seja, cerca de 0,39 N de carga para cada N de arrasto, bem abaixo de um carro de fórmula real. A 0.4.0 testa os coeficientes contra a telemetria: a velocidade máxima nas retas mede o arrasto, e a velocidade nas curvas mede a carga. A spec traz critério de aceite para as duas comparações, separadas, e o resultado é registrado mesmo se reprovar. Se o carro ficar lento nas curvas, a decisão entre melhorar a geometria, com nova CFD, ou calibrar os coeficientes pela telemetria vem numa ADR, e o README diz qual foi feita.
-- **Critério de convergência da CFD.** Na 0.2.1, a `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078, e o CA-06 reprovou no Cl por 5,95% do Cd contra 5%. A próxima spec que rodar CFD revê o teste de estacionariedade e o número de iterações a partir desses dados.
+- **Correção da CFD.** As specs 0.2.0 e 0.2.1 foram entregues com quatro critérios aceitos pelo autor sem passar. A próxima spec que rodar CFD resolve cada um, com execução nova:
+  - **CA-05, convergência.** A `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078. Rever o teste de estacionariedade e o número de iterações a partir desses dados.
+  - **CA-06, dependência de malha.** Entre a `standard` e a `fine` da curva, o Cd mudou 3,83% e passou, e o Cl mudou o equivalente a 5,95% do Cd, contra 5%. Rever a malha e, se preciso, o critério com uma terceira malha.
+  - **CA-10, reta contra curva.** Os números passam com folga (arrasto 0,0103 contra o limite de 0,0018 e carga 0,168 contra 0,0059), mas o comando reprova porque a `standard` da curva não passou no CA-05. Passa junto com o CA-05.
+  - **CA-07, retomada depois de interrupção.** Não testado na AWS, por decisão do autor. A retomada a partir do checkpoint só foi provada localmente e com host falso. Testar na próxima execução paga.
+  - **A cena da 0.2.0 usa malhas diferentes por modo**, a curva da `fine` e a reta da `standard`, porque a `standard` da curva não convergiu. A cena nova usa a mesma malha nos dois modos.
 
 ## Depois do Marco 1, ainda sem ordem
 - **Termodinâmica de pista e pneu.** Temperatura da pista e do ar, aquecimento e resfriamento do pneu, janela de operação de cada composto e desgaste calibrado pela queda real do tempo de volta.
