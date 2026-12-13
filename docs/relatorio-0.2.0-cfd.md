@@ -75,6 +75,8 @@ gitleaks git, intervalo 182a2ae..feature/simulacao-aerodinamica-cfd: 5 commits e
 ```
 O `gitleaks` rodou no repositório principal pelo mesmo motivo de antes (na worktree o `.git` é um arquivo). O CI não roda `cfd/` nem `infra/`, então nada disso foi exercitado lá. Não rodei o executor completo numa malha real depois das mudanças: a cobertura é a dos testes de unidade e a dos testes de integração do script da instância, que rodam a `coarse` do corpo de teste.
 
+**CI de `cfd/` e `infra/`, por decisão do autor.** `.github/workflows/ci-infra.yml` traz os checks `cfd-lint-test`, `infra-lint-test` e `infra-terraform`, e o `.gitignore` ganhou a exceção `!infra/tests/host/bin/`, o que encerra as ressalvas acima sobre o CI e os falsos de teste. Os testes de integração continuam fora do CI. Verificado com `actionlint` e, num clone novo, com os mesmos comandos em Windows e sem credencial da AWS: `cfd` e `infra` limpos, `infra` com 30 testes e 8 desmarcados, `fmt`, `validate` nos dois diretórios e `terraform test` com 2 aprovados. Não rodei em Linux, porque o Docker Desktop estava parado, e o workflow ainda não rodou no GitHub.
+
 ## O que foi feito
 | Caminho | Conteúdo |
 |---|---|
