@@ -3,7 +3,7 @@
 Sessão implementadora de `web/`, branch `feature/simulacao-aerodinamica-web`. Sem push e sem PR.
 
 ## Resumo
-A página `/[locale]/aero/` está implementada e foi vista no navegador nos dois temas e nos dois idiomas. Com a cena real em `web/public/aero/` (commit `0422c9a`), o CA-14 passou, o CA-13 foi medido de novo com a máquina sem carga e os prints do CA-15 estão em `docs/midia/`. Resultado de cada um nas seções abaixo. Depois disso o enquadramento da câmera foi corrigido (seção "Enquadramento da câmera"); o tempo até interativo precisa ser medido de novo sem carga. A razão entre carga e arrasto está em "Cena real, o que se vê na tela".
+A página `/[locale]/aero/` está implementada e foi vista no navegador nos dois temas e nos dois idiomas. Com a cena real em `web/public/aero/` (commit `0422c9a`), o CA-14 passou, o CA-13 foi medido de novo com a máquina sem carga e os prints do CA-15 estão em `docs/midia/`. Resultado de cada um nas seções abaixo. Depois disso o enquadramento da câmera foi corrigido (seção "Enquadramento da câmera"); o CA-13 foi repetido sem carga e passa. A razão entre carga e arrasto está em "Cena real, o que se vê na tela".
 
 ## Atenção antes de tudo: o `.gitignore` da raiz escondia código
 A regra `data/` da linha 7 do `.gitignore` da raiz ignorava `web/src/aero/data/`. Os oito arquivos do módulo de dados, com a validação do contrato, ficaram fora dos primeiros commits sem nenhum aviso, e o `git status` aparecia limpo. A branch commitada até `4a3533a` não compila sozinha.
@@ -163,6 +163,15 @@ Tempo até o primeiro quadro da cena (marca `aero-first-frame`):
 
 Os fps continuam dentro do critério. O limite de 3 s **não se confirma nesta rodada**, por causa da carga; a última medição sem carga (2,32 a 2,63 s) é de antes do enquadramento. Vale repetir com a máquina ociosa.
 
+#### Repetição sem carga, depois do novo enquadramento
+2026-12-13, build de produção do código de `cd8d5ba`, com o autor tendo fechado os outros programas (só o VS Code aberto, Docker Desktop desligado). Mesma metodologia e a mesma tela física de 1366x768 com 1920x1080 emulado. Carga, medida no início e antes de cada série: CPU entre 10% e 35%, 5,6 a 6 GB de RAM livre, e como maiores consumidores os processos do VS Code e, entre as séries, o próprio Chrome da medição.
+
+- Primeiro quadro a 50 Mbit/s, 17 execuções: **2,53 a 2,93 s, mediana 2,74 s, nenhuma acima de 3 s**.
+- fps, 5 execuções de 10 s: 59,8 em todas, com as linhas animando e na troca de modo, p99 de 16,9 ms e maior intervalo de 17,4 ms.
+- Primeiro quadro sem limite de rede: 0,50 a 0,53 s.
+
+**Resultado: CA-13 passa.** A folga no tempo até interativo é pequena, 0,07 s no pior caso, menor que os 0,37 s da medição anterior ao enquadramento. A comparação alternada entre o build anterior e o novo não mostrou diferença, mas foi feita com carga; nada foi isolado sobre a origem dessa variação entre sessões.
+
 ### CA-14, tamanho e contrato
 `published-scene.test.ts` confere o teto de 10.000.000 bytes de `web/public/aero/`, o contrato, que não é a fixture, o SHA-256 dos glb e o atributo de pressão.
 
@@ -269,7 +278,7 @@ Do `impeccable`, li os arquivos de referência direto. O binário do detector n�
 2. `data/` do `.gitignore` da raiz: decidido, fica como está, com a negação em `web/.gitignore`.
 3. Enquadramento corrigido, ver "Enquadramento da câmera". Cena real: o `force_curve` tem 21 pontos de 0 a 100 m/s, passo de 5 m/s, como pedido. `pressure_map.minimum` e `maximum` vêm do resultado e definem as faixas de cor.
 4. Testar em celular de verdade.
-5. Razão entre carga e arrasto: fica com a orquestradora, o README dirá que a carga não é a de um carro real. Falta repetir o tempo até interativo com a máquina sem carga.
+5. Razão entre carga e arrasto: fica com a orquestradora, o README dirá que a carga não é a de um carro real. O tempo até interativo foi repetido sem carga e passa.
 6. Console: `THREE.Clock: This module has been deprecated`. Vem de dentro do `@react-three/fiber` 9.8.2 com o three 0.187.0, não do nosso código.
 7. `/code-review` sobre o diff da branch antes do PR.
 8. Cor da barra do navegador por tema (`theme-color`) não foi definida, por ser configuração do site todo.
