@@ -22,6 +22,8 @@ class TextTable:
     rows: tuple[tuple[str, ...], ...]
 
     def numbers(self, name: str) -> NDArray[np.float64]:
+        if name not in self.columns:
+            raise MalformedOutputError(self.path, f"no column {name}")
         index = self.columns.index(name)
         try:
             return np.array([row[index] for row in self.rows], dtype=np.float64)

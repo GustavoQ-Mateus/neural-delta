@@ -290,6 +290,28 @@ def test_a_run_that_mlflow_does_not_know_is_refused(inputs: Inputs, tmp_path: Pa
         export(unknown, tmp_path / "aero")
 
 
+def test_a_newer_run_of_another_result_of_the_same_mode_and_mesh_is_not_the_one_of_the_scene(tmp_path: Path) -> None:
+    original = build_inputs(tmp_path)
+    other = write_result_folder(tmp_path / "other" / "data", mode=AeroMode.CORNER_MODE, drag=0.95, lift=-2.20)
+    rerun = original.data_dir / "cfd" / "rerun"
+    rerun.mkdir()
+    (rerun / "result.tar.gz").write_bytes((other / "result.tar.gz").read_bytes())
+    postprocess(
+        [rerun],
+        bucket_url=BUCKET_URL,
+        data_dir=original.data_dir,
+        tracking_uri=original.tracking_uri,
+        code_commit="b" * 40,
+        code_dirty=False,
+        environment={"python": "3.14"},
+    )
+
+    export(original, tmp_path / "aero")
+
+    cfd = scene_of(tmp_path / "aero")["modes"][AeroMode.CORNER_MODE.value]["cfd"]
+    assert cfd["mlflow_run_id"] == original.run_ids[0]
+
+
 def test_scene_files_above_the_size_limit_are_refused_and_nothing_is_written(
     inputs: Inputs,
     tmp_path: Path,

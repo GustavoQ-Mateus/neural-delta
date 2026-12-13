@@ -63,6 +63,13 @@ uv run pytest             305 passed, 1 warning in 310.34s (o aviso é o mesmo S
 ```
 A suíte inclui os testes com marcador `integration` e o teste de arquitetura (`import-linter`). Eram 283 testes antes. Os `1cb1cc2` e `01c0a76` entram juntos nessa contagem, e `ruff`, `ruff format --check` e `pyright` foram repetidos no commit final. A imagem Docker da `sim` não foi refeita, porque o `Dockerfile` e as dependências não mudaram.
 
+### Correções do code review da branch integrada, 2026-12-13
+- `0eb49e1`: tabela da CFD sem `Cd`, `Cl` ou resíduo vira `MalformedOutputError`, saída 5, e não traceback.
+- `1b69afa`: `extra_tags` com nome reservado (`nd.git_*`, `nd.data_manifest_sha256`, `nd.regulation_edition`, `nd.physics_model_version`, `nd.geometry_version`, `nd.env.*`) recusa a execução.
+- `e381b81`: o `record_cfd_run` grava `nd.cfd.result_sha256` e o `aero scene` busca a execução por essa tag. **Execuções já registradas, incluídas as oficiais, não têm a tag: o `aero scene` sobre elas recusa** com `run aero postprocess on it again`. Escolhi recusar em vez de aceitar com aviso porque a cena publica o `mlflow_run_id` como proveniência do resultado, e sem a tag não há como afirmar isso. Rodar o `aero postprocess` de novo é local e barato, e cria uma execução nova com a tag. A cena publicada e `sim/data/container` não foram tocados.
+- A diferença de malha entre os modos da cena fica como está, por decisão do autor.
+- Verificação de `sim/`: `ruff check` limpo, `ruff format` sem mudança, `pyright` 0 erros, `pytest` 311 passed em 357.94s.
+
 ### O que já está pronto
 - **Geometria 1.0.2**, gerada no contêiner, com `surfaceCheck` limpo nos dois modos e 0 pares no verificador exato. Hashes e comando na seção "Geometria oficial 1.0.2". A cfd usa a pasta `1.0.1` e a `1.0.2` fica ao lado.
 - **Decisões da orquestradora, aceitas e registradas:** geometria oficial é a do contêiner da `sim`; rodas com `radius - 0,010`; STL ASCII com os 5 sólidos; C4.1 e C4.2 não se aplicam à geometria; pneus 280/705 e 375/710 como interpretação; STL e glb escritos pelo projeto; semente `none` só em execução de CFD; `force_curve` de 0 a 100 m/s com passo de no máximo 5 m/s; uso do `scipy` em `geometry/proximity.py` mantido, sem `scipy-stubs`; `geometry.json` sem sistema nem versão do OCP; formato da cfd lido só de `c60c86c`, sem merge da branch dela.

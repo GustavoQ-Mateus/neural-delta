@@ -36,6 +36,15 @@ def test_a_table_without_a_column_header_is_refused(tmp_path: Path) -> None:
         read_text_table(path)
 
 
+def test_a_missing_column_is_refused_and_named(tmp_path: Path) -> None:
+    path = tmp_path / "table.dat"
+    path.write_text("# Time\tA\n1\t2.5\n", encoding="utf-8")
+    table = read_text_table(path)
+
+    with pytest.raises(MalformedOutputError, match="no column Cd"):
+        table.numbers("Cd")
+
+
 def test_the_case_output_has_the_drag_and_lift_series_of_every_iteration(tmp_path: Path) -> None:
     case = write_case(tmp_path / "case", drag=np.linspace(0.9, 0.8, 5), lift=-2.2, iterations=5)
 

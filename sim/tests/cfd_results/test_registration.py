@@ -95,6 +95,7 @@ def test_the_cfd_run_is_recorded_with_the_fields_of_the_acceptance_criterion(dat
         code_commit="b" * 40,
         code_dirty=False,
         manifest_sha256="c" * 64,
+        result_sha256="e" * 64,
         environment=ENVIRONMENT,
     )
 
@@ -113,6 +114,7 @@ def test_the_cfd_run_is_recorded_with_the_fields_of_the_acceptance_criterion(dat
     assert tags["nd.cfd.case_git_commit"] == "a" * 40
     assert tags["nd.git_commit"] == "b" * 40
     assert tags["nd.data_manifest_sha256"] == "c" * 64
+    assert tags["nd.cfd.result_sha256"] == "e" * 64
     assert stored.data.metrics["drag_coefficient"] == pytest.approx(0.90)
     assert stored.data.metrics["lift_coefficient"] == pytest.approx(-2.20)
     assert stored.data.metrics["converged"] == 1.0
@@ -131,6 +133,7 @@ def test_a_case_without_a_commit_leaves_the_case_commit_tag_out_and_keeps_the_co
         code_commit="b" * 40,
         code_dirty=True,
         manifest_sha256="c" * 64,
+        result_sha256="e" * 64,
         environment=ENVIRONMENT,
     )
 
@@ -154,6 +157,7 @@ def test_a_run_that_did_not_converge_is_recorded_as_not_converged(data_dir: Path
         code_commit="b" * 40,
         code_dirty=False,
         manifest_sha256="c" * 64,
+        result_sha256="e" * 64,
         environment=ENVIRONMENT,
     )
 
@@ -172,6 +176,7 @@ def test_a_run_without_the_code_commit_is_refused_and_creates_nothing(data_dir: 
             code_commit=None,
             code_dirty=None,
             manifest_sha256="c" * 64,
+            result_sha256="e" * 64,
             environment=ENVIRONMENT,
         )
 
