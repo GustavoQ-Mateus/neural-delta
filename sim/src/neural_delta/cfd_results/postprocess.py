@@ -76,7 +76,7 @@ def postprocess(
     text, passed = _evaluate(runs)
     run_ids: list[str] = []
     for run in runs:
-        register_result(data_dir, run.archive, bucket_url, run.output.meta)
+        entry = register_result(data_dir, run.archive, bucket_url, run.output.meta)
         run_id = record_cfd_run(
             tracking_uri=tracking_uri,
             data_dir=data_dir,
@@ -85,6 +85,7 @@ def postprocess(
             code_commit=code_commit,
             code_dirty=code_dirty,
             manifest_sha256=manifest_sha256(data_dir),
+            result_sha256=entry.sha256,
             environment=environment,
         )
         run_ids.append(run_id)

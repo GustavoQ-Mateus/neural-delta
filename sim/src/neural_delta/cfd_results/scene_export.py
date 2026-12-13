@@ -24,7 +24,7 @@ from neural_delta.cfd_results.case_fields import (
 )
 from neural_delta.cfd_results.case_output import CaseOutput, read_case_output
 from neural_delta.cfd_results.convergence import ConvergenceReport, check_convergence
-from neural_delta.cfd_results.registration import CFD_EXPERIMENT_NAME, RESULT_ARCHIVE_NAME
+from neural_delta.cfd_results.registration import CFD_EXPERIMENT_NAME, RESULT_ARCHIVE_NAME, RESULT_SHA256_TAG
 from neural_delta.cfd_results.scene_elements import (
     PRESSURE_ATTRIBUTE,
     RATIO_DECIMALS,
@@ -182,11 +182,13 @@ def _load_run(directory: Path, data_dir: Path, tracking_uri: str) -> _ModeRun:
             "nd.geometry_version": meta.geometry_version,
             "nd.aero.mode": meta.mode.value,
             "nd.cfd.mesh": meta.mesh,
+            RESULT_SHA256_TAG: archive_sha256,
         },
     )
     if run_id is None:
         raise SceneExportError(
-            f"MLflow has no run for {meta.mode.value} on mesh {meta.mesh}, run aero postprocess first"
+            f"MLflow has no run for {meta.mode.value} on mesh {meta.mesh} with the hash of this result, "
+            "run aero postprocess on it again"
         )
     return _ModeRun(output, report, surface, streamlines, wake, archive_sha256, run_id)
 
