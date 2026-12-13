@@ -33,4 +33,7 @@ extraPaths = ["."]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = ["--import-mode=importlib", "--strict-markers"]
-markers = ["integration: needs Docker for the instance script or an initialized Terraform for the plan tests"]
+markers = [
+    "integration: needs Docker for the instance script or an initialized Terraform for the plan tests",
+    "e2e: exercises a full flow and runs only in CI",
+]
