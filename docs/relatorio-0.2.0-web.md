@@ -3,7 +3,7 @@
 Sessão implementadora de `web/`, branch `feature/simulacao-aerodinamica-web`. Sem push e sem PR.
 
 ## Resumo
-A página `/[locale]/aero/` está implementada e foi vista no navegador nos dois temas e nos dois idiomas. Com a cena real em `web/public/aero/` (commit `0422c9a`), o CA-14 passou, o CA-13 foi medido de novo com a máquina sem carga e os prints do CA-15 estão em `docs/midia/`. Resultado de cada um nas seções abaixo. Duas observações sobre a cena real (a razão carga e arrasto, e o enquadramento no celular) estão em "Cena real, o que se vê na tela".
+A página `/[locale]/aero/` está implementada e foi vista no navegador nos dois temas e nos dois idiomas. Com a cena real em `web/public/aero/` (commit `0422c9a`), o CA-14 passou, o CA-13 foi medido de novo com a máquina sem carga e os prints do CA-15 estão em `docs/midia/`. Resultado de cada um nas seções abaixo. Depois disso o enquadramento da câmera foi corrigido (seção "Enquadramento da câmera"); o tempo até interativo precisa ser medido de novo sem carga. A razão entre carga e arrasto está em "Cena real, o que se vê na tela".
 
 ## Atenção antes de tudo: o `.gitignore` da raiz escondia código
 A regra `data/` da linha 7 do `.gitignore` da raiz ignorava `web/src/aero/data/`. Os oito arquivos do módulo de dados, com a validação do contrato, ficaram fora dos primeiros commits sem nenhum aviso, e o `git status` aparecia limpo. A branch commitada até `4a3533a` não compila sozinha.
@@ -94,6 +94,8 @@ Segunda rodada, com a cena real, sobre um `git archive` do commit `0422c9a` (`we
 | `npm test` | 12 arquivos, **108 testes passaram, nenhum pulado**, incluindo os 6 de `published-scene.test.ts` |
 | `npm run build` | 7 páginas estáticas, com `/en/aero` e `/pt-BR/aero` |
 
+Terceira rodada, depois do novo enquadramento, sobre o commit `cd8d5ba` no mesmo contêiner: lint sem apontamentos, `All matched files use Prettier code style!`, `tsc` com código 0, 12 arquivos e 114 testes passando e build com `/en/aero` e `/pt-BR/aero`. Na máquina, o Vitest falha em todos os arquivos se a pasta vier como `g:` minúsculo, que é como o hook `quick_check.py` a recebe nesta sessão; com `G:` passa.
+
 O teste do contrato lê `docs/contratos/`, então precisa do repositório, e não roda dentro do contêiner `web` do compose, que só monta `web/`.
 
 `grep -rilE 'test.?fixture' web/out` não encontra nenhum arquivo: a fixture não vai para o site.
@@ -151,15 +153,25 @@ Tempo até o primeiro quadro da cena (marca `aero-first-frame`):
 
 **Duas das 17 execuções passaram de 3 s (3,10 e 3,14 s).** A máquina estava carregada: logo depois, havia 0,6 GB de RAM livre de 15,9 GB, com uma CFD rodando em outro contêiner. Não dá para afirmar que o critério passa com folga. Testei um `preload` do `scene.json` e descartei, porque a mediana não mudou: o limite é a banda. Medir de novo com a cena real, com a máquina ociosa.
 
+#### Série curta depois do novo enquadramento
+2026-12-13, sobre o build com o novo enquadramento. A máquina **não estava sem carga**: Opera, Spotify e VS Code abertos, CPU entre 26% e 65%, 2,9 GB de RAM livre.
+
+- fps, 5 execuções de 10 s: 59,7 a 59,8 com as linhas animando e também na troca de modo, p99 de 16,9 a 17,1 ms.
+- Primeiro quadro sem limite de rede: 0,56 a 0,64 s.
+- Primeiro quadro a 50 Mbit/s: **4 de 9 execuções passaram de 3 s** (3,05 a 3,08 s, mediana 3,00 s).
+- Para separar código de carga, medi alternando o build anterior (`84cb710`) e o novo, 8 vezes cada: anterior de 2,44 a 3,09 s, novo de 2,47 a 3,13 s. Não há diferença atribuível à mudança.
+
+Os fps continuam dentro do critério. O limite de 3 s **não se confirma nesta rodada**, por causa da carga; a última medição sem carga (2,32 a 2,63 s) é de antes do enquadramento. Vale repetir com a máquina ociosa.
+
 ### CA-14, tamanho e contrato
 `published-scene.test.ts` confere o teto de 10.000.000 bytes de `web/public/aero/`, o contrato, que não é a fixture, o SHA-256 dos glb e o atributo de pressão.
 
 **Resultado: CA-14 passa, com a cena real.** Os 6 testes do arquivo rodaram sem pular, primeiro no Node 24.14.0 da máquina e depois no contêiner Node 26.14.0, dentro dos 108 testes da suíte. Os três arquivos somam 6.099.267 bytes (`CORNER_MODE.glb` 2.775.760, `STRAIGHT_MODE.glb` 2.926.156 e `scene.json` 397.351), 61% do teto. Commitados em `0422c9a`, depois dos testes passarem.
 
 ### CA-15, temas, idiomas e teclado
-Prints com a cena real, em `docs/midia/` (commit `8318438`): `aero-{pt-BR,en}-{light,dark}-{desktop,phone}.png`, desktop em 1920x1080 e celular em 390x844 emulado, mais `keyboard-focus-mode.png` e `keyboard-focus-speed.png`, em 1366x768. As oito combinações abriram com `lang` e título certos e sem erro nem aviso no console, fora o `THREE.Clock` já conhecido.
+Prints com a cena real, em `docs/midia/` (commit `cd8d5ba`): `aero-{pt-BR,en}-{light,dark}-{desktop,phone}.png`, desktop em 1920x1080 e celular em 390x844 emulado, mais `keyboard-focus-mode.png` e `keyboard-focus-speed.png`, em 1366x768. As oito combinações abriram com `lang` e título certos e sem erro nem aviso no console, fora o `THREE.Clock` já conhecido.
 
-**Resultado: CA-15 passa**, com a ressalva de que o celular é emulado e de que o enquadramento no celular merece ajuste, descrito em "Cena real, o que se vê na tela". Os prints foram vistos um a um nos temas claro e escuro, nos dois idiomas.
+**Resultado: CA-15 passa**, com a ressalva de que o celular é emulado. Os prints foram vistos um a um nos temas claro e escuro, nos dois idiomas.
 
 Teclado, no build de produção com a cena real (mesmo roteiro da fixture, resultado igual):
 
@@ -182,8 +194,24 @@ Visto nos dez prints, nos dois modos (a reta só pelo teclado, em `keyboard-focu
 
 **O que parece fora do esperado, para a orquestradora e o autor decidirem, sem mudar código aqui:**
 1. **Razão entre carga e arrasto baixa.** A curva dá Cl -0,287 e Cd 0,741, ou seja, 0,39 N de carga para cada N de arrasto. Para um carro de fórmula, com asas e assoalho, esperava-se uma razão bem maior. A web só desenha o que o contrato traz, e as contas dela conferem, então a pergunta é se o resultado da CFD (malha, modelo de turbulência, regime permanente) é o que se quer mostrar. Se for, convém o README não sugerir que a carga é a de um carro real.
-2. **Enquadramento no celular (390x844).** A câmera inicial deixa cerca de 40% da vista vazia no alto e corta a ponta esquerda do carro com as linhas de corrente. O rótulo "Carga aerodinâmica" cobre a traseira do carro e "Esteira" cai em cima da linha do rótulo "Arrasto". Os rótulos se colidem porque a cena ocupa pouca altura. Não afeta nenhum critério de aceite.
-3. **Enquadramento no desktop (1920x1080).** Também sobra cerca de 40% de vazio no alto da vista, e o plano do chão é cortado reto pela borda de baixo. Não investiguei a causa no `camera-framing.ts`.
+2. **Enquadramento no celular e no desktop.** Corrigido, ver "Enquadramento da câmera".
+
+### Enquadramento da câmera
+Pedido do autor depois dos primeiros prints com a cena real.
+
+**Causa:**
+- `scene-extents.ts` reservava a maior seta possível (2,2 m) acima do teto para a carga, que nesta cena rende cerca de 0,85 m. Daí o vazio no alto.
+- As linhas de corrente (até z = 2,23) e a seta de arrasto no máximo (até z = -6,24) ficavam fora da caixa enquadrada, o zoom de 0,94 aproximava além do ajuste e o alvo era o centro da caixa, não o centro do que aparece.
+- O chão, com 4,4 m de largura, não entrava no cálculo.
+- Nos rótulos, `separateLabels` empilhava na vertical mesmo os que estavam lado a lado. No máximo de velocidade, "Esteira" empurrava "Arrasto" para cima da ponta da seta.
+
+**Correção:** o cálculo enquadra o conteúdo real, centrado na projeção, com o chão do tamanho do conteúdo, e só empilha rótulos que se cruzam na horizontal. O ângulo foi escolhido pelo autor, arrastando a cena: tela larga com azimute -1 e elevação 13, tela estreita (proporção da vista abaixo de 1,2) com azimute 91 e elevação -4. Distância e alvo continuam calculados. A tecla C, só em desenvolvimento, imprime o ângulo atual; o build de produção não a contém.
+
+**Conferido** em 1920x1080, 1366x768, 390x844, 320x640 e 844x390, com velocidade máxima nos tamanhos extras, sem rolagem lateral. Os dez prints de `docs/midia/` foram refeitos (commit `cd8d5ba`).
+
+**O que fica do ângulo escolhido:**
+- Na tela estreita o carro é visto de frente e a seta de arrasto aponta para a câmera, então aparece como um disco. O valor continua no rótulo e no painel.
+- A vista quase quadrada do celular deixa vazio acima e abaixo, porque a cena de frente é mais larga que alta.
 
 ### Outras conferências no navegador
 
@@ -239,9 +267,9 @@ Do `impeccable`, li os arquivos de referência direto. O binário do detector n�
 ## Em aberto
 1. Feito: cena real publicada, CA-14, CA-13 e CA-15 medidos com ela. Falta medir o CA-13 numa tela 1080p de verdade.
 2. `data/` do `.gitignore` da raiz: decidido, fica como está, com a negação em `web/.gitignore`.
-3. Cena real: o `force_curve` tem 21 pontos de 0 a 100 m/s, passo de 5 m/s, como pedido. `pressure_map.minimum` e `maximum` vêm do resultado e definem as faixas de cor.
+3. Enquadramento corrigido, ver "Enquadramento da câmera". Cena real: o `force_curve` tem 21 pontos de 0 a 100 m/s, passo de 5 m/s, como pedido. `pressure_map.minimum` e `maximum` vêm do resultado e definem as faixas de cor.
 4. Testar em celular de verdade.
-5. Decidir sobre os três pontos de "Cena real, o que se vê na tela", em especial a razão entre carga e arrasto.
+5. Razão entre carga e arrasto: fica com a orquestradora, o README dirá que a carga não é a de um carro real. Falta repetir o tempo até interativo com a máquina sem carga.
 6. Console: `THREE.Clock: This module has been deprecated`. Vem de dentro do `@react-three/fiber` 9.8.2 com o three 0.187.0, não do nosso código.
 7. `/code-review` sobre o diff da branch antes do PR.
 8. Cor da barra do navegador por tema (`theme-color`) não foi definida, por ser configuração do site todo.
