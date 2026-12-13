@@ -21,6 +21,17 @@ PHYSICS_MODEL_VERSION = "none"
 ARTIFACTS_DIRECTORY = Path("mlflow") / "artifacts"
 NO_SEED: Final = "none"
 OPTIONAL_FIELDS = frozenset({"geometry_version", "extra_tags"})
+ENVIRONMENT_TAG_PREFIX = "nd.env."
+RESERVED_TAGS = frozenset(
+    {
+        "nd.git_commit",
+        "nd.git_dirty",
+        "nd.data_manifest_sha256",
+        "nd.regulation_edition",
+        "nd.physics_model_version",
+        "nd.geometry_version",
+    }
+)
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
 
 
@@ -56,6 +67,12 @@ class SeedNotAllowedError(Exception):
         self.kind = kind
 
 
+class ReservedTagError(Exception):
+    def __init__(self, names: tuple[str, ...]) -> None:
+        super().__init__(f"experiment run refused, reserved tags in extra_tags: {', '.join(names)}")
+        self.names = names
+
+
 class DeletedExperimentError(Exception):
     def __init__(self, experiment_name: str) -> None:
         super().__init__(f"experiment run refused, experiment is deleted: {experiment_name}")
@@ -81,6 +98,11 @@ def ensure_complete(record: ExperimentRecord) -> None:
         raise IncompleteRecordError(missing_fields)
     if record.seed == NO_SEED and record.kind is not RunKind.CFD:
         raise SeedNotAllowedError(record.kind)
+    reserved = tuple(
+        name for name in record.extra_tags if name in RESERVED_TAGS or name.startswith(ENVIRONMENT_TAG_PREFIX)
+    )
+    if reserved:
+        raise ReservedTagError(reserved)
 
 
 @contextmanager
@@ -148,7 +170,7 @@ def _tags(record: ExperimentRecord) -> dict[str, str]:
         "nd.data_manifest_sha256": str(record.data_manifest_sha256),
         "nd.regulation_edition": str(record.regulation_edition),
         "nd.physics_model_version": str(record.physics_model_version),
-        **{f"nd.env.{name}": version for name, version in record.environment.items()},
+        **{f"{ENVIRONMENT_TAG_PREFIX}{name}": version for name, version in record.environment.items()},
         **record.extra_tags,
     }
     if record.geometry_version:

@@ -11,6 +11,7 @@ from neural_delta.platform.experiments import (
     NO_SEED,
     ExperimentRecord,
     IncompleteRecordError,
+    ReservedTagError,
     RunKind,
     SeedNotAllowedError,
     ensure_complete,
@@ -220,3 +221,11 @@ def test_a_tag_name_or_value_with_a_quote_is_refused(data_dir: Path) -> None:
 
     with pytest.raises(ValueError, match="quote"):
         find_latest_run_id(tracking_uri, "cfd", {"nd.cfd.mesh": "fine' or '1'='1"})
+
+
+@pytest.mark.parametrize("name", ["nd.git_commit", "nd.geometry_version", "nd.env.python"])
+def test_an_extra_tag_with_a_reserved_name_is_refused_and_named(name: str) -> None:
+    record = replace(COMPLETE_RECORD, extra_tags={name: "forged"})
+
+    with pytest.raises(ReservedTagError, match=name):
+        ensure_complete(record)
