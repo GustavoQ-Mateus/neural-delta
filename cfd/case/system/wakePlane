@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2606                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from OpenFOAM v2606 tutorials/incompressible/simpleFoam/motorBike
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      wakePlane;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+wake
+{
+    type            sets;
+    libs            (sampling);
+
+    executeControl  none;
+    writeControl    onEnd;
+
+    interpolationScheme cellPoint;
+    setFormat       raw;
+    fields          (U);
+
+    sets
+    {
+        wakePlane
+        {
+            type        cloud;
+            axis        xyz;
+            points      $wakePoints;
+        }
+    }
+}

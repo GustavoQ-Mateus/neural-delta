@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+print("fake docker:", " ".join(args), flush=True)
+if args[0] == "build":
+    sys.exit(0)
+assert args[0] == "run" and "--network" in args and args[args.index("--network") + 1] == "none"
+mounts = dict(reversed(args[i + 1].split(":")[:2]) for i, a in enumerate(args) if a == "-v")
+commit = args[args.index("-e") + 1]
+runner = args[args.index("neural-delta-cfd") + 1:]
+def host_path(value):
+    for inside, outside in sorted(mounts.items(), key=lambda item: -len(item[0])):
+        if value == inside or value.startswith(inside + "/"):
+            return outside + value[len(inside):]
+    return value
+command = ["runuser", "-u", "cfd", "--", "env", commit, "PYTHONPATH=/opt/nd",
+           "/openfoam/run", "python3", "-m", "nd_cfd", *[host_path(v) for v in runner]]
+os.execvp(command[0], command)

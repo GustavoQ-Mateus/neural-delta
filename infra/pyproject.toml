@@ -1,0 +1,36 @@
+[project]
+name = "neural-delta-cloud"
+version = "0.2.0"
+description = "Operator commands for the CFD run on AWS"
+license = "MIT"
+requires-python = "==3.14.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+extend-exclude = [".terraform"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "SIM", "UP", "W"]
+
+[tool.pyright]
+include = ["nd_cloud", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+extraPaths = ["."]
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--import-mode=importlib", "--strict-markers"]
+markers = ["integration: needs Docker for the instance script or an initialized Terraform for the plan tests"]

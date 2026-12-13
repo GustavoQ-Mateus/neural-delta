@@ -1,0 +1,196 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2606                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from OpenFOAM v2606 tutorials/incompressible/simpleFoam/motorBike
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      snappyHexMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#include "$FOAM_CASE/system/caseParameters"
+
+castellatedMesh true;
+snap            true;
+addLayers       true;
+
+geometry
+{
+    car.stl
+    {
+        type triSurfaceMesh;
+        name car;
+        regions
+        {
+            body               { name car_body; }
+            wheel_front_left   { name car_wheel_front_left; }
+            wheel_front_right  { name car_wheel_front_right; }
+            wheel_rear_left    { name car_wheel_rear_left; }
+            wheel_rear_right   { name car_wheel_rear_right; }
+        }
+    }
+
+    underbodyBox
+    {
+        type box;
+        $underbodyBox;
+    }
+
+    nearBox
+    {
+        type box;
+        $nearBox;
+    }
+
+    wakeBox
+    {
+        type box;
+        $wakeBox;
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells 4000000;
+
+    maxGlobalCells 30000000;
+
+    minRefinementCells 10;
+
+    maxLoadUnbalance 0.10;
+
+    nCellsBetweenLevels 3;
+
+    features
+    (
+        {
+            file "car.eMesh";
+            level $featureLevel;
+        }
+    );
+
+    refinementSurfaces
+    {
+        car
+        {
+            level $surfaceLevels;
+
+            patchInfo
+            {
+                type wall;
+                inGroups (carGroup);
+            }
+        }
+    }
+
+    resolveFeatureAngle 30;
+
+    refinementRegions
+    {
+        underbodyBox
+        {
+            mode inside;
+            levels ((1E15 $underbodyLevel));
+        }
+
+        nearBox
+        {
+            mode inside;
+            levels ((1E15 $nearLevel));
+        }
+
+        wakeBox
+        {
+            mode inside;
+            levels ((1E15 $wakeLevel));
+        }
+    }
+
+    locationInMesh $locationInMesh;
+
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch 3;
+
+    tolerance 2.0;
+
+    nSolveIter 30;
+
+    nRelaxIter 5;
+
+    nFeatureSnapIter 10;
+
+    implicitFeatureSnap false;
+
+    explicitFeatureSnap true;
+
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes true;
+
+    layers
+    {
+        "(ground|car_.*)"
+        {
+            nSurfaceLayers $surfaceLayers;
+        }
+    }
+
+    expansionRatio 1.2;
+
+    finalLayerThickness 0.4;
+
+    minThickness 0.1;
+
+    nGrow 0;
+
+    featureAngle 60;
+
+    slipFeatureAngle 30;
+
+    nRelaxIter 3;
+
+    nSmoothSurfaceNormals 1;
+
+    nSmoothNormals 3;
+
+    nSmoothThickness 10;
+
+    maxFaceThicknessRatio 0.5;
+
+    maxThicknessToMedialRatio 0.3;
+
+    minMedialAxisAngle 90;
+
+    nBufferCellsNoExtrude 0;
+
+    nLayerIter 50;
+}
+
+meshQualityControls
+{
+    #include "meshQualityDict"
+
+    nSmoothScale 4;
+    errorReduction 0.75;
+}
+
+writeFlags
+(
+);
+
+mergeTolerance 1e-6;

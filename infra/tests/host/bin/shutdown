@@ -1,0 +1,3 @@
+#!/bin/sh
+mkdir -p /s3/_calls
+echo "$*" >> /s3/_calls/shutdown

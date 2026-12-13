@@ -1,0 +1,35 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2606                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Configuration of the OpenFOAM v2606 pressure function object
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      pressureCoefficient;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+pressureCoefficient
+{
+    type            pressure;
+    libs            (fieldFunctionObjects);
+    mode            staticCoeff;
+    result          Cp;
+
+    p               p;
+    U               U;
+    rho             rhoInf;
+    rhoInf          $airDensity;
+    pInf            0;
+    UInf            $flowVelocity;
+
+    executeControl  onEnd;
+    writeControl    none;
+}

@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+import shutil, sys
+from pathlib import Path
+
+STORE = Path("/s3")
+METADATA = STORE / "_metadata"
+
+def resolve(location):
+    return STORE / location.removeprefix("s3://") if location.startswith("s3://") else Path(location)
+
+args = sys.argv[1:]
+def metadata_file(location):
+    return METADATA / location.removeprefix("s3://")
+
+if args[:2] == ["s3api", "head-object"]:
+    bucket, key = args[args.index("--bucket") + 1], args[args.index("--key") + 1]
+    if not (STORE / bucket / key).is_file():
+        sys.exit(255)
+    if "--query" in args:
+        stored = metadata_file(f"{bucket}/{key}")
+        print(stored.read_text() if stored.is_file() else "None")
+    sys.exit(0)
+source, target = resolve(args[2]), resolve(args[3])
+if args[:2] == ["s3", "cp"]:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    if "--metadata" in args:
+        stored = metadata_file(args[3])
+        stored.parent.mkdir(parents=True, exist_ok=True)
+        stored.write_text(args[args.index("--metadata") + 1].split("=", 1)[1])
+elif args[:2] == ["s3", "sync"]:
+    names = {p.relative_to(source) for p in source.rglob("*") if p.is_file() and p.suffix != ".part"} if source.is_dir() else set()
+    for name in names:
+        destination = target / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        origin = source / name
+        if (
+            not destination.is_file()
+            or destination.stat().st_size != origin.stat().st_size
+            or origin.stat().st_mtime > destination.stat().st_mtime
+        ):
+            shutil.copyfile(origin, destination)
+    if "--delete" in args and target.is_dir():
+        for stale in [p for p in target.rglob("*") if p.is_file() and p.relative_to(target) not in names]:
+            stale.unlink()
+else:
+    sys.exit(f"unexpected aws call: {args}")
