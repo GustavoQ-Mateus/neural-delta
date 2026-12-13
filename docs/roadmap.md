@@ -22,6 +22,7 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 - **Marcos 2 a 5**, conforme a visão. As regras de corrida vêm da Section B [Sporting] 2026 Issue 09.
 - **Regulamento de 2027.** Spec própria com ADR que substitui a 0008, listando o que muda e refazendo a validação com a telemetria de 2027.
 - **Ar sujo e vácuo**, se a corrida precisar, com CFD de dois carros.
+- **Modelo substituto da CFD.** Uma rede neural treinada com os resultados da CFD do projeto, que prevê os coeficientes de uma geometria nova em segundos, sem rodar a CFD de novo. Entra com spec própria, com o erro medido contra a CFD num conjunto de avaliação fixo e com as referências públicas do método.
 
 ## Cobertura prevista
 Marco em que cada tecnologia está prevista para entrar. É previsão, não compromisso: cada item só entra pela spec que o usar, com o problema que ele resolve naquele momento, e a lista de fora do escopo da `docs/produto/visao.md` continua valendo até lá. Item que mexe numa decisão aceita entra com a ADR que a substitui.
