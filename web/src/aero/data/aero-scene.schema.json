@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GustavoQ-Mateus/neural-delta/blob/main/docs/contratos/aero-scene.schema.json",
+  "title": "AeroScene",
+  "description": "Index of the 3D aerodynamics scene, written by the post-processing command as web/public/aero/scene.json and read by the web. File paths are relative to this document. Positions are in meters, in the glTF frame: +Y up, +Z towards the front of the car, +X to the driver's left. From the FIA frame of article C2.1, in millimeters, x_gltf = -Y_fia / 1000, y_gltf = Z_fia / 1000 and z_gltf = -X_fia / 1000. The scene files together stay under 10 MB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provenance", "reference", "modes", "mode_transition_seconds"],
+  "properties": {
+    "schema_version": {
+      "description": "Version of this contract. A breaking change bumps the major number.",
+      "const": "1.0.0"
+    },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "reference": { "$ref": "#/$defs/reference" },
+    "modes": {
+      "description": "One entry per active aerodynamics position of the 2026 regulations.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["CORNER_MODE", "STRAIGHT_MODE"],
+      "properties": {
+        "CORNER_MODE": { "$ref": "#/$defs/mode" },
+        "STRAIGHT_MODE": { "$ref": "#/$defs/mode" }
+      }
+    },
+    "mode_transition_seconds": {
+      "description": "Time to switch between modes, at most 0.4 s by articles C3.10.10 and C3.11.6.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 0.4
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "relative_path": {
+      "description": "POSIX path relative to scene.json, without '..' segments.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!\\.\\.?(/|$))(?!.*/\\.\\.?(/|$))[^/\\\\]+(/[^/\\\\]+)*$"
+    },
+    "origin": {
+      "description": "Whether the element comes from a calculation or is an illustration. The web labels every illustration as such.",
+      "enum": ["computed", "illustration"]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regulation_edition",
+        "geometry_version",
+        "generator_git_commit",
+        "generated_at"
+      ],
+      "properties": {
+        "regulation_edition": {
+          "description": "Regulation edition the geometry follows, such as 2026-C-Iss21.",
+          "type": "string",
+          "minLength": 1
+        },
+        "geometry_version": {
+          "description": "Version of the geometry generator that built the car.",
+          "type": "string",
+          "minLength": 1
+        },
+        "generator_git_commit": {
+          "description": "Commit of the code that wrote this scene.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "generated_at": {
+          "description": "Generation time in UTC, in the form YYYY-MM-DDTHH:MM:SSZ.",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "reference": {
+      "description": "Values that turn the coefficients into forces.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference_area", "reference_speed", "air_density"],
+      "properties": {
+        "reference_area": {
+          "description": "Reference area in square meters, the same one used by forceCoeffs.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reference_speed": {
+          "description": "Free stream speed of the CFD run, in meters per second.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "air_density": {
+          "description": "Air density in kilograms per cubic meter.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geometry",
+        "lift_coefficient",
+        "drag_coefficient",
+        "force_curve",
+        "streamlines",
+        "pressure_map",
+        "wake",
+        "cfd"
+      ],
+      "properties": {
+        "geometry": {
+          "description": "Car in this mode as binary glTF. The flaps differ between modes, so each mode has its own file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": { "$ref": "#/$defs/relative_path" },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "lift_coefficient": {
+          "description": "Lift coefficient from forceCoeffs, negative when the air pushes the car down.",
+          "type": "number"
+        },
+        "drag_coefficient": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "force_curve": {
+          "description": "Downforce and drag from the force model over the speed range the web offers, sorted by speed. The web interpolates and never computes forces itself.",
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["speed", "downforce", "drag"],
+            "properties": {
+              "speed": {
+                "description": "Meters per second.",
+                "type": "number",
+                "minimum": 0
+              },
+              "downforce": {
+                "description": "Newtons, positive when pushing the car down.",
+                "type": "number"
+              },
+              "drag": {
+                "description": "Newtons.",
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "streamlines": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "lines"],
+          "properties": {
+            "origin": { "$ref": "#/$defs/origin" },
+            "lines": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/streamline" }
+            }
+          }
+        },
+        "pressure_map": {
+          "description": "Surface pressure coefficient stored per vertex in the mode's glTF, under the application specific attribute named here.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "attribute", "minimum", "maximum"],
+          "properties": {
+            "origin": { "$ref": "#/$defs/origin" },
+            "attribute": { "const": "_PRESSURE_COEFFICIENT" },
+            "minimum": { "type": "number" },
+            "maximum": { "type": "number" }
+          }
+        },
+        "wake": {
+          "description": "Plane behind the car, normal to Z, sampled on a regular grid. Values are the local speed divided by reference_speed, row by row from minimum Y and minimum X.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "z", "x_range", "y_range", "columns", "rows", "speed_ratio"],
+          "properties": {
+            "origin": { "$ref": "#/$defs/origin" },
+            "z": { "type": "number" },
+            "x_range": { "$ref": "#/$defs/range" },
+            "y_range": { "$ref": "#/$defs/range" },
+            "columns": { "type": "integer", "minimum": 2 },
+            "rows": { "type": "integer", "minimum": 2 },
+            "speed_ratio": {
+              "description": "rows times columns values, which JSON Schema cannot check and the scene test does.",
+              "type": "array",
+              "items": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "cfd": {
+          "description": "Run that produced the computed elements of this mode.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mlflow_run_id", "openfoam_version", "mesh_cell_count", "result_sha256"],
+          "properties": {
+            "mlflow_run_id": { "type": "string", "minLength": 1 },
+            "openfoam_version": { "type": "string", "minLength": 1 },
+            "mesh_cell_count": { "type": "integer", "minimum": 1 },
+            "result_sha256": {
+              "description": "Hash of the raw CFD result recorded in the data manifest.",
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    },
+    "streamline": {
+      "description": "One streamline as flat coordinates x0, y0, z0, x1, y1, z1 and so on, with one speed ratio per point.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points", "speed_ratio"],
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 6,
+          "items": { "type": "number" }
+        },
+        "speed_ratio": {
+          "description": "Local speed divided by reference_speed, one per point, so points has three times as many items. The scene test checks it.",
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "range": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}
