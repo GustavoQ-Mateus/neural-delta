@@ -5,9 +5,13 @@ description = "Racing simulator in which neural networks drive cars with real ph
 license = "MIT"
 requires-python = "==3.14.*"
 dependencies = [
+    "build123d==0.14.0",
     "mlflow==3.18.0",
+    "numpy==2.5.5",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "pygltflib==1.16.5",
+    "scipy==1.18.1",
     "structlog==26.1.0",
     "typer==0.29.3",
 ]
@@ -17,6 +21,7 @@ neural-delta = "neural_delta.cli.app:main"
 
 [dependency-groups]
 dev = [
+    "build123d[stubs]==0.14.0",
     "import-linter==2.17",
     "jsonschema==4.26.0",
     "pyright==1.1.414",
@@ -38,9 +43,11 @@ select = ["B", "E", "F", "I", "N", "SIM", "UP", "W"]
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
+extraPaths = ["src", "tests/support"]
 
 [tool.pytest]
 testpaths = ["tests"]
+pythonpath = ["tests/support"]
 addopts = ["--import-mode=importlib", "--strict-markers"]
 markers = [
     "integration: uses a real MLflow store on SQLite",
@@ -67,6 +74,9 @@ forbidden_modules = [
     "neural_delta.telemetry",
     "mlflow",
     "torch",
+    "build123d",
+    "OCP",
+    "scipy",
     "aiohttp",
     "boto3",
     "botocore",
@@ -103,6 +113,20 @@ forbidden_modules = [
     "tarfile",
     "tempfile",
     "zipfile",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain contexts do not depend on geometry or CFD results"
+type = "forbidden"
+source_modules = [
+    "neural_delta.aero",
+    "neural_delta.driving",
+    "neural_delta.track",
+    "neural_delta.vehicle",
+]
+forbidden_modules = [
+    "neural_delta.cfd_results",
+    "neural_delta.geometry",
 ]
 
 [[tool.importlinter.contracts]]
