@@ -1,6 +1,6 @@
 set -e
 cp /host/bin/* /usr/local/bin/
-chmod +x /usr/local/bin/aws /usr/local/bin/docker /usr/local/bin/shutdown /usr/local/bin/dnf /usr/local/bin/systemctl /usr/local/bin/curl
+chmod +x /usr/local/bin/aws /usr/local/bin/docker /usr/local/bin/shutdown /usr/local/bin/dnf /usr/local/bin/systemctl /usr/local/bin/curl /usr/local/bin/sleep
 mkdir -p /opt/nd/input /opt/nd/source
 binaries=$(dirname "$(find /usr/lib/openfoam -name checkMesh -type f | head -1)")
 if [ -n "${ND_TEST_FAIL_CHECKMESH:-}" ]; then
