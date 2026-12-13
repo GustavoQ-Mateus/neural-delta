@@ -13,6 +13,10 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 | 0.5.0 | Aprende por imitação | Ambiente Gymnasium, observação, ação e recompensa, e um piloto virtual que aprende a completar a volta copiando a telemetria | Agrupa com a 0.6.0 |
 | 0.6.0 | Volta rápida, Marco 1 | O piloto melhora sozinho, por neuroevolução ou reforço, decidido na spec. Traçado e tempo comparados com a volta real no mesmo gráfico, meta de erro dos requisitos não funcionais e a volta vista no navegador | Post, Marco 1 |
 
+## Riscos conhecidos para as próximas specs
+- **Validação física da aerodinâmica, na 0.4.0.** A CFD da 0.2.0 dá, no modo de curva, Cd 0,741 e Cl -0,287, ou seja, cerca de 0,39 N de carga para cada N de arrasto, bem abaixo de um carro de fórmula real. A 0.4.0 testa os coeficientes contra a telemetria: a velocidade máxima nas retas mede o arrasto, e a velocidade nas curvas mede a carga. A spec traz critério de aceite para as duas comparações, separadas, e o resultado é registrado mesmo se reprovar. Se o carro ficar lento nas curvas, a decisão entre melhorar a geometria, com nova CFD, ou calibrar os coeficientes pela telemetria vem numa ADR, e o README diz qual foi feita.
+- **Critério de convergência da CFD.** Na 0.2.1, a `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078, e o CA-06 reprovou no Cl por 5,95% do Cd contra 5%. A próxima spec que rodar CFD revê o teste de estacionariedade e o número de iterações a partir desses dados.
+
 ## Depois do Marco 1, ainda sem ordem
 - **Termodinâmica de pista e pneu.** Temperatura da pista e do ar, aquecimento e resfriamento do pneu, janela de operação de cada composto e desgaste calibrado pela queda real do tempo de volta.
 - **Marcos 2 a 5**, conforme a visão. As regras de corrida vêm da Section B [Sporting] 2026 Issue 09.
