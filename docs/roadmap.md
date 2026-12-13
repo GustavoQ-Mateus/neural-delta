@@ -22,6 +22,7 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 - **Marcos 2 a 5**, conforme a visão. As regras de corrida vêm da Section B [Sporting] 2026 Issue 09.
 - **Regulamento de 2027.** Spec própria com ADR que substitui a 0008, listando o que muda e refazendo a validação com a telemetria de 2027.
 - **Ar sujo e vácuo**, se a corrida precisar, com CFD de dois carros.
+- **Visual da cena aerodinâmica.** Pressão em escala de cor contínua e perceptualmente uniforme em toda a superfície, linhas de corrente contínuas coloridas pela velocidade do ar, linhas semeadas nas rodas e nas pontas das asas para mostrar os vórtices, e acabamento visual do carro que não altere a geometria da CFD. Tudo vindo do resultado calculado, dentro do teto de tamanho da cena, com um sinal além da cor para acessibilidade. Para posts e README, renders estáticos e vídeo feitos com o ParaView a partir do mesmo resultado. Os ajustes de interface que o autor listar entram aqui.
 - **Modelo substituto da CFD.** Uma rede neural treinada com os resultados da CFD do projeto, que prevê os coeficientes de uma geometria nova em segundos, sem rodar a CFD de novo. Entra com spec própria, com o erro medido contra a CFD num conjunto de avaliação fixo e com as referências públicas do método.
 
 ## Cobertura prevista
