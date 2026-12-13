@@ -19,8 +19,6 @@ import type { ScenePalette } from "./scene-palette";
 import { Streamlines } from "./streamlines";
 import { WakePlane } from "./wake-plane";
 
-const FLOOR_WIDTH = 4.4;
-
 export type SceneContentProps = {
   data: LoadedScene;
   mode: Mode;
@@ -64,9 +62,9 @@ export function SceneContent(props: SceneContentProps) {
         durationSeconds={reducedMotion ? 0 : scene.mode_transition_seconds}
         blendRef={blendRef}
       />
-      <OrbitCamera bounds={extents.view} keyboardTarget={keyboardTarget} resetRequest={resetRequest} />
+      <OrbitCamera points={extents.framed} keyboardTarget={keyboardTarget} resetRequest={resetRequest} />
       <mesh position={extents.floor.position} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[FLOOR_WIDTH, extents.floor.length]} />
+        <planeGeometry args={[extents.floor.width, extents.floor.length]} />
         <meshBasicMaterial color={palette.floor} />
       </mesh>
       {MODES.map((name, index) => {
