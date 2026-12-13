@@ -172,6 +172,15 @@ Os fps continuam dentro do critério. O limite de 3 s **não se confirma nesta r
 
 **Resultado: CA-13 passa.** A folga no tempo até interativo é pequena, 0,07 s no pior caso, menor que os 0,37 s da medição anterior ao enquadramento. A comparação alternada entre o build anterior e o novo não mostrou diferença, mas foi feita com carga; nada foi isolado sobre a origem dessa variação entre sessões.
 
+#### Correções do code review
+
+- O apontamento de que a textura da esteira (61x38) falharia no WebGL não se confirmou: no navegador o envio sai com `UNPACK_ALIGNMENT` 1 (padrão do `DataTexture` do three) e sem erro, e as isolinhas aparecem. O mesmo envio com alinhamento 4 dá `INVALID_OPERATION`. Sem mudança no código.
+- Cada `glb` agora é conferido contra o `sha256` de `scene.json` antes de ser lido (`a0ea0f7`). O digest leva de 7,4 a 8,3 ms por carro. Série alternada a 50 Mbit/s, 10 execuções de cada build, máquina sem carga: antes de 2,17 a 2,53 s (mediana 2,22 s), depois de 2,17 a 2,66 s (mediana 2,27 s), nenhuma acima de 3 s. A diferença fica dentro da variação entre execuções.
+- Repetição sobre o build de `a0ea0f7`, sem Docker, mas com Opera, Spotify e Discord abertos além do VS Code (CPU entre 18% e 56% antes das séries): primeiro quadro a 50 Mbit/s, 17 execuções, de 2,45 a 3,13 s, mediana 2,75 s, **2 acima de 3 s**. Fps sem limite de rede, 5 execuções de 10 s: de 59,7 a 59,8, p99 de até 17 ms, primeiro quadro de 0,52 a 0,56 s.
+- Alternada com o build anterior ao hash nas mesmas condições, 12 execuções de cada: com hash mediana 2,78 s (1 acima de 3 s), sem hash mediana 2,80 s (nenhuma). O hash não explica o tempo maior. O limite de 3 s **não se confirma com essa carga**; a única série desta versão com a máquina sem carga (10 execuções) ficou em até 2,66 s. Falta uma série de 15 ou mais só com o VS Code aberto.
+- Verificação de `web/` na máquina (Node 24.14.0, não o 26.14.0 do projeto): lint, prettier, `tsc`, 115 testes e build sem falha. A rodada em contêiner foi interrompida (código 4) e não foi repetida.
+- `crypto.subtle` só existe em contexto seguro: publicado em HTTP sem TLS (fora de `localhost`), a cena falharia como erro de geometria.
+
 ### CA-14, tamanho e contrato
 `published-scene.test.ts` confere o teto de 10.000.000 bytes de `web/public/aero/`, o contrato, que não é a fixture, o SHA-256 dos glb e o atributo de pressão.
 

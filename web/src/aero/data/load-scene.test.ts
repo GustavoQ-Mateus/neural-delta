@@ -36,6 +36,14 @@ describe("loadScene", () => {
     await expect(loading).rejects.toMatchObject({ problem });
   });
 
+  it("car that parses but differs from the published hash is reported as geometry", async () => {
+    const otherCar = files.get("test-fixture-straight.glb");
+
+    const loading = loadScene(SCENE_URL, serving({ "test-fixture-corner.glb": new Response(otherCar?.slice()) }));
+
+    await expect(loading).rejects.toMatchObject({ problem: "geometry", message: expect.stringContaining("sha256") });
+  });
+
   it("network failure is reported as unreachable", async () => {
     const loading = loadScene(SCENE_URL, () => Promise.reject(new TypeError("Failed to fetch")));
 
