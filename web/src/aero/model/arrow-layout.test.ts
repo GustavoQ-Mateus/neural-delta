@@ -49,3 +49,19 @@ describe("separateLabels", () => {
     expect(tops[1] - tops[0]).toBeGreaterThanOrEqual(30);
   });
 });
+
+describe("separateLabels side by side", () => {
+  it("labels in different columns keep their own height", () => {
+    const view = { width: 800, height: 600 };
+
+    const [first, second] = separateLabels(
+      [
+        { x: 100, y: 300, width: 80, height: 40 },
+        { x: 400, y: 305, width: 80, height: 40 },
+      ],
+      view,
+    );
+
+    expect([first.top, second.top]).toEqual([242, 247]);
+  });
+});
