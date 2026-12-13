@@ -76,3 +76,27 @@ O total fica perto de US$ 15, contra o orçamento de US$ 20 por mês. A duraçã
 - Flyvbjerg e Petersen, Error estimates on averages of correlated data, Journal of Chemical Physics 91(1), 461 a 466, 1989, https://doi.org/10.1063/1.457480.
 
 ## Changelog
+
+Entregue no mesmo PR da spec 0.2.0. Execuções sob demanda na c7a.16xlarge em us-east-1, geometria 1.0.2, 7000 iterações cada: `CORNER_MODE` `standard` e `STRAIGHT_MODE` `standard` em 2026-12-09 e `CORNER_MODE` `fine` em 2026-12-10. O custo está no changelog da 0.2.0.
+
+**Exceção autorizada pelo autor em 2026-12-13.** O CA-05, o CA-06 e o CA-10 não passam, e o autor autorizou abrir o PR assim, sem spec nova, com a correção registrada em `docs/roadmap.md`, em "Correção da CFD".
+
+### Resultado de cada critério
+Números do relatório do pós-processamento, com `2u` entre parênteses.
+
+| Id | Resultado | Números |
+|---|---|---|
+| CA-05 | Reprovado na `standard` da curva, só na estacionariedade do Cl. Passa na `fine` da curva e na `standard` da reta | Curva `standard`: Cd 0,712861 (0,001206), Cl -0,331494 (0,005404), metades do Cl diferem 0,011857 contra o limite de 0,007819. Curva `fine`: Cd 0,741257 (0,001235), Cl -0,287375 (0,006692). Reta `standard`: Cd 0,702581 (0,001381), Cl -0,163468 (0,002408). Razão dos resíduos entre 0,94 e 1,01 em todas |
+| CA-06 | Reprovado. O Cd passa e o Cl não, e a `standard` não passou no CA-05 | Diferença do Cd de 3,831% e do Cl de 5,952% do Cd da `fine`, contra 5% |
+| CA-10 | Reprovado pela regra, porque a `standard` da curva não passou no CA-05. As diferenças passam com folga | Arrasto 0,010279 contra o limiar de 0,001834. Carga 0,168026 contra 0,005916 |
+
+### Escopo
+1. `MESH_LEVELS` com 7000 iterações nas malhas `standard` e `fine`, em `cfd/nd_cfd/settings.py`.
+2. Resultado e checkpoint levam a chave de configuração do caso, o sha256 dos arquivos de origem, e o executor ignora os de outra configuração, provado em `cfd/tests/test_configuration.py` e `cfd/tests/test_run.py`. Nas execuções reais, o checkpoint antigo da `fine` foi ignorado e a malha refeita.
+3. Pós-processamento com médias de lotes, estacionariedade e os limites novos, em `sim/`, testado com séries sintéticas em `sim/tests/cfd_results/test_convergence.py` e `sim/tests/cfd_results/test_comparison.py`.
+4. O relatório e o README apresentam os coeficientes como média de iterações de um solver permanente, com `2u`.
+5. Scripts da investigação em `cfd/diagnostics/`, com README.
+
+### Não verificado
+- A retomada por checkpoint na AWS, que a seção de custo previa testar na `standard` da curva. O autor decidiu não testar, em 2026-12-09.
+- O comparativo de malhas do modo de reta, que não tem execução `fine`.
