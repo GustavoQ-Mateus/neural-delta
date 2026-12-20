@@ -40,8 +40,9 @@ data "aws_iam_policy_document" "runner" {
 }
 
 resource "aws_iam_role" "runner" {
-  name               = "${local.name}-runner"
-  assume_role_policy = data.aws_iam_policy_document.assume.json
+  name                 = "${local.name}-runner"
+  assume_role_policy   = data.aws_iam_policy_document.assume.json
+  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${local.name}-runner-boundary"
 }
 
 resource "aws_iam_role_policy" "runner" {

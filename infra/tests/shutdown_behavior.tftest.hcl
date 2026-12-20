@@ -18,6 +18,13 @@ mock_provider "aws" {
       default_cores = 64
     }
   }
+
+  mock_data "aws_caller_identity" {
+    defaults = {
+      account_id = "111111111111"
+      arn        = "arn:aws:sts::111111111111:assumed-role/neural-delta-operator/session"
+    }
+  }
 }
 
 variables {
@@ -71,5 +78,42 @@ run "on_demand_plan_sends_terminate" {
   assert {
     condition     = length(aws_ec2_tag.spot_request) == 0
     error_message = "The on demand plan has no spot request to tag."
+  }
+}
+
+run "root_is_refused" {
+  command = plan
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = {
+      account_id = "111111111111"
+      arn        = "arn:aws:iam::111111111111:root"
+    }
+  }
+
+  expect_failures = [data.aws_caller_identity.current]
+}
+
+run "a_user_outside_the_operator_role_is_refused" {
+  command = plan
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = {
+      account_id = "111111111111"
+      arn        = "arn:aws:iam::111111111111:user/author"
+    }
+  }
+
+  expect_failures = [data.aws_caller_identity.current]
+}
+
+run "runner_role_is_bounded" {
+  command = plan
+
+  assert {
+    condition     = aws_iam_role.runner.permissions_boundary == "arn:aws:iam::111111111111:policy/neural-delta-cfd-runner-boundary"
+    error_message = "The runner role must carry the boundary created by the bootstrap."
   }
 }
