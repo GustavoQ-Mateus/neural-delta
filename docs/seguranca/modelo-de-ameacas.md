@@ -17,6 +17,7 @@ Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as
 | Bucket `neural-delta-cfd-<conta>` | Entrada, checkpoint, resultado e log da CFD. Adulterado, o projeto publica forças que não calculou |
 | Bucket `neural-delta-tfstate-<conta>` | Estado da pilha de execução, com identificadores da conta. O e-mail dos alertas fica só no estado local da pilha de vida longa |
 | Papel `neural-delta-cfd-runner` | Credencial que a instância usa enquanto está ligada |
+| Papel `neural-delta-operator` | Credencial temporária que o autor assume para rodar o Terraform de `infra/` e o `nd_cloud` |
 
 ## Fronteiras de confiança
 1. Contribuição externa entrando por PR.
@@ -49,8 +50,8 @@ Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as
 ## Ameaças da conta AWS, 0.2.0
 | Id | Categoria | Ameaça | Mitigação | Onde verificar |
 |---|---|---|---|---|
-| A-16 | Falsificação | Credencial da conta vazada ou commitada | Só sessão temporária, entregue ao Terraform na janela aberta. Nenhuma chave no repositório, no CI ou na instância. gitleaks no CI e `*.tfstate` e `*.tfvars.json` fora do git | `docs/operacao/cfd-na-aws.md`, `infra/.gitignore` |
-| A-17 | Falsificação | Execução paga na conta errada | O comando mostra a conta ativa e pede confirmação antes de estimar e de aplicar | `infra/nd_cloud/up.py`, teste |
+| A-16 | Falsificação | Credencial da conta vazada ou commitada | Nenhuma chave de longa duração. O autor entra por `aws login` com usuário IAM e o projeto assume o papel `neural-delta-operator` por perfil com `role_arn`, sem credencial no terminal. Nenhuma chave no repositório, no CI ou na instância. Hooks do agente, `pre-commit` e `pre-push` com gitleaks, gitleaks no CI e tfstate, tfvars, tfplan e `backend.hcl` fora do git | `docs/operacao/cfd-na-aws.md`, `.githooks/`, `.gitignore` |
+| A-17 | Falsificação | Execução paga na conta errada ou como root | O `nd_cloud` recusa root, conta diferente de `ND_AWS_ACCOUNT_ID` e identidade fora do papel do projeto, e o Terraform de `infra/` recusa root e identidade fora do papel. O comando mostra a conta mascarada e pede confirmação antes de estimar e de aplicar | `infra/nd_cloud/shell.py`, `infra/storage.tf`, testes |
 | A-18 | Elevação de privilégio | Papel da instância usado para mexer em outra coisa da conta | O papel só lista o bucket do projeto, lê `source/`, `inputs/`, `checkpoints/` e `results/`, grava `checkpoints/`, `results/` e `logs/` e apaga só `checkpoints/` | `infra/iam.tf` |
 | A-19 | Elevação de privilégio | Código no contêiner lendo a credencial da instância | IMDSv2 obrigatório com limite de um salto e contêiner com `--network none` e usuário não root | `infra/compute.tf`, `infra/templates/run-jobs.sh.tftpl` |
 | A-20 | Adulteração | Acesso à instância pela internet | Grupo de segurança sem nenhuma regra de entrada, sem par de chaves SSH e sem SSM | `infra/compute.tf` |
@@ -58,6 +59,8 @@ Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as
 | A-22 | Divulgação | Bucket exposto ou tráfego em claro | Bloqueio de acesso público, política que nega HTTP, criptografia SSE-S3 e versionamento nos dois buckets | `infra/storage.tf`, `infra/bootstrap/main.tf` |
 | A-23 | Repúdio | Resultado da nuvem sem origem conhecida | `case-meta.json` com commit do caso, hash do STL, versão do pacote e imagem base. O `up` recusa `cfd/` com alteração não commitada. O hash do resultado vai para o manifesto | `cfd/OUTPUT.md` |
 | A-24 | Negação de serviço, no bolso | Instância esquecida ligada ou repetindo erro | A instância se encerra ao terminar, ao falhar e no tempo máximo de 8 horas, nada religa sozinho, alerta de orçamento que ignora créditos e comando que confere sobras | `infra/templates/run-jobs.sh.tftpl`, `infra/bootstrap/main.tf`, `infra/nd_cloud/leftovers.py` |
+| A-25 | Elevação de privilégio | Papel do operador criando um papel de instância com mais poder e se promovendo por ele | O operador só cria e altera o papel `neural-delta-cfd-runner` com o limite `neural-delta-cfd-runner-boundary`, só passa esse papel para a EC2 e só lança c7a com a tag do projeto. A confiança do papel aceita só o usuário IAM do autor | `infra/bootstrap/operator.tf`, `infra/iam.tf` |
+| A-26 | Divulgação | ID da conta em print, changelog ou README | A saída do `nd_cloud` mascara a conta e não mostra ARN. A documentação usa `<conta>` | `infra/nd_cloud/shell.py`, `docs/operacao/cfd-na-aws.md` |
 
 ### Exceções do scanner, aprovadas pelo autor em 2026-12-08
 | Regra | Onde | Motivo |

@@ -1,11 +1,11 @@
 # Runbook, CFD na AWS
 
-Como subir, acompanhar, retomar, baixar e derrubar a CFD, conforme as ADRs 0009 e 0011. Só o autor executa os passos que usam a conta. Todos os comandos são de PowerShell, a partir da raiz do repositório.
+Como subir, acompanhar, retomar, baixar e derrubar a CFD, conforme as ADRs 0009 e 0011. Só o autor executa os passos que usam a conta. Todos os comandos são de PowerShell, a partir da raiz do repositório, numa janela com a sessão da seção Acesso à conta.
 
 ## O que sobe
 | Pilha | Vida | Recursos |
 |---|---|---|
-| `infra/bootstrap/` | Longa, aplicada uma vez | Bucket do estado do Terraform e o alerta de orçamento de US$ 20 por mês, com avisos em 50%, 80% e 100% |
+| `infra/bootstrap/` | Longa, aplicada uma vez | Bucket do estado do Terraform, o alerta de orçamento de US$ 20 por mês, com avisos em 50%, 80% e 100%, o papel `neural-delta-operator` e o limite de permissões do papel da instância |
 | `infra/` | Só durante a execução | Uma c7a.16xlarge, com 64 núcleos e 128 GiB, em us-east-1, o bucket de entrada, checkpoint, resultado e log, o papel da instância e um grupo de segurança sem porta de entrada |
 
 A instância constrói a imagem de `cfd/`, executa os pares de modo e malha em ordem, envia o estado ao bucket e se encerra sozinha. Ela também se encerra se algo falhar ou ao fim de 8 horas.
@@ -20,7 +20,7 @@ A instância constrói a imagem de `cfd/`, executa os pares de modo e malha em o
      aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --region us-east-1
      ```
      O campo `Value` tem de ser 64 ou mais.
-  2. Se faltar, pedir o aumento, também uma vez por código:
+  2. Se faltar, pedir o aumento com o perfil do usuário do autor, também uma vez por código:
      ```powershell
      aws service-quotas request-service-quota-increase --service-code ec2 --quota-code L-34B43A08 --desired-value 64 --region us-east-1
      aws service-quotas request-service-quota-increase --service-code ec2 --quota-code L-1216C47A --desired-value 64 --region us-east-1
@@ -37,34 +37,80 @@ A instância constrói a imagem de `cfd/`, executa os pares de modo e malha em o
   ```
   O campo `IncludeCredit` tem de ser `false`. No console, em Billing and Cost Management, Budgets, `neural-delta-monthly`, Edit, Advanced options, a caixa Credits fica desmarcada. O alerta avisa e não para o gasto, e o Budgets atualiza os valores a cada 8 a 24 horas.
 
-### Sessão temporária
-Nunca use chave de longa duração. Abra a sessão com `aws login`, ou `aws sso login` se a conta usar o IAM Identity Center, e entregue as credenciais temporárias ao Terraform só nesta janela. O `aws login` pede a versão 2.32.0 ou mais nova da CLI.
+### Acesso à conta
+Nunca use chave de longa duração, nem o root. A conta segue o `AWS_CONTA.md` do padrão de projetos do autor. Nenhum perfil pessoal, número de conta ou ARN entra no repositório, então os exemplos usam `<perfil-do-autor>` e `<conta>`.
 
-Se o perfil `default` já tem chave de acesso, o `aws login` recusa. Use um perfil nomeado, que o `export-credentials` lê do mesmo jeito:
+| Quem | Como entra | Para quê |
+|---|---|---|
+| Usuário IAM do autor, com MFA e sem chave de acesso | `aws login --profile <perfil-do-autor>` | Aplicar o `infra/bootstrap/`, pedir aumento de cota e administrar a conta |
+| Papel `neural-delta-operator`, criado pelo bootstrap | Perfil `neural-delta`, que assume o papel sozinho | Todo o resto, ou seja `nd_cloud`, `terraform` de `infra/` e os comandos `aws` deste runbook |
 
-```powershell
-aws login --profile neural-delta
-Remove-Item Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN, Env:AWS_CREDENTIAL_EXPIRATION -ErrorAction SilentlyContinue
-aws configure export-credentials --profile neural-delta --format powershell | Invoke-Expression
-aws sts get-caller-identity
-$env:AWS_SESSION_TOKEN.Length
+O `nd_cloud` recusa o root, conta diferente de `ND_AWS_ACCOUNT_ID` e qualquer identidade que não seja o papel `neural-delta-operator`. O Terraform de `infra/` recusa o root e qualquer identidade fora desse papel no `plan` e no `apply`. O bootstrap recusa tudo que não seja um usuário IAM, porque quem o aplica vira o único que pode assumir o papel.
+
+#### Perfis, uma vez
+Depois do passo 1, monte no `~/.aws/config` os três perfis abaixo. A credencial temporária nunca aparece no terminal, e nada é gravado no `~/.aws/credentials`. O `aws login` pede a AWS CLI 2.32.0 ou mais nova.
+
+```ini
+[profile <perfil-do-autor>]
+login_session = <preenchido pelo aws login>
+region = us-east-1
+
+[profile <perfil-do-autor>-processo]
+credential_process = aws configure export-credentials --profile <perfil-do-autor> --format process
+
+[profile neural-delta]
+role_arn = <saída operator_role_arn do bootstrap>
+source_profile = <perfil-do-autor>-processo
+region = us-east-1
 ```
 
-A segunda linha é obrigatória a cada nova sessão. As quatro variáveis ficam na janela depois do `export-credentials` anterior e têm precedência sobre o perfil, então um novo `aws login` sozinho deixa a janela com o token vencido. A credencial temporária vence no meio de uma execução longa, e isso já aconteceu, então os comandos da AWS passam a falhar por credencial expirada. Nesse caso, repita as quatro linhas na ordem acima, sem pular a limpeza, e rode o comando de novo. A instância não depende da janela, porque ela roda sozinha com o próprio papel, e perder a sessão não interrompe a simulação.
+Se o perfil `neural-delta` já existe como sessão de `aws login`, apague esse perfil antes, porque nas execuções de 2026-12-09 e 2026-12-10 ele era o login do root. Não deixe nenhum perfil `default`.
 
-Confira que a conta mostrada é a sua conta pessoal antes de qualquer passo. O `AWS_SESSION_TOKEN` tem de estar preenchido, porque credencial temporária sempre traz token, e o `Arn` não pode ser o de um usuário que ainda tem chave de longa duração. Sem token, pare e refaça o login. As variáveis exportadas valem só nesta janela e têm precedência sobre o perfil `default`. Feche a janela ao terminar.
+#### Cada sessão
+```powershell
+aws login --profile <perfil-do-autor>
+Remove-Item Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN, Env:AWS_CREDENTIAL_EXPIRATION -ErrorAction SilentlyContinue
+$env:AWS_PROFILE = "neural-delta"
+$env:ND_AWS_ACCOUNT_ID = "<conta>"
+aws sts get-caller-identity --query Arn --output text
+```
 
-A primeira execução na AWS, em 2026-12-09, entrou como o usuário root da conta. A documentação da AWS diz que o root não precisa de permissão extra no `aws login`, e por isso funcionou, mas o root não deve fazer o trabalho do dia a dia. Nas próximas execuções, crie um usuário IAM, anexe a ele a política gerenciada `SignInLocalDevelopmentAccess` (`arn:aws:iam::aws:policy/SignInLocalDevelopmentAccess`), que só libera as ações `signin:AuthorizeOAuth2Access` e `signin:CreateOAuth2Token`, e dê a ele as permissões do Terraform da pilha, de acordo com o privilégio mínimo. A origem está em `docs/referencias.md`.
+A última linha tem de mostrar `assumed-role/neural-delta-operator/`. A limpeza das quatro variáveis tira credencial exportada antes, que teria precedência sobre o perfil. Quando a sessão do `aws login` vence no meio de uma execução, os comandos passam a falhar por credencial expirada. Repita só o `aws login` e rode o comando de novo. A instância não depende da janela, porque roda com o próprio papel, e perder a sessão não interrompe a simulação. O `nd_cloud` mostra a conta mascarada, só com os quatro últimos dígitos, e essa é a forma que vai para o changelog. Feche a janela ao terminar.
 
-## 1. Pilha de vida longa, uma vez
-O e-mail dos alertas é informado agora e nunca é commitado.
+#### Transição até o papel existir
+Enquanto o usuário IAM do autor e o papel `neural-delta-operator` não existem na conta, e enquanto a cadeia de perfis acima não foi testada como manda a seção 4 do `AWS_CONTA.md`, o fluxo antigo continua valendo só para o autor, para aplicar o bootstrap com o usuário IAM novo:
 
 ```powershell
+aws login --profile <perfil-do-autor>
+Remove-Item Env:AWS_ACCESS_KEY_ID, Env:AWS_SECRET_ACCESS_KEY, Env:AWS_SESSION_TOKEN, Env:AWS_CREDENTIAL_EXPIRATION -ErrorAction SilentlyContinue
+aws configure export-credentials --profile <perfil-do-autor> --format powershell | Invoke-Expression
+aws sts get-caller-identity --query Arn --output text
+```
+
+O `Arn` tem de ser `:user/` do usuário IAM do autor, nunca `:root`. As variáveis exportadas valem só nesta janela e têm precedência sobre qualquer perfil. Feche a janela logo depois do bootstrap. Nesse período o `nd_cloud` recusa rodar, de propósito, porque nenhuma identidade é o papel do projeto. Quando o teste da cadeia de perfis passar, apague esta subseção.
+
+A primeira execução na AWS, em 2026-12-09, e o `destroy` de 2026-12-10 entraram como o usuário root da conta. A documentação da AWS diz que o root não precisa de permissão extra no `aws login`, e por isso funcionou, mas o root não faz o trabalho do dia a dia. O usuário IAM do autor recebe a política gerenciada `SignInLocalDevelopmentAccess` (`arn:aws:iam::aws:policy/SignInLocalDevelopmentAccess`), que só libera as ações `signin:AuthorizeOAuth2Access` e `signin:CreateOAuth2Token`, e a permissão de assumir o papel do projeto. A origem está em `docs/referencias.md`.
+
+### O que o papel pode fazer
+O papel `neural-delta-operator` fica em `infra/bootstrap/operator.tf`. Ele lê preços, cotas, a EC2 e as listas que o `leftovers` confere, usa o estado em `cfd/` no bucket de estado, cria e apaga só o bucket da execução, o papel e o perfil de instância `neural-delta-cfd-runner` e o grupo de segurança e a instância com a tag `project`, só da família c7a. O papel da instância só pode ser criado com o limite de permissões `neural-delta-cfd-runner-boundary`, também do bootstrap, que não deixa a instância fazer mais do que usar o bucket da execução. Assim o papel do operador não consegue criar um papel de instância com mais poder e se promover por ele. Pedir aumento de cota fica com o usuário do autor.
+
+## 1. Pilha de vida longa, uma vez
+Aplicada pelo usuário IAM do autor, nunca pelo root. Ela cria o bucket do estado, o alerta de orçamento, o papel `neural-delta-operator` com confiança só no usuário que aplicou e o limite de permissões do papel da instância. O e-mail dos alertas é informado agora e nunca é commitado.
+
+```powershell
+$env:AWS_PROFILE = "<perfil-do-autor>"
 terraform -chdir=infra/bootstrap init
 $env:TF_VAR_alert_email = Read-Host "E-mail dos alertas"
 terraform -chdir=infra/bootstrap apply
 Remove-Item Env:TF_VAR_alert_email
+aws configure set role_arn (terraform -chdir=infra/bootstrap output -raw operator_role_arn) --profile neural-delta
+aws configure set source_profile <perfil-do-autor>-processo --profile neural-delta
+aws configure set region us-east-1 --profile neural-delta
 ```
+
+As três últimas linhas montam o perfil `neural-delta` da seção Acesso à conta. Na transição, troque a primeira linha pelo fluxo de transição acima.
+
+A pilha já existe desde 2026-12-09, aplicada pelo root. Reaplicar com o usuário IAM só acrescenta o papel e o limite, sem recriar o bucket nem o orçamento, porque o estado local é o mesmo. O `infra/` passa a exigir o limite `neural-delta-cfd-runner-boundary`, então o `up` só funciona depois dessa reaplicação.
 
 O estado desta pilha fica em `infra/bootstrap/terraform.tfstate`, fora do git. Guarde o arquivo. Se perder, recupere com `terraform import` do bucket `neural-delta-tfstate-<conta>` e do orçamento `<conta>:neural-delta-monthly`.
 
@@ -82,7 +128,7 @@ O comando recusa rodar com alteração não commitada em `cfd/`, porque o commit
 uv run --directory infra python -m nd_cloud up --geometry-dir C:\caminho\completo\data\geometry\<versão>
 ```
 
-Ele mostra a conta e pede confirmação, consulta o preço spot do momento em cada zona, mostra a duração e o custo estimados e o teto pelo tempo máximo, pede confirmação e só então chama o `terraform apply`, que mostra o plano e pede `yes` de novo. **Copie a saída com a estimativa para o changelog da spec**, CA-04 e CA-09.
+Ele confere a identidade, mostra a conta mascarada e pede confirmação, consulta o preço spot do momento em cada zona, mostra a duração e o custo estimados e o teto pelo tempo máximo, pede confirmação e só então chama o `terraform apply`, que mostra o plano e pede `yes` de novo. **Copie a saída com a estimativa para o changelog da spec**, CA-04 e CA-09.
 
 Por padrão roda `CORNER_MODE` e `STRAIGHT_MODE` na malha `standard`. O comando mostra também os núcleos da instância, lidos da AWS, e a escala que a estimativa de duração usa: segundos por iteração medidos na instância de 64 núcleos, proporcionais ao número de células.
 
@@ -126,7 +172,7 @@ A estimativa usa a medição da `standard` na c7a.16xlarge de 64 núcleos: 0,446
 uv run --directory infra python -m nd_cloud status
 ```
 
-Mostra a conta e o papel consultados na primeira linha, o estado da instância, os resultados e checkpoints no bucket e as últimas linhas do log do solver e do log da instância. A instância leva alguns minutos instalando o Docker e construindo a imagem, e a malha é gerada antes do primeiro checkpoint. O primeiro checkpoint aparece cerca de 10 minutos depois do início do solver.
+Mostra a conta mascarada e o papel consultados na primeira linha, o estado da instância, os resultados e checkpoints no bucket e as últimas linhas do log do solver e do log da instância. A instância leva alguns minutos instalando o Docker e construindo a imagem, e a malha é gerada antes do primeiro checkpoint. O primeiro checkpoint aparece cerca de 10 minutos depois do início do solver.
 
 ## 5. Testar a interrupção e a retomada, CA-07
 1. Suba com um modo só: `... nd_cloud up --geometry-dir <pasta> --job CORNER_MODE:standard`.
@@ -164,8 +210,10 @@ Um par que já tem resultado no bucket não é recalculado.
 
 ## 7. Derrubar
 ```powershell
-terraform -chdir=infra destroy
+uv run --directory infra python -m nd_cloud destroy
 ```
+
+O comando confere a identidade antes e então chama o `terraform destroy`, que mostra o plano e pede `yes`. Não rode o `terraform destroy` direto, porque a conferência do Terraform não roda no `destroy`.
 
 As variáveis da última execução estão em `infra\run.auto.tfvars.json`, fora do git, e a pasta de geometria precisa continuar existindo.
 
@@ -174,7 +222,7 @@ As variáveis da última execução estão em `infra\run.auto.tfvars.json`, fora
 uv run --directory infra python -m nd_cloud leftovers
 ```
 
-Aceita só o bucket de estado e o orçamento `neural-delta-monthly`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. A primeira linha da saída traz a conta e o papel consultados, e a conta tem de ser a mesma da subida. Copie a saída inteira para o changelog.
+Aceita só o bucket de estado, o orçamento `neural-delta-monthly` e o papel `neural-delta-operator`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. A primeira linha da saída traz a conta mascarada e o papel consultados, e a conta tem de ser a mesma da subida. Copie a saída inteira para o changelog.
 
 ## 9. Custo, CA-09
 ### Estimativa para a c7a.16xlarge
@@ -214,6 +262,9 @@ Eles levam cerca de 3 minutos e cobrem: execução normal com resultado e deslig
 ## Quando algo der errado
 | Sintoma | O que fazer |
 |---|---|
+| `the root user is refused`, `use the project profile` ou `the session belongs to account` | A janela não está com o perfil `neural-delta` ou a conta não é a de `ND_AWS_ACCOUNT_ID`. Refaça a seção Cada sessão |
+| `set ND_AWS_ACCOUNT_ID` | Defina `$env:ND_AWS_ACCOUNT_ID` com a conta do projeto, como na seção Cada sessão |
+| `AccessDenied` com o papel `neural-delta-operator` | Falta permissão no papel. Anote a ação negada e acrescente em `infra/bootstrap/operator.tf`, sem trocar pelo root |
 | `VcpuLimitExceeded` ou `MaxSpotInstanceCountExceeded` | Cota insuficiente. Peça aumento em Service Quotas |
 | `Your query returned no results` no `data.aws_ami` | O nome da imagem fixada não existe. Liste com `aws ec2 describe-images --owners amazon --filters "Name=name,Values=al2023-ami-2023.12.*-kernel-6.12-x86_64" --query "Images[].Name" --region us-east-1` e ajuste `ami_release` |
 | Instância encerrada sem resultado | `status` mostra o log da instância, com o erro. Erro de `surfaceCheck` ou `checkMesh` é da geometria ou da malha, e o log completo está em `logs/<versão>/<modo>/<malha>/` |
