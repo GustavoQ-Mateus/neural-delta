@@ -1,13 +1,13 @@
 import hashlib
 from pathlib import Path
 
-from nd_cloud.shell import REGION, AwsCall, aws_copy, identify_account, terraform_outputs
+from nd_cloud.shell import REGION, AwsCall, aws_copy, require_operator, terraform_outputs
 
 LOG_TAIL_LINES = 12
 
 
 def show_status(aws: AwsCall) -> int:
-    print(identify_account(aws)[1])
+    print(require_operator(aws)[1])
     outputs = terraform_outputs()
     bucket, instance = outputs["bucket"], outputs["instance_id"]
     reservations = aws("ec2", "describe-instances", "--filters", f"Name=instance-id,Values={instance}")
@@ -28,7 +28,8 @@ def show_status(aws: AwsCall) -> int:
     return 0
 
 
-def fetch(data_directory: Path) -> int:
+def fetch(aws: AwsCall, data_directory: Path) -> int:
+    print(require_operator(aws)[1])
     bucket = terraform_outputs()["bucket"]
     target = data_directory / "cfd"
     aws_copy("sync", f"s3://{bucket}/results", str(target))

@@ -7,7 +7,7 @@ from nd_cloud import shell
 from nd_cloud.leftovers import report_leftovers
 from nd_cloud.pricing import MESH_CELLS
 from nd_cloud.results import fetch, show_status
-from nd_cloud.up import Operator, UpOptions, bring_up
+from nd_cloud.up import Operator, UpOptions, bring_up, tear_down
 
 MODES = ("CORNER_MODE", "STRAIGHT_MODE")
 DEFAULT_JOBS = ["CORNER_MODE:standard", "STRAIGHT_MODE:standard"]
@@ -24,7 +24,9 @@ def main() -> int:
         if arguments.command == "fetch":
             if not arguments.data_dir:
                 parser.error("give --data-dir or set ND_DATA_DIR")
-            return fetch(Path(arguments.data_dir))
+            return fetch(shell.aws, Path(arguments.data_dir))
+        if arguments.command == "destroy":
+            return tear_down(shell.aws, shell.terraform)
         return report_leftovers(shell.aws)
     except shell.CommandError as error:
         print(f"error: {error}", file=sys.stderr)
@@ -44,6 +46,7 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("status", help="instance state, objects in the bucket and last log lines")
     download = commands.add_parser("fetch", help="download results and logs, with hash and URL")
     download.add_argument("--data-dir", default=os.environ.get("ND_DATA_DIR"))
+    commands.add_parser("destroy", help="check the identity and run terraform destroy, which asks for confirmation")
     commands.add_parser("leftovers", help="fail if anything besides the state bucket and the budget is left")
     return parser
 

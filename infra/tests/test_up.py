@@ -34,7 +34,10 @@ class FakeCloud:
 
     def aws(self, service: str, operation: str, *_: str) -> Any:
         responses: dict[str, Any] = {
-            "get-caller-identity": {"Account": "111111111111", "Arn": "arn:aws:iam::111111111111:user/test"},
+            "get-caller-identity": {
+                "Account": "111111111111",
+                "Arn": "arn:aws:sts::111111111111:assumed-role/neural-delta-operator/test",
+            },
             "describe-spot-price-history": SPOT_HISTORY,
             "get-products": ON_DEMAND,
             "describe-availability-zones": {

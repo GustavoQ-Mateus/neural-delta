@@ -5,7 +5,7 @@ import pytest
 from nd_cloud import results
 
 ACCOUNT = "111111111111"
-CALLER = f"arn:aws:sts::{ACCOUNT}:assumed-role/operator/session"
+CALLER = f"arn:aws:sts::{ACCOUNT}:assumed-role/neural-delta-operator/session"
 
 
 def test_status_names_the_account_that_was_queried(
@@ -25,5 +25,5 @@ def test_status_names_the_account_that_was_queried(
 
     output = capsys.readouterr().out
     assert code == 0
-    assert output.startswith(f"AWS account {ACCOUNT} as {CALLER}")
+    assert output.startswith("AWS account ********1111 as role neural-delta-operator")
     assert "instance i-1: gone" in output
