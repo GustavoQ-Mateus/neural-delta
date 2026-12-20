@@ -24,3 +24,72 @@ bin/
 !infra/tests/host/bin/
 .DS_Store
 Thumbs.db
+
+# Segredos e credenciais
+!.env.sample
+!.env.template
+.aws/
+.ssh/
+credentials
+credentials.json
+secrets.json
+*.pfx
+*.p12
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+id_ecdsa*
+!*.pub
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.tfplan
+crash.log
+crash.*.log
+backend.hcl
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Sessões de agente e exportações de conversa
+codex-session-*.md
+*.session.md
+
+# Dados reais, artefatos pesados e saídas locais
+data/raw/
+data/real/
+*.log
+
+# Python
+*.py[cod]
+venv/
+.mypy_cache/
+htmlcov/
+
+# .NET
+obj/
+*.user
+TestResults/
+
+# Node e front-end
+coverage/
+.vite/
+
+# Go
+/vendor/
+*.test
+*.out
+
+# Sistema e editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
