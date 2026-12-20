@@ -68,7 +68,7 @@ def report_leftovers(aws: AwsCall) -> int:
     print(line)
     found = find_leftovers(aws, account)
     if not found:
-        print(f"nothing left besides the state bucket, the budget {BUDGET_NAME} and the role {OPERATOR_ROLE}")
+        print(f"nothing left besides the state bucket, the budget {BUDGET_NAME}, the {OPERATOR_ROLE} role and boundary")
         return 0
     print("still active:")
     for entry in found:

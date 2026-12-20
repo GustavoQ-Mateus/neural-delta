@@ -75,7 +75,7 @@ $env:ND_AWS_ACCOUNT_ID = "<conta>"
 aws sts get-caller-identity --query Arn --output text
 ```
 
-A última linha tem de mostrar `assumed-role/neural-delta-operator/`. A limpeza das quatro variáveis tira credencial exportada antes, que teria precedência sobre o perfil. Quando a sessão do `aws login` vence no meio de uma execução, os comandos passam a falhar por credencial expirada. Repita só o `aws login` e rode o comando de novo. A instância não depende da janela, porque roda com o próprio papel, e perder a sessão não interrompe a simulação. O `nd_cloud` mostra a conta mascarada, só com os quatro últimos dígitos, e essa é a forma que vai para o changelog. Feche a janela ao terminar.
+A última linha tem de mostrar `assumed-role/neural-delta-operator/`. A limpeza das quatro variáveis tira credencial exportada antes, que teria precedência sobre o perfil. Quando a sessão do `aws login` vence no meio de uma execução, os comandos passam a falhar por credencial expirada. Repita só o `aws login` e rode o comando de novo. A instância não depende da janela, porque roda com o próprio papel, e perder a sessão não interrompe a simulação. O `nd_cloud` mostra a conta mascarada, só com os quatro últimos dígitos, e essa é a forma que vai para o changelog. A URL que o `fetch` mostra e o plano do `terraform apply` trazem a conta inteira no nome do bucket e nos ARNs, então não vão para changelog, print nem vídeo. Feche a janela ao terminar.
 
 #### Transição até o papel existir
 Enquanto o usuário IAM do autor e o papel `neural-delta-operator` não existem na conta, e enquanto a cadeia de perfis acima não foi testada como manda a seção 4 do `AWS_CONTA.md`, o fluxo antigo continua valendo só para o autor, para aplicar o bootstrap com o usuário IAM novo:
@@ -222,7 +222,7 @@ As variáveis da última execução estão em `infra\run.auto.tfvars.json`, fora
 uv run --directory infra python -m nd_cloud leftovers
 ```
 
-Aceita só o bucket de estado, o orçamento `neural-delta-monthly` e o papel `neural-delta-operator`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. A primeira linha da saída traz a conta mascarada e o papel consultados, e a conta tem de ser a mesma da subida. Copie a saída inteira para o changelog.
+Aceita só o bucket de estado, o orçamento `neural-delta-monthly`, o papel `neural-delta-operator` e a política `neural-delta-cfd-runner-boundary`. Qualquer outro recurso do projeto aparece na lista e o comando sai com código 1. A primeira linha da saída traz a conta mascarada e o papel consultados, e a conta tem de ser a mesma da subida. Copie a saída inteira para o changelog.
 
 ## 9. Custo, CA-09
 ### Estimativa para a c7a.16xlarge
