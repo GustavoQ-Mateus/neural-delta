@@ -42,6 +42,15 @@ export function formatClock(seconds: number, locale: string): string {
   return `${minutes}:${new Intl.NumberFormat(locale, { ...digits, minimumIntegerDigits: 2 }).format(rest)}`;
 }
 
+export function formatRunningClock(elapsed: number, lapTime: number, locale: string): string {
+  if (elapsed >= lapTime) {
+    return formatLapTime(lapTime, locale);
+  }
+  const lastTenth = Math.floor(lapTime * TENTHS_PER_SECOND) / TENTHS_PER_SECOND;
+
+  return formatClock(Math.min(elapsed, lastTenth), locale);
+}
+
 export function formatGap(seconds: number, locale: string): string {
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 3,

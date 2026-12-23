@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatClock,
+  formatRunningClock,
   formatDate,
   formatGap,
   formatGapTick,
@@ -42,6 +43,18 @@ describe("formatClock", () => {
     [70.7, "1:10,7"],
   ])("shows %d seconds with one decimal", (seconds, text) => {
     expect(formatClock(seconds, "pt-BR")).toBe(text);
+  });
+});
+
+describe("formatRunningClock", () => {
+  it.each([
+    [36.24, "36,2"],
+    [70.72, "1:10,7"],
+    [70.755, "1:10,7"],
+    [70.763, "1:10,763"],
+    [72, "1:10,763"],
+  ])("shows %d seconds of a lap of 70.763 s as %s", (elapsed, text) => {
+    expect(formatRunningClock(elapsed, 70.763, "pt-BR")).toBe(text);
   });
 });
 
