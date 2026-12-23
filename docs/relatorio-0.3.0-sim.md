@@ -4,7 +4,7 @@ Spec: `docs/specs/spec-v0.3.0.md`
 Branch: `feature/interlagos-sim`, a partir do commit `742571a`
 Worktree: `.worktrees/interlagos-sim`
 Verificado em: Windows 11, Python 3.14.10, uv 0.13.14, em 2026-12-23
-Último commit de código: `9441686`, árvore limpa na execução com dado real
+Último commit de código: `1caa267`. A execução final com dado real usou o commit `9441686`, que só muda o modelo de ameaças, com a árvore limpa
 
 ## O que foi feito
 - O manifesto de dados registra temporada, evento e sessão, e `web/public/track/` saiu do git.
@@ -61,7 +61,7 @@ CA-13 a CA-16 são da `web`.
 ### Diagnóstico da aerodinâmica
 Suposições, como saem no comando:
 - Volta de 70,763 s, pneu macio, treino livre 2. Combustível, modo de motor e vácuo desconhecidos.
-- Massa de 800 kg: 724 kg do artigo C4.1 e **76 kg supostos** para pneus e combustível, sem fonte pública.
+- Massa de 800 kg: 724 kg do artigo C4.1 e **76 kg supostos** para pneus e combustível, sem fonte consultada.
 - Ar seco a 925,5 mbar e 20,0 °C, medianas da sessão: 1,0998 kg/m³.
 - Geometria 1.0.2, área de referência 1,365188 m², CL·A de 0,392 m² no modo de curva nas curvas, e modo de reta na reta.
 - Carro de referência com CL·A de 4,5 m², de Katz (2006).
@@ -93,12 +93,12 @@ Reta: na maior velocidade medida, 332 km/h, arrasto de 4486 N e potência de arr
 
 **Sensibilidade à suavização da curvatura.** Com metade (11 m), o `mu` de pico muda de +0,02 a +0,39. Com o dobro (43 m), de -0,46 a -0,04. O maior efeito é nos trechos 2 e 6. As janelas efetivas são de 11, 21 e 43 m, porque a média usa um número ímpar de amostras de 1 m.
 
-**Sensibilidade à posição da velocidade**, em roteiro descartável, deslocando a velocidade 10 m para cada lado, o que cobre a defasagem e o resíduo da projeção. O `mu` de pico muda de -0,28 a +0,28, menos no trecho 9, de 35 m em frenagem, que chega a +1,00.
+**Sensibilidade à posição da velocidade**, em roteiro descartável, deslocando a velocidade 10 m para cada lado, o que cobre a defasagem e o resíduo da projeção, e mantendo os mesmos 13 trechos. O `mu` de pico muda de -0,28 a +0,47. Os maiores aumentos são nos trechos 1, 7 e 10, com +0,47.
 
 **Como ler.** O pico é uma estimativa pelo lado de cima. A linha calculada não é o traçado do piloto, e o ponto de maior exigência junta a curvatura dela com a velocidade de outro caminho. Isso aparece no `mu` de referência acima de 2 nas curvas lentas, que o carro real fez, e na diferença entre o pico e o ponto mais lento. Nada foi ajustado para os números parecerem melhores. A conclusão da spec não depende disso: nas curvas feitas acima de 220 km/h (trechos 3, 5, 6, 11 e 13), o carro do projeto pediria de 2,46 a 4,46, contra 0,97 a 2,23 com a carga de referência. Nas retas o arrasto é plausível.
 
 ## Desvios do handoff e decisões tomadas
-- **Regra de curva.** O plano usava raio abaixo de 200 m. Isso escondia um trecho a 286 km/h, de raio 223 m, que pede 2,46, mais que curvas listadas. A regra passou a ser aceleração lateral de 2 g. Com raio de 200 m eram 11 trechos e sobrava 2,46 de fora. Com 1,5 g são 12 e sobra 1,46, mas duas curvas distintas viram uma linha. Com 2 g são 13 e sobra 1,95. Com 2,5 g são 11 e sobra 2,53.
+- **Regra de curva.** O plano usava raio abaixo de 200 m. Isso escondia um trecho a 286 km/h, de raio 223 m, que pede 2,46, mais que curvas listadas. A regra passou a ser aceleração lateral de 2 g. Com raio de 200 m eram 11 trechos e sobrava 2,46 de fora. Com 1,5 g são 12 e sobra 1,46, mas os trechos 4 e 5 viram um só, e o 9 e o 10 também. Com 2 g são 13 e sobra 1,95. Com 2,5 g são 11 e sobra 2,53.
 - **Coluna do ponto mais lento** no relatório do `aero demand`, além do que a spec pede.
 - **Tipo de execução `analysis`** em `platform/experiments.py`, que aceita semente `none` como a CFD. Os outros campos da ADR 0010 continuam obrigatórios. `ActiveRun` ganhou `log_text`.
 - **Códigos de saída.** 7 para falha de download. 4 para arquivo alterado, manifesto inválido ou dado não baixado. 5 para volta recusada, dado mal formado ou cena inválida.
