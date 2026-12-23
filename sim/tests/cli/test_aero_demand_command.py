@@ -25,7 +25,7 @@ SCENE = {
 @pytest.fixture(autouse=True)
 def synthetic_event(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sources, "INTERLAGOS_2026", EVENT)
-    monkeypatch.setattr(demand, "CORNER_MAXIMUM_RADIUS_METERS", 700.0)
+    monkeypatch.setattr(demand, "CORNER_MINIMUM_LATERAL_ACCELERATION", 0.8 * demand.STANDARD_GRAVITY)
 
 
 def scene_file(directory: Path, document: object = SCENE) -> Path:

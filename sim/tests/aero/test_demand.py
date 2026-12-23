@@ -87,7 +87,7 @@ def test_straight_reports_the_drag_power_of_the_straight_mode_at_the_highest_spe
     assert straight.power == pytest.approx(2400.0 * SPEED)
 
 
-def test_only_the_parts_of_the_line_tighter_than_the_limit_are_corners() -> None:
+def test_only_the_stretches_above_the_lateral_acceleration_limit_are_corners() -> None:
     track = track_of(stadium())
 
     corners = demand(track).corners
@@ -96,6 +96,43 @@ def test_only_the_parts_of_the_line_tighter_than_the_limit_are_corners() -> None
     for corner in corners:
         assert corner.radius == pytest.approx(50.0, rel=0.02)
         assert (corner.end - corner.start) % track.length == pytest.approx(np.pi * 50.0, rel=0.2)
+
+
+def test_tight_bends_taken_slowly_are_not_corners() -> None:
+    result = demand(track_of(stadium()), speed=20.0)
+
+    assert result.corners == ()
+    assert result.highest_friction_outside_corners == pytest.approx(
+        MASS * 20.0**2 / 50.0 / (MASS * STANDARD_GRAVITY + 0.5 * 1.2 * 20.0**2 * 2.0), rel=0.02
+    )
+
+
+def test_friction_at_the_slowest_point_of_the_corner_is_reported() -> None:
+    track = track_of(stadium())
+    distance = np.linspace(-20.0, track.length + 20.0, 4000)
+    speed = np.where((distance > 320.0) & (distance < 340.0), 40.0, 50.0)
+
+    first, _ = aero_demand(
+        track,
+        track.centerline,
+        measured_distance=distance,
+        measured_speed=speed,
+        gap_distances=(),
+        force_model=FORCE_MODEL,
+        mass=MASS,
+        reference_downforce_area=4.0,
+    ).corners
+
+    assert first.slowest_speed == pytest.approx(40.0)
+    assert first.speed == pytest.approx(50.0)
+    assert first.slowest_required_friction < first.required_friction
+
+
+def test_smoothing_windows_are_the_ones_really_applied() -> None:
+    result = demand(track_of(circle()))
+
+    assert result.smoothing_window == pytest.approx(21.0, abs=0.1)
+    assert result.other_smoothing_windows == pytest.approx((11.0, 43.0), abs=0.1)
 
 
 def test_corner_over_a_gap_of_the_telemetry_is_flagged() -> None:

@@ -17,7 +17,7 @@ DRY_AIR_GAS_CONSTANT = 287.05
 LINE_STEP_METERS = 1.0
 CURVATURE_SMOOTHING_METERS = 21.0
 SMOOTHING_SENSITIVITY_FACTORS = (0.5, 2.0)
-CORNER_MAXIMUM_RADIUS_METERS = 200.0
+CORNER_MINIMUM_LATERAL_ACCELERATION = 2 * STANDARD_GRAVITY
 CORNER_MINIMUM_LENGTH_METERS = 20.0
 LINE_SEARCH_WINDOW_METERS = 150.0
 
@@ -39,6 +39,9 @@ class CornerDemand:
     reference_downforce: float
     reference_required_friction: float
     friction_by_smoothing: tuple[float, ...]
+    slowest_speed: float
+    slowest_required_friction: float
+    slowest_reference_required_friction: float
     interpolated: bool
 
 
@@ -53,6 +56,9 @@ class StraightDemand:
 class AeroDemand:
     corners: tuple[CornerDemand, ...]
     straight: StraightDemand
+    highest_friction_outside_corners: float
+    smoothing_window: float
+    other_smoothing_windows: tuple[float, ...]
 
 
 def dry_air_density(pressure: float, temperature: float) -> float:
@@ -89,19 +95,18 @@ def aero_demand(
     curvature = _smoothed(sampled, step, CURVATURE_SMOOTHING_METERS)
     friction = required_friction(speed, curvature, mass=mass, downforce=downforce)
     reference_friction = required_friction(speed, curvature, mass=mass, downforce=reference_downforce)
+    other_windows = [factor * CURVATURE_SMOOTHING_METERS for factor in SMOOTHING_SENSITIVITY_FACTORS]
     alternatives = [
-        required_friction(
-            speed,
-            _smoothed(sampled, step, factor * CURVATURE_SMOOTHING_METERS),
-            mass=mass,
-            downforce=downforce,
-        )
-        for factor in SMOOTHING_SENSITIVITY_FACTORS
+        required_friction(speed, _smoothed(sampled, step, window), mass=mass, downforce=downforce)
+        for window in other_windows
     ]
 
     corners: list[CornerDemand] = []
-    for indices in _corner_ranges(curvature, step):
+    outside_corners = np.ones(count, dtype=np.bool_)
+    for indices in _corner_ranges(speed**2 * curvature, step):
+        outside_corners[indices] = False
         peak = int(indices[np.argmax(friction[indices])])
+        slowest = int(indices[np.argmin(speed[indices])])
         start, end = float(distance[indices[0]]), float(distance[indices[-1]])
         corners.append(
             CornerDemand(
@@ -116,6 +121,9 @@ def aero_demand(
                 reference_downforce=float(reference_downforce[peak]),
                 reference_required_friction=float(reference_friction[peak]),
                 friction_by_smoothing=tuple(float(values[indices].max()) for values in alternatives),
+                slowest_speed=float(speed[slowest]),
+                slowest_required_friction=float(friction[slowest]),
+                slowest_reference_required_friction=float(reference_friction[slowest]),
                 interpolated=_overlaps(start, end, gap_distances, track.length),
             )
         )
@@ -126,6 +134,9 @@ def aero_demand(
     return AeroDemand(
         corners=tuple(sorted(corners, key=lambda corner: corner.start)),
         straight=StraightDemand(speed=fastest, drag=drag, power=drag * fastest),
+        highest_friction_outside_corners=float(friction[outside_corners].max(initial=0.0)),
+        smoothing_window=_effective_window(step, CURVATURE_SMOOTHING_METERS),
+        other_smoothing_windows=tuple(_effective_window(step, window) for window in other_windows),
     )
 
 
@@ -160,18 +171,27 @@ def _centerline_distance(
     return np.interp(grid, np.append(along, length), closed) % track.length
 
 
+def _half_window_samples(step: float, window: float) -> int:
+    return int(window / (2 * step))
+
+
+def _effective_window(step: float, window: float) -> float:
+    return (2 * _half_window_samples(step, window) + 1) * step
+
+
 def _smoothed(values: FloatArray, step: float, window: float) -> FloatArray:
-    half = int(window / (2 * step))
+    half = _half_window_samples(step, window)
     if half == 0:
         return values
     padded = np.concatenate((values[-half:], values, values[:half]))
     return np.convolve(padded, np.full(2 * half + 1, 1 / (2 * half + 1)), mode="valid")
 
 
-def _corner_ranges(curvature: FloatArray, step: float) -> list[NDArray[np.int64]]:
-    direction = np.where(np.abs(curvature) >= 1 / CORNER_MAXIMUM_RADIUS_METERS, np.sign(curvature), 0.0)
+def _corner_ranges(lateral_acceleration: FloatArray, step: float) -> list[NDArray[np.int64]]:
+    turning = np.abs(lateral_acceleration) >= CORNER_MINIMUM_LATERAL_ACCELERATION
+    direction = np.where(turning, np.sign(lateral_acceleration), 0.0)
     changes = np.flatnonzero(direction != np.roll(direction, 1))
-    count = len(curvature)
+    count = len(lateral_acceleration)
     if not changes.size:
         return [np.arange(count)] if direction[0] else []
     ranges: list[NDArray[np.int64]] = []

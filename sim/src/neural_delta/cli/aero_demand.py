@@ -8,13 +8,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from neural_delta.aero.demand import (
     ASSUMED_TYRE_AND_FUEL_MASS,
-    CORNER_MAXIMUM_RADIUS_METERS,
+    CORNER_MINIMUM_LATERAL_ACCELERATION,
     CORNER_MINIMUM_LENGTH_METERS,
     CURVATURE_SMOOTHING_METERS,
     LINE_STEP_METERS,
     MINIMUM_CAR_MASS_WITHOUT_TYRES,
     REFERENCE_DOWNFORCE_AREA,
-    SMOOTHING_SENSITIVITY_FACTORS,
+    STANDARD_GRAVITY,
     AeroDemand,
     aero_demand,
     dry_air_density,
@@ -22,7 +22,12 @@ from neural_delta.aero.demand import (
 from neural_delta.aero.force_model import AeroCoefficients, AeroForceModel
 from neural_delta.aero.mode import AeroMode
 from neural_delta.platform.experiments import NO_SEED, ExperimentRecord, RunKind, experiment_run
-from neural_delta.telemetry.reference_lap import KMH_PER_METER_PER_SECOND, ReferenceLap
+from neural_delta.telemetry.reference_lap import (
+    KELVIN_AT_ZERO_CELSIUS,
+    KMH_PER_METER_PER_SECOND,
+    PASCALS_PER_MILLIBAR,
+    ReferenceLap,
+)
 
 AERO_DEMAND_EXPERIMENT_NAME = "aero-demand"
 REPORT_ARTIFACT_NAME = "aero_demand.txt"
@@ -122,7 +127,9 @@ def air_density_of(lap: ReferenceLap) -> float:
 def report_text(demand: AeroDemand, lap: ReferenceLap, car: CarAerodynamics) -> str:
     model = car.force_model
     downforce_area = -model.corner_mode.lift_coefficient * model.reference_area
-    half, double = (factor * CURVATURE_SMOOTHING_METERS for factor in SMOOTHING_SENSITIVITY_FACTORS)
+    pressure = lap.air_pressure / PASCALS_PER_MILLIBAR
+    temperature = lap.air_temperature - KELVIN_AT_ZERO_CELSIUS
+    smaller_window, larger_window = demand.other_smoothing_windows
     lines = [
         "Aerodynamic demand of the real lap, a diagnosis that neither approves nor rejects the car",
         "",
@@ -130,34 +137,38 @@ def report_text(demand: AeroDemand, lap: ReferenceLap, car: CarAerodynamics) -> 
         f"- Lap: {lap.lap_time} s on {lap.compound} tyres, {lap.session}. Fuel, engine mode and slipstream unknown.",
         f"- Mass: {CAR_MASS:.0f} kg, {MINIMUM_CAR_MASS_WITHOUT_TYRES:.0f} kg from article C4.1 of the regulation and "
         f"{ASSUMED_TYRE_AND_FUEL_MASS:.0f} kg supposed for tyres and fuel.",
-        f"- Air: {model.air_density:.4f} kg/m3, dry air at {lap.air_pressure / 100:.1f} mbar and "
-        f"{lap.air_temperature - 273.15:.1f} C, medians of the session.",
+        f"- Air: {model.air_density:.4f} kg/m3, dry air at {pressure:.1f} mbar and {temperature:.1f} C, "
+        "medians of the session.",
         f"- Car: geometry {car.geometry_version}, reference area {model.reference_area} m2, "
         f"corner mode CL.A {downforce_area:.3f} m2 in corners, straight mode on the straight.",
         f"- Reference car: CL.A {REFERENCE_DOWNFORCE_AREA} m2, Katz (2006).",
         "- Curvature of the calculated minimum curvature line, not of the line of the driver, "
-        f"with a moving average of {CURVATURE_SMOOTHING_METERS:.0f} m.",
-        f"- A corner is a stretch of the line with radius under {CORNER_MAXIMUM_RADIUS_METERS:.0f} m "
-        f"for at least {CORNER_MINIMUM_LENGTH_METERS:.0f} m, on one side.",
+        f"with a moving average of {demand.smoothing_window:.0f} m.",
+        "- A corner is a stretch of the line, on one side, with lateral acceleration of at least "
+        f"{CORNER_MINIMUM_LATERAL_ACCELERATION / STANDARD_GRAVITY:g} g for at least "
+        f"{CORNER_MINIMUM_LENGTH_METERS:.0f} m. The numbers are not the official ones of the circuit.",
         "- Only the lateral demand on a flat track: braking, traction, banking and relief are left out.",
-        "- Each corner is reported at its most demanding point.",
+        "- mu is the friction the tyre would need. The peak of each corner is an upper side estimate, "
+        "because the calculated line is not the line of the driver. The value at the slowest point is beside it.",
         "",
-        "Corners (distances in meters from the finish line, mu is the friction the tyre would need)",
+        "Corners (distances in meters from the finish line)",
         "  #  from    to     at  speed km/h  radius m  lat g  downforce N     mu  ref N  ref mu  "
-        f"mu {half:g} m  mu {double:g} m  gap",
+        f"mu {smaller_window:.0f} m  mu {larger_window:.0f} m  slowest km/h  slow mu  slow ref  gap",
     ]
     for number, corner in enumerate(demand.corners, start=1):
         smaller, larger = corner.friction_by_smoothing
         lines.append(
             f"{number:>3} {corner.start:>5.0f} {corner.end:>5.0f} {corner.distance:>6.0f} "
             f"{corner.speed * KMH_PER_METER_PER_SECOND:>11.0f} {corner.radius:>9.0f} "
-            f"{corner.lateral_acceleration / 9.80665:>6.2f} {corner.downforce:>12.0f} "
+            f"{corner.lateral_acceleration / STANDARD_GRAVITY:>6.2f} {corner.downforce:>12.0f} "
             f"{corner.required_friction:>6.2f} {corner.reference_downforce:>6.0f} "
-            f"{corner.reference_required_friction:>7.2f} {smaller:>8.2f} {larger:>8.2f}  "
-            f"{'yes' if corner.interpolated else ''}".rstrip()
+            f"{corner.reference_required_friction:>7.2f} {smaller:>8.2f} {larger:>8.2f} "
+            f"{corner.slowest_speed * KMH_PER_METER_PER_SECOND:>13.0f} {corner.slowest_required_friction:>8.2f} "
+            f"{corner.slowest_reference_required_friction:>9.2f}  {'yes' if corner.interpolated else ''}".rstrip()
         )
     straight = demand.straight
     lines += [
+        f"Highest mu of the line outside these corners: {demand.highest_friction_outside_corners:.2f}.",
         "",
         "Straight",
         f"- Highest measured speed {straight.speed * KMH_PER_METER_PER_SECOND:.0f} km/h: drag "
@@ -193,7 +204,7 @@ def record_demand(
             "drag_coefficient_straight_mode": model.straight_mode.drag_coefficient,
             "reference_downforce_area": REFERENCE_DOWNFORCE_AREA,
             "curvature_smoothing_m": CURVATURE_SMOOTHING_METERS,
-            "corner_maximum_radius_m": CORNER_MAXIMUM_RADIUS_METERS,
+            "corner_minimum_lateral_acceleration": CORNER_MINIMUM_LATERAL_ACCELERATION,
             "corner_minimum_length_m": CORNER_MINIMUM_LENGTH_METERS,
             "line_step_m": LINE_STEP_METERS,
         },
@@ -223,6 +234,7 @@ def _metrics(demand: AeroDemand) -> dict[str, float]:
         "corner_count": float(len(demand.corners)),
         "straight_speed_ms": demand.straight.speed,
         "straight_drag_power_kw": demand.straight.power / WATTS_PER_KILOWATT,
+        "required_friction_max_outside_corners": demand.highest_friction_outside_corners,
     }
     if demand.corners:
         metrics["required_friction_max"] = max(corner.required_friction for corner in demand.corners)
