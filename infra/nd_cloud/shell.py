@@ -1,4 +1,6 @@
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -8,6 +10,10 @@ from pathlib import Path
 from typing import Any
 
 REGION = "us-east-1"
+OPERATOR_ROLE = "neural-delta-operator"
+EXPECTED_ACCOUNT_VARIABLE = "ND_AWS_ACCOUNT_ID"
+ACCOUNT_PATTERN = re.compile(r"\d{12}")
+VISIBLE_ACCOUNT_DIGITS = 4
 INFRA_DIRECTORY = Path(__file__).resolve().parent.parent
 REPOSITORY = INFRA_DIRECTORY.parent
 
@@ -29,9 +35,25 @@ def aws(*arguments: str) -> Any:
     return json.loads(output) if output.strip() else {}
 
 
-def identify_account(aws_call: AwsCall) -> tuple[str, str]:
+def require_operator(aws_call: AwsCall) -> tuple[str, str]:
+    expected = os.environ.get(EXPECTED_ACCOUNT_VARIABLE, "").strip()
+    if not ACCOUNT_PATTERN.fullmatch(expected):
+        raise CommandError(
+            f"set {EXPECTED_ACCOUNT_VARIABLE} to the 12 digit account of the project, see docs/operacao/cfd-na-aws.md"
+        )
     identity = aws_call("sts", "get-caller-identity")
-    return str(identity["Account"]), f"AWS account {identity['Account']} as {identity['Arn']}"
+    account, arn = str(identity["Account"]), str(identity["Arn"])
+    if arn.endswith(":root"):
+        raise CommandError(f"the root user is refused, use the project profile that assumes {OPERATOR_ROLE}")
+    if account != expected:
+        raise CommandError(f"the session belongs to account {mask_account(account)}, not to {mask_account(expected)}")
+    if f":assumed-role/{OPERATOR_ROLE}/" not in arn:
+        raise CommandError(f"use the project profile, which assumes the {OPERATOR_ROLE} role")
+    return account, f"AWS account {mask_account(account)} as role {OPERATOR_ROLE}"
+
+
+def mask_account(account: str) -> str:
+    return "*" * max(len(account) - VISIBLE_ACCOUNT_DIGITS, 0) + account[-VISIBLE_ACCOUNT_DIGITS:]
 
 
 def capture(command: list[str], cwd: Path | None = None) -> str:

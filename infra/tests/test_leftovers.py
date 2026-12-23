@@ -5,7 +5,7 @@ import pytest
 from nd_cloud.leftovers import find_leftovers, report_leftovers
 
 ACCOUNT = "111111111111"
-CALLER = f"arn:aws:sts::{ACCOUNT}:assumed-role/operator/session"
+CALLER = f"arn:aws:sts::{ACCOUNT}:assumed-role/neural-delta-operator/session"
 
 
 def _cloud(**overrides: Any) -> Any:
@@ -16,7 +16,7 @@ def _cloud(**overrides: Any) -> Any:
         "describe-spot-instance-requests": {"SpotInstanceRequests": []},
         "describe-security-groups": {"SecurityGroups": []},
         "list-buckets": {"Buckets": [{"Name": f"neural-delta-tfstate-{ACCOUNT}"}, {"Name": "unrelated"}]},
-        "list-roles": {"Roles": [{"RoleName": "other-project"}]},
+        "list-roles": {"Roles": [{"RoleName": "other-project"}, {"RoleName": "neural-delta-operator"}]},
         "list-instance-profiles": {"InstanceProfiles": []},
         "describe-budgets": {"Budgets": [{"BudgetName": "neural-delta-monthly"}]},
         "get-resources": {"ResourceTagMappingList": [{"ResourceARN": "arn:aws:s3:::neural-delta-tfstate"}]},
@@ -56,7 +56,7 @@ def test_report_names_the_account_that_was_checked(capsys: pytest.CaptureFixture
 
     output = capsys.readouterr().out
     assert code == 0
-    assert f"AWS account {ACCOUNT} as {CALLER}" in output
+    assert "AWS account ********1111 as role neural-delta-operator" in output
 
 
 @pytest.mark.parametrize(("tagged_project", "expected"), [("neural-delta", ["spot request sir-1"]), ("other", [])])

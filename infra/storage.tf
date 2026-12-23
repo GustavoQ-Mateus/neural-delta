@@ -1,4 +1,11 @@
-data "aws_caller_identity" "current" {}
+data "aws_caller_identity" "current" {
+  lifecycle {
+    postcondition {
+      condition     = !endswith(self.arn, ":root") && strcontains(self.arn, ":assumed-role/${local.operator_role}/")
+      error_message = "Run this stack only with the ${local.operator_role} role, through the project profile. Never with root."
+    }
+  }
+}
 
 locals {
   case_root = "${path.module}/../cfd"

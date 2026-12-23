@@ -1,4 +1,4 @@
-from nd_cloud.shell import AwsCall, identify_account
+from nd_cloud.shell import OPERATOR_ROLE, AwsCall, require_operator
 
 PROJECT_PREFIX = "neural-delta"
 TAG_FILTER = "Name=tag:project,Values=neural-delta"
@@ -39,7 +39,11 @@ def find_leftovers(aws: AwsCall, account: str) -> list[str]:
             for entry in buckets["Buckets"]
             if entry["Name"].startswith(PROJECT_PREFIX) and entry["Name"] != f"{STATE_BUCKET_PREFIX}{account}"
         ),
-        *(f"role {entry['RoleName']}" for entry in roles["Roles"] if entry["RoleName"].startswith(PROJECT_PREFIX)),
+        *(
+            f"role {entry['RoleName']}"
+            for entry in roles["Roles"]
+            if entry["RoleName"].startswith(PROJECT_PREFIX) and entry["RoleName"] != OPERATOR_ROLE
+        ),
         *(
             f"instance profile {entry['InstanceProfileName']}"
             for entry in profiles["InstanceProfiles"]
@@ -60,11 +64,11 @@ def find_leftovers(aws: AwsCall, account: str) -> list[str]:
 
 
 def report_leftovers(aws: AwsCall) -> int:
-    account, line = identify_account(aws)
+    account, line = require_operator(aws)
     print(line)
     found = find_leftovers(aws, account)
     if not found:
-        print(f"nothing left besides the state bucket and the budget {BUDGET_NAME}")
+        print(f"nothing left besides the state bucket, the budget {BUDGET_NAME}, the {OPERATOR_ROLE} role and boundary")
         return 0
     print("still active:")
     for entry in found:

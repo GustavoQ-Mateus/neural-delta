@@ -1,0 +1,40 @@
+name: ci-terraform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4.1.1
+      - name: Formatar, validar e lintar cada raiz, sem backend e sem credencial
+        run: |
+          [ -d infra ] || { echo "Sem pasta infra."; exit 0; }
+          terraform fmt -check -recursive infra
+          for raiz in $(find infra -name "*.tf" -not -path "*/.terraform/*" -exec dirname {} \; | sort -u); do
+            echo "== $raiz"
+            terraform -chdir="$raiz" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$raiz" validate
+            tflint --chdir="$raiz"
+          done
+      - name: Recusar credencial em bloco provider
+        run: |
+          [ -d infra ] || exit 0
+          if grep -rn -E "^\s*(access_key|secret_key|token)\s*=" infra --include=*.tf; then
+            echo "Credencial em bloco provider é proibida. Use perfil com papel temporário ou OIDC."
+            exit 1
+          fi

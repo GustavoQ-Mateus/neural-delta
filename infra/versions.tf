@@ -25,7 +25,8 @@ provider "aws" {
 }
 
 locals {
-  region = "us-east-1"
-  name   = "neural-delta-cfd"
-  tags   = { project = "neural-delta" }
+  region        = "us-east-1"
+  name          = "neural-delta-cfd"
+  operator_role = "neural-delta-operator"
+  tags          = { project = "neural-delta" }
 }

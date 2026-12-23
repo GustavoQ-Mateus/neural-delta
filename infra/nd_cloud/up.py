@@ -18,7 +18,7 @@ from nd_cloud.pricing import (
     on_demand_price,
     spot_prices,
 )
-from nd_cloud.shell import AwsCall, Completed, identify_account
+from nd_cloud.shell import AwsCall, Completed, require_operator
 
 VARIABLES_FILE = "run.auto.tfvars.json"
 CONFIRMATION = "yes"
@@ -64,7 +64,7 @@ class Operator:
 def bring_up(options: UpOptions, operator: Operator) -> int:
     if options.on_demand and len(options.jobs) != 1:
         return _split_on_demand(options)
-    account, line = identify_account(operator.aws)
+    account, line = require_operator(operator.aws)
     print(line)
     if not operator.confirms("Is this the account that must pay for this run?"):
         return _stop()
@@ -112,6 +112,11 @@ def bring_up(options: UpOptions, operator: Operator) -> int:
     if not _approve(operator, fallback, cores):
         return _stop()
     return _apply(options, operator, fallback).code
+
+
+def tear_down(aws: AwsCall, terraform: Terraform) -> int:
+    print(require_operator(aws)[1])
+    return terraform("destroy").code
 
 
 def _region_zones(aws: AwsCall) -> set[str]:
