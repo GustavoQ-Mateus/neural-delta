@@ -25,6 +25,8 @@ Verificação do estado final, a partir de `sim/`:
 | `uv run pyright` | `0 errors, 0 warnings, 0 informations` |
 | `uv run pytest` | `427 passed, 1 warning`. Eram 311 antes da spec. O aviso é o `SADeprecationWarning` do `mlflow`, que já existia |
 
+No CI do PR #11, em Linux, os 15 checks passaram no commit `da69ebd`. O `lint-test` da `sim` deu `427 passed, 15 warnings`, com os avisos a mais vindos de dependências, e o `imagem-sim` construiu e verificou a imagem Docker.
+
 ## Critérios de aceite
 | Id | Resultado | Como foi verificado |
 |---|---|---|
@@ -112,8 +114,6 @@ Reta: na maior velocidade medida, 332 km/h, arrasto de 4486 N e potência de arr
 
 ## O que não foi verificado
 - **CA-11 no Vitest** e CA-13 a CA-16, que são da `web`.
-- **CI no Linux.** Os testes rodaram só no Windows.
-- **Imagem Docker do `sim`.** Não foi construída. O Dockerfile e as dependências não mudaram.
 - **Volta reintegrada.** A sessão não tem mensagem de reintegração. A leitura foi escrita para um formato suposto, com `REINSTATED`, carro e volta, e testada só com ele. Se vier sem carro ou volta, a escolha para com erro.
 - **`Retry-After`** do OpenF1 não é lido. A espera é a do backoff, e nenhum 429 apareceu.
 - **Massa dos pneus.** Não procurei fonte pública para a massa nominal. Os 76 kg são suposição.
