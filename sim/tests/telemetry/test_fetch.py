@@ -205,9 +205,10 @@ def test_failed_download_leaves_no_file_and_no_manifest_entry(
     attempts: int,
 ) -> None:
     server.serve("weather", reply)
+    patience: dict[str, Any] = {"timeout_seconds": 0.3} if code == "timeout" else {}
 
     with pytest.raises(DownloadError) as raised:
-        run_fetch(server, data_dir, timeout_seconds=0.3)
+        run_fetch(server, data_dir, **patience)
 
     assert raised.value.code == code
     assert sum(urlsplit(path).path == "/v1/weather" for path in server.requests) == attempts
