@@ -1,10 +1,9 @@
 import type { Sample } from "../data/lap-types";
-import { toKmh } from "./units";
+import { toKmh, PERCENT } from "./units";
 
 export const PLOT_LEFT = 52;
 export const PLOT_RIGHT = 14;
 
-const PERCENT = 100;
 const SPEED_STEP = 50;
 const SPEED_TICK = 100;
 const GAP_STEPS_PER_SECOND = 5;

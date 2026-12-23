@@ -6,7 +6,7 @@ import { formatKilometers } from "../model/formats";
 import { placeKeyAt } from "../model/interlagos";
 import type { LapModel } from "../model/lap-model";
 import { distanceOfStop } from "../model/lap-timing";
-import { toKmh } from "../model/units";
+import { PERCENT, toKmh } from "../model/units";
 import { useStop } from "./use-stop";
 
 export function PointSlider({ model }: { model: LapModel }) {
@@ -19,7 +19,7 @@ export function PointSlider({ model }: { model: LapModel }) {
     place: t(`place.${placeKeyAt(distance)}`),
     distance: formatKilometers(distance, locale),
     speed: Math.round(toKmh(sample.speed)),
-    throttle: Math.round(sample.throttle * 100),
+    throttle: Math.round(sample.throttle * PERCENT),
     brake: sample.brake ? "on" : "off",
     gear: sample.gear,
     interpolated: sample.interpolated ? "yes" : "no",

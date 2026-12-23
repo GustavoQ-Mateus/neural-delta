@@ -15,3 +15,5 @@ const CELSIUS_OFFSET = 273.15;
 export function toCelsius(kelvin: number): number {
   return kelvin - CELSIUS_OFFSET;
 }
+
+export const PERCENT = 100;

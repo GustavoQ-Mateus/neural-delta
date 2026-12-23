@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { stintSpans, type ClassificationRow } from "../model/classification";
+import { PERCENT } from "../model/units";
 import { TyreMark } from "./tyre-mark";
 
 type StintBarProps = {
@@ -9,7 +10,7 @@ type StintBarProps = {
   axisMax: number;
 };
 
-const asPercent = (share: number) => `${share * 100}%`;
+const asPercent = (share: number) => `${share * PERCENT}%`;
 
 export function StintBar({ row: { stints, bestLap }, axisMax }: StintBarProps) {
   const t = useTranslations("Track");

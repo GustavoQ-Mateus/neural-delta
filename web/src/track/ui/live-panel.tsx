@@ -5,6 +5,7 @@ import { DRIVER_IDS } from "../data/session-types";
 import { placeKeyAt } from "../model/interlagos";
 import type { LapModel } from "../model/lap-model";
 import { distanceOfStop } from "../model/lap-timing";
+import { PERCENT } from "../model/units";
 import { DriverName } from "./driver-name";
 import { RivalGap } from "./rival-gap";
 import { SectorTimers } from "./sector-timers";
@@ -22,7 +23,7 @@ export function LivePanel({ model, best, rival }: LivePanelProps) {
   const stop = useStop(model);
   const sample = model.samples[stop % model.samples.length];
   const distance = distanceOfStop(model.samples, stop, model.length);
-  const throttle = Math.round(sample.throttle * 100);
+  const throttle = Math.round(sample.throttle * PERCENT);
 
   return (
     <div className="track-live">

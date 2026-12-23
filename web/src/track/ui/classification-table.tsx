@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { SessionLaps } from "../data/session-types";
 import { classificationOf, stintAxisOf } from "../model/classification";
 import { formatGap, formatLapTime, formatSeconds } from "../model/formats";
+import { PERCENT } from "../model/units";
 import { DriverName } from "./driver-name";
 import { StintBar } from "./stint-bar";
 
@@ -36,7 +37,7 @@ export function ClassificationTable({ session, rival, onRival }: ClassificationT
             <span className="track-sr">{t("classification.tyres")}</span>
             <span className="track-axis" aria-hidden="true">
               {axis.ticks.map((tick) => (
-                <span key={tick} style={{ left: `${(tick / axis.max) * 100}%` }}>
+                <span key={tick} style={{ left: `${(tick / axis.max) * PERCENT}%` }}>
                   {tick}
                 </span>
               ))}

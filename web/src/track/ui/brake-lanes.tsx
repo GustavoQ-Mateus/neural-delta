@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { DriverId } from "../data/session-types";
 import type { Run } from "../model/chart-data";
+import { PERCENT } from "../model/units";
 import type { Bands, DistanceAxis } from "./chart-series";
 
 export type BrakeLane = { driver: DriverId; runs: Run[] };
@@ -16,7 +17,7 @@ type BrakeLanesProps = {
 
 export function BrakeLanes({ lanes, axis, bands, named }: BrakeLanesProps) {
   const t = useTranslations("Track.data");
-  const share = (distance: number) => `${(distance / axis.length) * 100}%`;
+  const share = (distance: number) => `${(distance / axis.length) * PERCENT}%`;
   const stretch = ([from, to]: Run) => ({ left: share(from), width: share(to - from) });
 
   return (
