@@ -292,11 +292,13 @@
 }
 
 .track-map {
+  position: relative;
   min-height: 0;
   overflow: hidden;
 }
 
 .track-map svg {
+  position: absolute;
   display: block;
   cursor: pointer;
   touch-action: manipulation;
