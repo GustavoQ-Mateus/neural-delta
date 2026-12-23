@@ -289,7 +289,7 @@ def fetch(dataset: Dataset, force: Annotated[bool, typer.Option("--force")] = Fa
         logger.error("file_altered", path=str(error.path), hint="restore the file or download again with --force")
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
     except SelectionError as error:
-        logger.error("reference_lap_refused", reason=error.reason)
+        logger.error("lap_selection_refused", reason=error.reason)
         raise typer.Exit(ExitCode.RESULT_INVALID) from None
     except InvalidManifestError as error:
         logger.error("manifest_invalid", problems=list(error.problems))
@@ -311,6 +311,9 @@ def export(output: Annotated[Path | None, typer.Option(resolve_path=True)] = Non
     if git_dirty(working_directory):
         logger.warning("track_generated_from_a_dirty_tree", git_commit=commit)
     target = output or _in_repository(working_directory, TRACK_FILE)
+    if target.name.lower() == SESSION_FILE_NAME:
+        logger.error("track_export_refused", reason="--output has the name of the session file")
+        raise typer.Exit(ExitCode.RUN_REJECTED)
     lap = _load_reference_lap_or_exit(settings.data_dir)
     _log_reference_lap(lap)
     provenance = Provenance(_hash_manifest_or_exit(settings.data_dir), commit, datetime.now(UTC))

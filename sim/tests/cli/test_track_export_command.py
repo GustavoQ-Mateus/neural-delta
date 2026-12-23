@@ -123,3 +123,21 @@ def test_export_without_the_files_of_the_other_cars_writes_the_lap_and_says_whic
     assert lap_file.exists()
     assert not session_file.exists()
     assert "data fetch" in str(log_events(result.stderr)["session_export_refused"]["reason"])
+
+
+@pytest.mark.usefixtures("configured_environment")
+@pytest.mark.parametrize("name", ["session.json", "Session.JSON"])
+def test_output_with_the_name_of_the_session_file_is_refused_without_writing(
+    data_dir: Path,
+    git_repository: Path,
+    tmp_path: Path,
+    name: str,
+) -> None:
+    store_session(data_dir, SyntheticSession())
+    output = tmp_path / "web" / name
+
+    result = CliRunner().invoke(app, ["track", "export", "--output", str(output)])
+
+    assert result.exit_code == ExitCode.RUN_REJECTED, result.stderr
+    assert not output.exists()
+    assert "session file" in str(log_events(result.stderr)["track_export_refused"]["reason"])

@@ -78,8 +78,16 @@ def select_fastest_laps(
     best: dict[int, tuple[LapRow, str]] = {}
     for lap, compound in _timed_dry_laps(laps, stints, messages):
         best.setdefault(lap.driver_number, (lap, compound))
-    others = [_complete(*found) for car, found in best.items() if car != reference.driver_number]
-    return (reference, *others[: event.compared_cars - 1])
+    others = [found for car, found in best.items() if car != reference.driver_number]
+    compared = enumerate(others[: event.compared_cars - 1], start=2)
+    return (reference, *(_compared(position, *found) for position, found in compared))
+
+
+def _compared(position: int, lap: LapRow, compound: str) -> SelectedLap:
+    try:
+        return _complete(lap, compound)
+    except SelectionError as error:
+        raise SelectionError(f"position {position} in the order: {error.reason}") from None
 
 
 def _timed_dry_laps(

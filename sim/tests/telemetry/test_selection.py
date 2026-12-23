@@ -93,3 +93,33 @@ def test_fastest_laps_are_one_per_car_without_the_deleted_ones_with_the_referenc
     )
 
     assert [(lap.driver_number, lap.lap_number) for lap in chosen] == [(30, LAP_NUMBER), (40, 7), (50, 8)]
+
+
+def session_of(laps: list[dict[str, Any]], compared_cars: int) -> list[int]:
+    cars = {int(row["driver_number"]) for row in laps}
+    chosen = select_fastest_laps(
+        replace(EVENT, compared_cars=compared_cars),
+        [LapRow.model_validate(row) for row in laps],
+        [StintRow.model_validate(stint_row(car, "SOFT")) for car in cars],
+        [],
+    )
+    return [lap.driver_number for lap in chosen]
+
+
+def test_incomplete_lap_of_a_car_that_is_not_compared_does_not_refuse_the_selection() -> None:
+    laps = [
+        lap_row(LAP_NUMBER, 30, LAP_TIME),
+        lap_row(2, 40, LAP_TIME + 1),
+        lap_row(2, 50, LAP_TIME + 2, duration_sector_1=None),
+    ]
+
+    assert session_of(laps, compared_cars=2) == [30, 40]
+
+
+def test_incomplete_lap_of_a_compared_car_names_its_position_in_the_order_and_not_the_car() -> None:
+    laps = [lap_row(LAP_NUMBER, 30, LAP_TIME), lap_row(2, 44, LAP_TIME + 1, date_start=None)]
+
+    with pytest.raises(SelectionError, match="position 2 in the order") as raised:
+        session_of(laps, compared_cars=8)
+
+    assert "44" not in raised.value.reason
