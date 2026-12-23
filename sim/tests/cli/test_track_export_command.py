@@ -82,7 +82,7 @@ def test_export_writes_both_web_files_from_the_same_data_and_code(data_dir: Path
     comparison = log_events(result.stderr)["comparison_lap_aligned"]
     assert comparison["lap"] == "B"
     assert comparison["positions_not_advancing"] == 0
-    assert max(abs(error) for error in comparison["sector_line_errors"]) <= 0.1
+    assert comparison["sector_line_errors"] == pytest.approx([0.0, 0.0], abs=0.1)
 
 
 @pytest.mark.usefixtures("configured_environment")
