@@ -29,9 +29,13 @@ STAMP_WITH_BOTH_CAR_NUMBERS = "2026-12-23T20:00:00.778877Z"
 @pytest.fixture
 def stamped_with_both_car_numbers(monkeypatch: pytest.MonkeyPatch) -> None:
     def stamp(_logger: object, _method: str, event: structlog.typing.EventDict) -> structlog.typing.EventDict:
-        return event | {"timestamp": STAMP_WITH_BOTH_CAR_NUMBERS}
+        event["timestamp"] = STAMP_WITH_BOTH_CAR_NUMBERS
+        return event
 
-    monkeypatch.setattr(structlog.processors, "TimeStamper", lambda **_: stamp)
+    def fixed_stamper(**_: object) -> structlog.typing.Processor:
+        return stamp
+
+    monkeypatch.setattr(structlog.processors, "TimeStamper", fixed_stamper)
 
 
 def log_events(text: str) -> dict[str, dict[str, object]]:
