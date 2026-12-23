@@ -1,103 +1,84 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, type PointerEvent } from "react";
-import type { Point, Track } from "../data/lap-types";
-import { outwardNormal, outwardSide, unit } from "../model/map-geometry";
-import { boundsOf, fitProjection, scaleBarMeters, svgPath } from "../model/map-projection";
+import { useEffect, useMemo, useRef, type MouseEvent } from "react";
+import type { Track } from "../data/lap-types";
+import { DRIVER_IDS } from "../data/session-types";
+import type { LapModel } from "../model/lap-model";
+import { boundsOf, fitProjection } from "../model/map-projection";
+import { buildMapScene, type MapLayers } from "../model/map-scene";
 import { nearestDistance, placeAt } from "../model/track-path";
+import { MapDrawing } from "./map-drawing";
 import { useElementSize } from "./use-element-size";
 
-const MAP_PADDING = 32;
-const DOT_RADIUS = 7;
-const FINISH_HALF_LENGTH = 11;
-const ARROW_DISTANCE = 24;
-const ARROW_OFFSET = 18;
-const ARROW_SIZE = 6;
-const SCALE_BAR_SHARE = 0.25;
-const SCALE_BAR_MARGIN = 12;
-const SCALE_BAR_TICK = 4;
+const MAP_PADDING = 44;
+const CLICK_REACH = 40;
+const REFERENCE_RADIUS = 10;
+const RIVAL_RADIUS = 7;
 
 type TrackMapProps = {
   track: Track;
-  distance: number;
-  onSelect: (distance: number) => void;
+  model: LapModel;
+  layers: MapLayers;
+  best: boolean[] | null;
+  rival: number;
 };
 
-export function TrackMap({ track, distance, onSelect }: TrackMapProps) {
+export function TrackMap({ track, model, layers, best, rival }: TrackMapProps) {
   const t = useTranslations("Track");
   const { ref, size } = useElementSize<HTMLDivElement>();
-  const bounds = useMemo(() => boundsOf([track.centerline, track.left_boundary, track.right_boundary]), [track]);
+  const referenceDot = useRef<SVGCircleElement>(null);
+  const rivalDot = useRef<SVGCircleElement>(null);
+  const bounds = useMemo(() => boundsOf([track.centerline]), [track]);
   const projection = useMemo(() => fitProjection(bounds, size, MAP_PADDING), [bounds, size]);
-  const side = useMemo(() => outwardSide(track.centerline.map(projection.toScreen)), [track, projection]);
-  const identity = { ...projection, toScreen: (point: Point) => point };
+  const scene = useMemo(
+    () => buildMapScene(track, model.sectors, projection, size, layers),
+    [track, model, projection, size, layers],
+  );
 
-  const onScreen = (at: number) => {
-    const { point, heading } = placeAt(track, at);
-    const forward = unit([heading[0], -heading[1]]);
+  useEffect(() => {
+    const move = (dot: SVGCircleElement | null, distance: number) => {
+      const [x, y] = projection.toScreen(placeAt(track, distance).point);
+      dot?.setAttribute("transform", `translate(${x} ${y})`);
+    };
+    const update = () => {
+      move(referenceDot.current, model.cursor.get());
+      if (model.race) {
+        move(rivalDot.current, model.race.distanceOf(rival));
+      }
+    };
+    update();
 
-    return { point: projection.toScreen(point), forward, outward: outwardNormal(forward, side) };
-  };
-  const finishPath = () => {
-    const { point, outward } = onScreen(0);
-    const end = (sign: number): Point => [
-      point[0] + sign * FINISH_HALF_LENGTH * outward[0],
-      point[1] + sign * FINISH_HALF_LENGTH * outward[1],
-    ];
+    return model.cursor.subscribe(update);
+  }, [track, model, projection, rival, size]);
 
-    return svgPath([end(1), end(-1)], identity, false);
-  };
-  const directionPath = () => {
-    const { point, forward, outward } = onScreen(ARROW_DISTANCE / projection.scale);
-    const corner = (ahead: number, sideways: number): Point => [
-      point[0] + outward[0] * ARROW_OFFSET + forward[0] * ahead - forward[1] * sideways,
-      point[1] + outward[1] * ARROW_OFFSET + forward[1] * ahead + forward[0] * sideways,
-    ];
-
-    return svgPath([corner(-ARROW_SIZE, -ARROW_SIZE), corner(0, 0), corner(-ARROW_SIZE, ARROW_SIZE)], identity, false);
-  };
-
-  function select(event: PointerEvent<SVGSVGElement>) {
+  function select(event: MouseEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    const point = projection.toWorld([event.clientX - box.left, event.clientY - box.top]);
-    onSelect(nearestDistance(track, point));
-  }
-
-  function drawing() {
-    const [dotX, dotY] = onScreen(distance).point;
-    const meters = scaleBarMeters(projection.scale, size.width * SCALE_BAR_SHARE);
-    const right = SCALE_BAR_MARGIN + meters * projection.scale;
-    const base = size.height - SCALE_BAR_MARGIN;
-
-    return (
-      <svg
-        width={size.width}
-        height={size.height}
-        role="img"
-        aria-label={t("map.label", { track: t(`track.${track.id}`) })}
-        onPointerDown={select}
-        onPointerMove={select}
-      >
-        <path className="track-centerline" d={svgPath(track.centerline, projection, true)} />
-        <path className="track-edge" d={svgPath(track.left_boundary, projection, true)} />
-        <path className="track-edge" d={svgPath(track.right_boundary, projection, true)} />
-        <path className="track-finish" d={finishPath()} />
-        <path className="track-direction" d={directionPath()} />
-        <path
-          className="track-scale"
-          d={`M${SCALE_BAR_MARGIN} ${base - SCALE_BAR_TICK}V${base}H${right}V${base - SCALE_BAR_TICK}`}
-        />
-        <text className="track-scale-text" x={SCALE_BAR_MARGIN} y={base - 2 * SCALE_BAR_TICK}>
-          {t("map.scale", { meters })}
-        </text>
-        <circle className="track-dot" cx={dotX} cy={dotY} r={DOT_RADIUS} />
-      </svg>
-    );
+    const pointer = [event.clientX - box.left, event.clientY - box.top];
+    const distance = nearestDistance(track, projection.toWorld(pointer));
+    const [x, y] = projection.toScreen(placeAt(track, distance).point);
+    if (Math.hypot(x - pointer[0], y - pointer[1]) <= CLICK_REACH) {
+      model.cursor.seek(distance);
+    }
   }
 
   return (
     <div ref={ref} className="track-map">
-      {size.width > 0 && drawing()}
+      {size.width > 0 && (
+        <svg
+          width={size.width}
+          height={size.height}
+          role="img"
+          aria-label={t("map.label", { track: t(`track.${track.id}`) })}
+          onClick={select}
+        >
+          <MapDrawing scene={scene} best={best} />
+          {model.race && (
+            <circle ref={rivalDot} className="track-dot" data-driver={DRIVER_IDS[rival]} r={RIVAL_RADIUS} />
+          )}
+          <circle ref={referenceDot} className="track-dot" data-driver={DRIVER_IDS[0]} r={REFERENCE_RADIUS} />
+        </svg>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatKilometers, formatLapTime, formatSeconds } from "./formats";
+import { formatDate, formatClock, formatGap, formatKilometers, formatLapTime, formatSeconds } from "./formats";
 
 describe("formats", () => {
   it.each([
@@ -23,5 +23,27 @@ describe("formats", () => {
   it("session date does not move to the previous day west of Greenwich", () => {
     expect(formatDate("2026-11-06", "en")).toBe("November 6, 2026");
     expect(formatDate("2026-11-06", "pt-BR")).toBe("6 de novembro de 2026");
+  });
+});
+
+describe("formatClock", () => {
+  it.each([
+    [0, "0,0"],
+    [36.24, "36,2"],
+    [59.96, "1:00,0"],
+    [70.7, "1:10,7"],
+  ])("shows %d seconds with one decimal", (seconds, text) => {
+    expect(formatClock(seconds, "pt-BR")).toBe(text);
+  });
+});
+
+describe("formatGap", () => {
+  it.each([
+    [0.2524, "+0,252"],
+    [-0.0311, "-0,031"],
+    [0, "0,000"],
+    [-0.0001, "0,000"],
+  ])("signs %d seconds", (seconds, text) => {
+    expect(formatGap(seconds, "pt-BR")).toBe(text);
   });
 });

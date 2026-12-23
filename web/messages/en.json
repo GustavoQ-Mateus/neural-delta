@@ -109,10 +109,6 @@
         "detail": "lap.json is not in the format this page expects. The browser console says what is wrong."
       }
     },
-    "map": {
-      "label": "Map of {track} seen from above, with the selected point of the lap",
-      "scale": "{meters} m"
-    },
     "track": {
       "interlagos": "Interlagos"
     },
@@ -128,34 +124,6 @@
       "MEDIUM": "Medium tyre",
       "HARD": "Hard tyre"
     },
-    "lap": {
-      "session": "{session}, {date}",
-      "time": "Lap time",
-      "sector": "Sector {number}",
-      "seconds": "{value} s"
-    },
-    "readout": {
-      "title": "Selected point",
-      "control": "Point of the lap",
-      "announcement": "{distance} km, {speed} km/h, throttle {throttle}%, brake {brake, select, on {applied} other {released}}, {gear, plural, =0 {neutral} other {gear #}}{interpolated, select, yes {, interpolated stretch} other {}}",
-      "distance": "Distance",
-      "distanceValue": "{value} km",
-      "speed": "Speed",
-      "speedValue": "{value} km/h",
-      "throttle": "Throttle",
-      "throttleValue": "{value}%",
-      "brake": "Brake",
-      "brakeOn": "Applied",
-      "brakeOff": "Released",
-      "gear": "Gear",
-      "neutral": "Neutral",
-      "interpolated": "Interpolated stretch: the source has a gap here."
-    },
-    "notes": {
-      "measured": "Speed, gear and pedals are measured. The source does not report fuel, engine mode, slipstream or lateral position."
-    },
-    "credits": "Data:",
-    "credit": "{name} ({license})",
     "place": {
       "mainStraight": "Main straight",
       "sennaS": "Senna S",
@@ -169,6 +137,89 @@
       "dive": "Mergulho",
       "junction": "Junção",
       "pitHill": "Pit climb"
-    }
+    },
+    "heading": "A lap of {track} {season}",
+    "identity": "{session}, {date}, {compound}",
+    "lapTime": "Lap time",
+    "driver": "Driver {id}",
+    "views": {
+      "label": "Views",
+      "pista": "Track",
+      "tempos": "Times",
+      "dados": "Data"
+    },
+    "map": {
+      "label": "Map of {track} seen from above, with the point of the lap",
+      "detection": "Detection",
+      "activation": "Activation",
+      "sector": "S{number}"
+    },
+    "bestMark": "★",
+    "best": "best of the session",
+    "live": {
+      "gauge": "{speed} kilometres per hour, {gear}",
+      "unit": "km/h",
+      "gear": "{gear, plural, =0 {Neutral} other {Gear #}}",
+      "throttle": "Throttle",
+      "throttleValue": "{value}%",
+      "brake": "Brake",
+      "brakeOn": "On",
+      "brakeOff": "Off",
+      "sector": "S{number}",
+      "atThisPoint": "at this point"
+    },
+    "table": {
+      "caption": "Times of the {count} cars",
+      "position": "Position",
+      "driver": "Driver",
+      "gap": "Gap"
+    },
+    "layers": {
+      "label": "Map lines",
+      "sectors": "Sectors",
+      "aero": "Active aerodynamics",
+      "overtake": "Overtake",
+      "calculated": "Calculated line"
+    },
+    "playback": {
+      "play": "Play",
+      "pause": "Pause",
+      "again": "Again",
+      "strip": "Distance from each car to the first, as if all of them had started the lap together",
+      "behind": "{meters} m behind",
+      "control": "Point of the lap",
+      "announcement": "{place}, {distance} km, {speed} km/h, throttle {throttle}%, brake {brake, select, on {on} other {off}}, {gear, plural, =0 {neutral} other {gear #}}{interpolated, select, yes {, interpolated stretch} other {}}"
+    },
+    "weather": {
+      "air": "Air",
+      "track": "Track",
+      "humidity": "Humidity",
+      "wind": "Wind",
+      "celsius": "{value} °C",
+      "percent": "{value}%",
+      "speed": "{value} m/s"
+    },
+    "sessionProblem": {
+      "command": "To create the file, run:",
+      "detail": "Without it the page shows only the reference lap, with no table, comparison, cars, weather or running lap.",
+      "missing": "The session times are missing",
+      "unreachable": "The session times could not be downloaded",
+      "invalid": "The session times could not be read",
+      "foreign": "The session times come from another download"
+    },
+    "notes": {
+      "colors": "Purple is the fastest sector of the session, and carries ★. Yellow is a sector in which another car was faster.",
+      "measuredSession": "Times, speed, pedals, tyres and weather are measured, and the weather is the median of the session. The source gives no fuel load, engine mode or slipstream.",
+      "measured": "Speed, gear and pedals are measured. The source gives no fuel load, engine mode or slipstream.",
+      "gaps": "The difference in the middle of the lap and the distance between the cars are calculated, as if all of them had started the lap together.",
+      "estimatedSectors": "Without the session times, the sector boundaries are estimated from the speed.",
+      "approximate": "Active aerodynamics and overtake have approximate positions, according to the press.",
+      "lateral": "The cars run along the middle of the track, because the lateral position is not public.",
+      "calculated": "The calculated line is the minimum curvature one, not the path of any driver.",
+      "credits": "Data:",
+      "credit": "{name} ({license})",
+      "unofficial": "Unofficial project."
+    },
+    "clockTotal": "/{total}"
   }
 }

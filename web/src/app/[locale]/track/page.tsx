@@ -30,32 +30,33 @@ export default async function TrackPage({ params }: LocaleParams) {
 
   setRequestLocale(locale);
 
-  const t = await getTranslations("Track");
   const home = await getTranslations("Home");
   const messages = await getMessages();
   const otherLocales = routing.locales.filter((candidate) => candidate !== locale);
 
   return (
     <main className="track">
-      <header className="track-bar">
-        <Link className="track-link" href={`/${locale}/`}>
-          {home("title")}
-        </Link>
-        <h1 className="track-title">{t("title")}</h1>
-        {otherLocales.map((otherLocale) => (
-          <Link
-            key={otherLocale}
-            className="track-link track-language"
-            href={`/${otherLocale}/track/`}
-            hrefLang={otherLocale}
-            lang={otherLocale}
-          >
-            {home("otherLanguage")}
-          </Link>
-        ))}
-      </header>
       <NextIntlClientProvider messages={{ Track: messages.Track }}>
-        <TrackViewer />
+        <TrackViewer
+          links={
+            <>
+              <Link className="track-link" href={`/${locale}/`}>
+                {home("title")}
+              </Link>
+              {otherLocales.map((otherLocale) => (
+                <Link
+                  key={otherLocale}
+                  className="track-link"
+                  href={`/${otherLocale}/track/`}
+                  hrefLang={otherLocale}
+                  lang={otherLocale}
+                >
+                  {home("otherLanguage")}
+                </Link>
+              ))}
+            </>
+          }
+        />
       </NextIntlClientProvider>
     </main>
   );

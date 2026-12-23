@@ -40,3 +40,11 @@ describe("sector progress", () => {
     expect(sectorProgress(times, elapsed)).toEqual(spent);
   });
 });
+
+describe("sector progress at the finish line", () => {
+  it("completes the last sector although the times do not add up in floating point", () => {
+    const times = [19.861, 17.488, 18.635];
+
+    expect(sectorProgress(times, 55.984)).toEqual(times);
+  });
+});

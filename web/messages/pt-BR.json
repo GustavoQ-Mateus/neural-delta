@@ -109,10 +109,6 @@
         "detail": "O lap.json não está no formato que esta página espera. O console do navegador diz qual é o problema."
       }
     },
-    "map": {
-      "label": "Mapa de {track} visto de cima, com o ponto selecionado da volta",
-      "scale": "{meters} m"
-    },
     "track": {
       "interlagos": "Interlagos"
     },
@@ -128,34 +124,6 @@
       "MEDIUM": "Pneu médio",
       "HARD": "Pneu duro"
     },
-    "lap": {
-      "session": "{session}, {date}",
-      "time": "Tempo da volta",
-      "sector": "Setor {number}",
-      "seconds": "{value} s"
-    },
-    "readout": {
-      "title": "Ponto selecionado",
-      "control": "Ponto da volta",
-      "announcement": "{distance} km, {speed} km/h, acelerador {throttle}%, freio {brake, select, on {acionado} other {solto}}, {gear, plural, =0 {neutro} other {marcha #}}{interpolated, select, yes {, trecho interpolado} other {}}",
-      "distance": "Distância",
-      "distanceValue": "{value} km",
-      "speed": "Velocidade",
-      "speedValue": "{value} km/h",
-      "throttle": "Acelerador",
-      "throttleValue": "{value}%",
-      "brake": "Freio",
-      "brakeOn": "Acionado",
-      "brakeOff": "Solto",
-      "gear": "Marcha",
-      "neutral": "Neutro",
-      "interpolated": "Trecho interpolado: a fonte tem uma falha aqui."
-    },
-    "notes": {
-      "measured": "Velocidade, marcha e pedais são medidos. A fonte não informa combustível, modo de motor, vácuo nem posição lateral."
-    },
-    "credits": "Dados:",
-    "credit": "{name} ({license})",
     "place": {
       "mainStraight": "Reta dos Boxes",
       "sennaS": "S do Senna",
@@ -169,6 +137,89 @@
       "dive": "Mergulho",
       "junction": "Junção",
       "pitHill": "Subida dos Boxes"
-    }
+    },
+    "heading": "Volta em {track} {season}",
+    "identity": "{session}, {date}, {compound}",
+    "lapTime": "Tempo da volta",
+    "driver": "Piloto {id}",
+    "views": {
+      "label": "Vistas",
+      "pista": "Pista",
+      "tempos": "Tempos",
+      "dados": "Dados"
+    },
+    "map": {
+      "label": "Mapa de {track} visto de cima, com o ponto da volta",
+      "detection": "Detecção",
+      "activation": "Ativação",
+      "sector": "S{number}"
+    },
+    "bestMark": "★",
+    "best": "melhor da sessão",
+    "live": {
+      "gauge": "{speed} quilômetros por hora, {gear}",
+      "unit": "km/h",
+      "gear": "{gear, plural, =0 {Neutro} other {#ª marcha}}",
+      "throttle": "Acelerador",
+      "throttleValue": "{value}%",
+      "brake": "Freio",
+      "brakeOn": "Ligado",
+      "brakeOff": "Solto",
+      "sector": "S{number}",
+      "atThisPoint": "neste ponto"
+    },
+    "table": {
+      "caption": "Tempos dos {count} carros",
+      "position": "Posição",
+      "driver": "Piloto",
+      "gap": "Dif."
+    },
+    "layers": {
+      "label": "Linhas do mapa",
+      "sectors": "Setores",
+      "aero": "Aerodinâmica ativa",
+      "overtake": "Ultrapassagem",
+      "calculated": "Linha calculada"
+    },
+    "playback": {
+      "play": "Rodar",
+      "pause": "Pausar",
+      "again": "De novo",
+      "strip": "Distância de cada carro para o primeiro, se todos começassem a volta juntos",
+      "behind": "{meters} m atrás",
+      "control": "Ponto da volta",
+      "announcement": "{place}, {distance} km, {speed} km/h, acelerador {throttle}%, freio {brake, select, on {ligado} other {solto}}, {gear, plural, =0 {neutro} other {marcha #}}{interpolated, select, yes {, trecho interpolado} other {}}"
+    },
+    "weather": {
+      "air": "Ar",
+      "track": "Pista",
+      "humidity": "Umidade",
+      "wind": "Vento",
+      "celsius": "{value} °C",
+      "percent": "{value}%",
+      "speed": "{value} m/s"
+    },
+    "sessionProblem": {
+      "command": "Para gerar o arquivo, rode:",
+      "detail": "Sem ele a página mostra só a volta de referência, sem tabela, comparação, carros, clima nem volta rodando.",
+      "missing": "Faltam os tempos da sessão",
+      "unreachable": "Não foi possível baixar os tempos da sessão",
+      "invalid": "Os tempos da sessão não puderam ser lidos",
+      "foreign": "Os tempos da sessão são de outro download"
+    },
+    "notes": {
+      "colors": "Roxo é o setor mais rápido da sessão, e leva ★. Amarelo é setor em que outro carro foi mais rápido.",
+      "measuredSession": "Tempos, velocidade, pedais, pneus e clima são medidos, e o clima é a mediana da sessão. A fonte não informa combustível, modo de motor nem vácuo.",
+      "measured": "Velocidade, marcha e pedais são medidos. A fonte não informa combustível, modo de motor nem vácuo.",
+      "gaps": "A diferença no meio da volta e a distância entre os carros são calculadas, como se todos começassem a volta juntos.",
+      "estimatedSectors": "Sem os tempos da sessão, a divisa dos setores é estimada pela velocidade.",
+      "approximate": "Aerodinâmica ativa e ultrapassagem têm posição aproximada, conforme a imprensa.",
+      "lateral": "Os carros andam pelo meio da pista, porque a posição lateral não é pública.",
+      "calculated": "A linha calculada é a de curvatura mínima, e não o traçado de um piloto.",
+      "credits": "Dados:",
+      "credit": "{name} ({license})",
+      "unofficial": "Projeto não oficial."
+    },
+    "clockTotal": "/{total}"
   }
 }

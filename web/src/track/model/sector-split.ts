@@ -3,6 +3,8 @@ import { distanceAt, timingOf } from "./lap-timing";
 import type { Sector } from "./sectors";
 import { toMillis } from "./units";
 
+const MILLISECONDS_PER_SECOND = 1000;
+
 export function measuredSectors(lap: DriverLap, length: number): Sector[] {
   const timing = timingOf(lap, length);
   const [first, second] = lap.sector_times;
@@ -21,8 +23,8 @@ export function sessionBestSectors(times: number[], { best_sector_times: best }:
 
 export function sectorProgress(times: number[], elapsed: number): number[] {
   return times.map((time, sector) => {
-    const before = times.slice(0, sector).reduce((total, earlier) => total + earlier, 0);
+    const before = times.slice(0, sector).reduce((total, earlier) => total + toMillis(earlier), 0);
 
-    return Math.min(time, Math.max(0, elapsed - before));
+    return Math.min(toMillis(time), Math.max(0, toMillis(elapsed) - before)) / MILLISECONDS_PER_SECOND;
   });
 }

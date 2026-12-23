@@ -2,11 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { DataLoadError, type LoadProblem } from "../data/fetch-json";
-import type { TrackLap } from "../data/lap-types";
-import { LAP_PATH, loadLap } from "../data/load-lap";
-import { loadSession, SESSION_PATH, type SessionResult } from "../data/load-session";
+import { loadTrackData, type TrackData } from "../data/load-track-data";
 
-export type TrackData = { trackLap: TrackLap; session: SessionResult };
 export type TrackDataState =
   { status: "loading" } | { status: "failed"; problem: LoadProblem } | { status: "ready"; data: TrackData };
 
@@ -16,7 +13,7 @@ export function useTrackData(): { state: TrackDataState; retry: () => void } {
 
   useEffect(() => {
     const abort = new AbortController();
-    load(abort.signal).then(
+    loadTrackData(document.baseURI, fetch, abort.signal).then(
       (data) => {
         if (!abort.signal.aborted) {
           setState({ status: "ready", data });
@@ -43,11 +40,4 @@ export function useTrackData(): { state: TrackDataState; retry: () => void } {
   }, []);
 
   return { state, retry };
-}
-
-async function load(signal: AbortSignal): Promise<TrackData> {
-  const trackLap = await loadLap(new URL(LAP_PATH, document.baseURI), fetch, signal);
-  const session = await loadSession(new URL(SESSION_PATH, document.baseURI), trackLap, fetch, signal);
-
-  return { trackLap, session };
 }
