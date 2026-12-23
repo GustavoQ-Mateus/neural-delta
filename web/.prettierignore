@@ -1,2 +1,4 @@
 src/aero/data/aero-scene.schema.json
 public/aero/
+src/track/data/track-lap.schema.json
+public/track/
