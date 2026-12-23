@@ -24,7 +24,7 @@ from neural_delta.telemetry.openf1 import (
     parse_rows,
 )
 from neural_delta.telemetry.racetrack import read_line, read_track
-from neural_delta.telemetry.selection import SelectedLap, SelectionError, select_reference_lap
+from neural_delta.telemetry.selection import SelectedLap, select_expected_lap
 from neural_delta.telemetry.sources import (
     OPENF1_SOURCE,
     RACETRACK_SOURCE,
@@ -112,7 +112,7 @@ def fetch_event(
     force: bool = False,
 ) -> None:
     track, session = track_files(event), session_files(event)
-    present: frozenset[str] = frozenset() if force else _verified(data_dir, (*astuple(track), *astuple(session)))
+    present: frozenset[str] = frozenset() if force else verified_paths(data_dir, (*astuple(track), *astuple(session)))
     fetch = _Fetch(data_dir=data_dir, event=event, downloader=downloader, present=present)
 
     fetch.file(
@@ -149,7 +149,7 @@ def fetch_event(
         fetch.file(path, _lap_url(endpoints, event, endpoint, lap), OPENF1_SOURCE, _rows_of(model))
 
 
-def _verified(data_dir: Path, paths: tuple[str, ...]) -> frozenset[str]:
+def verified_paths(data_dir: Path, paths: tuple[str, ...]) -> frozenset[str]:
     entries = {entry.path: entry for entry in load_manifest(data_dir).files}
     verified: set[str] = set()
     for path in paths:
@@ -164,17 +164,12 @@ def _verified(data_dir: Path, paths: tuple[str, ...]) -> frozenset[str]:
 
 def _reference_lap(fetch: _Fetch) -> SelectedLap:
     session = session_files(fetch.event)
-    lap = select_reference_lap(
+    return select_expected_lap(
+        fetch.event,
         parse_rows(LapRow, fetch.read(session.laps)),
         parse_rows(StintRow, fetch.read(session.stints)),
         parse_rows(RaceControlRow, fetch.read(session.race_control)),
     )
-    if (lap.lap_number, lap.duration) != (fetch.event.expected_lap_number, fetch.event.expected_lap_time):
-        raise SelectionError(
-            f"the data now points to lap {lap.lap_number} of {lap.duration} s, "
-            f"and not to lap {fetch.event.expected_lap_number} of {fetch.event.expected_lap_time} s"
-        )
-    return lap
 
 
 def _rows_of(model: type[Row]) -> Callable[[bytes], object]:

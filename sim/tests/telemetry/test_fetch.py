@@ -2,7 +2,6 @@ import hashlib
 import json
 from collections.abc import Generator
 from dataclasses import replace
-from datetime import timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -12,9 +11,8 @@ from fake_server import FakeServer, Reply, running_server
 from jsonschema import Draft202012Validator
 from telemetry_cases import (
     DRIVER_NUMBER,
-    LAP_NUMBER,
+    EVENT,
     LAP_TIME,
-    SESSION_KEY,
     SyntheticSession,
     lap_row,
     race_control_row,
@@ -26,19 +24,9 @@ from neural_delta.platform.logs import configure_logging
 from neural_delta.telemetry.download import Downloader, DownloadError, DownloadPolicy
 from neural_delta.telemetry.fetch import AlteredFileError, fetch_event
 from neural_delta.telemetry.selection import SelectionError
-from neural_delta.telemetry.sources import Endpoints, Event
+from neural_delta.telemetry.sources import Endpoints
 
 SCHEMA_PATH = Path(__file__).parents[3] / "docs" / "contratos" / "data-manifest.schema.json"
-EVENT = Event(
-    season=2026,
-    name="synthetic",
-    session="practice_2",
-    session_key=SESSION_KEY,
-    local_time=timezone(timedelta(hours=-3)),
-    track_file="Synthetic.csv",
-    expected_lap_number=LAP_NUMBER,
-    expected_lap_time=LAP_TIME,
-)
 NAMES = ("centerline", "raceline", "laps", "stints", "weather", "race_control", "car_data", "location")
 
 

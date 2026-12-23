@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from neural_delta.telemetry.openf1 import LapRow, RaceControlRow, StintRow
+from neural_delta.telemetry.sources import Event
 
 DRY_COMPOUNDS = ("SOFT", "MEDIUM", "HARD")
 CAR_AND_LAP = re.compile(r"CAR (?P<car>\d+) \(\w+\) .*?\b(?:DELETED|REINSTATED)\b.*?\bLAP (?P<lap>\d+)\b")
@@ -40,6 +41,21 @@ def deleted_laps(messages: Sequence[RaceControlRow]) -> frozenset[tuple[int, int
         else:
             deleted.discard(lap)
     return frozenset(deleted)
+
+
+def select_expected_lap(
+    event: Event,
+    laps: Sequence[LapRow],
+    stints: Sequence[StintRow],
+    messages: Sequence[RaceControlRow],
+) -> SelectedLap:
+    lap = select_reference_lap(laps, stints, messages)
+    if (lap.lap_number, lap.duration) != (event.expected_lap_number, event.expected_lap_time):
+        raise SelectionError(
+            f"the data now points to lap {lap.lap_number} of {lap.duration} s, "
+            f"and not to lap {event.expected_lap_number} of {event.expected_lap_time} s"
+        )
+    return lap
 
 
 def select_reference_lap(

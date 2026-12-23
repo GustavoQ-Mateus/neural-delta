@@ -1,10 +1,14 @@
 import json
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+
+from neural_delta.platform.data_manifest import add_file
+from neural_delta.telemetry.sources import Event, session_files, track_files
 
 DRIVER_NUMBER = 77
 RIVAL_NUMBER = 88
@@ -66,14 +70,26 @@ TIMES, DISTANCES = motion()
 LAP_TIME = round(float(np.interp(track_length(), DISTANCES, TIMES)), 3)
 
 
-def car_position(points: FloatArray) -> FloatArray:
-    cosine, sine = np.cos(ROTATION), np.sin(ROTATION)
+def car_position(points: FloatArray, angle: float = ROTATION) -> FloatArray:
+    cosine, sine = np.cos(angle), np.sin(angle)
     rotation = np.array([[cosine, -sine], [sine, cosine]])
     return (points - np.array(TRANSLATION)) @ rotation
 
 
 def stamp(seconds: float) -> str:
     return (LAP_START + timedelta(seconds=seconds)).isoformat()
+
+
+EVENT = Event(
+    season=2026,
+    name="synthetic",
+    session="practice_2",
+    session_key=SESSION_KEY,
+    local_time=timezone(timedelta(hours=-3)),
+    track_file="Synthetic.csv",
+    expected_lap_number=LAP_NUMBER,
+    expected_lap_time=LAP_TIME,
+)
 
 
 def sample_times(first: float) -> FloatArray:
@@ -207,3 +223,30 @@ class SyntheticSession:
             "car_data": as_json(self.car_data),
             "location": as_json(self.location),
         }
+
+
+def store_session(data_dir: Path, session: SyntheticSession) -> None:
+    track, files = track_files(EVENT), session_files(EVENT)
+    content = session.files()
+    paths = {
+        "centerline": track.centerline,
+        "raceline": track.raceline,
+        "laps": files.laps,
+        "stints": files.stints,
+        "weather": files.weather,
+        "race_control": files.race_control,
+        "car_data": files.car_data,
+        "location": files.location,
+    }
+    for name, path in paths.items():
+        target = data_dir / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content[name])
+        add_file(
+            data_dir,
+            target,
+            source="synthetic",
+            url=f"https://example.invalid/{name}",
+            license_name="CC0-1.0",
+            downloaded_at=LAP_START,
+        )
