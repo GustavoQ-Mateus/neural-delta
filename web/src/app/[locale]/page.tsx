@@ -15,6 +15,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   const t = await getTranslations("Home");
   const aero = await getTranslations("Aero");
+  const track = await getTranslations("Track");
   const otherLocales = routing.locales.filter((candidate) => candidate !== locale);
 
   return (
@@ -22,6 +23,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <p className="statement-text">{t("disclaimer")}</p>
       <Link className="statement-link" href={`/${locale}/aero/`}>
         {aero("link")}
+      </Link>
+      <Link className="statement-link" href={`/${locale}/track/`}>
+        {track("link")}
       </Link>
       {otherLocales.map((otherLocale) => (
         <Link

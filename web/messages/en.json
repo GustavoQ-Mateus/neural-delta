@@ -87,5 +87,74 @@
       "keyboardHelp": "Keyboard: arrows move, Shift and arrows turn.",
       "recentre": "Recentre"
     }
+  },
+  "Track": {
+    "title": "Track",
+    "description": "Interlagos to scale, with the speed, throttle and brake of a real lap at each point.",
+    "link": "See the track",
+    "loading": "Loading the track",
+    "retry": "Try again",
+    "missing": {
+      "title": "The track data is not here yet",
+      "detail": "This page shows Interlagos to scale with the data of one real lap. The data comes from third parties and is not stored in the repository.",
+      "commands": "To generate it on your machine, run:"
+    },
+    "error": {
+      "unreachable": {
+        "title": "The track data could not be downloaded",
+        "detail": "Check the connection and try again."
+      },
+      "invalid": {
+        "title": "The track data could not be read",
+        "detail": "lap.json is not in the format this page expects. The browser console says what is wrong."
+      }
+    },
+    "map": {
+      "label": "Map of {track} seen from above, with the selected point of the lap",
+      "scale": "{meters} m"
+    },
+    "track": {
+      "interlagos": "Interlagos"
+    },
+    "session": {
+      "practice_1": "Practice 1",
+      "practice_2": "Practice 2",
+      "practice_3": "Practice 3",
+      "qualifying": "Qualifying",
+      "race": "Race"
+    },
+    "compound": {
+      "SOFT": "Soft tyre",
+      "MEDIUM": "Medium tyre",
+      "HARD": "Hard tyre"
+    },
+    "lap": {
+      "session": "{session}, {date}",
+      "time": "Lap time",
+      "sector": "Sector {number}",
+      "seconds": "{value} s"
+    },
+    "readout": {
+      "title": "Selected point",
+      "control": "Point of the lap",
+      "announcement": "{distance} km, {speed} km/h, throttle {throttle}%, brake {brake, select, on {applied} other {released}}, {gear, plural, =0 {neutral} other {gear #}}{interpolated, select, yes {, interpolated stretch} other {}}",
+      "distance": "Distance",
+      "distanceValue": "{value} km",
+      "speed": "Speed",
+      "speedValue": "{value} km/h",
+      "throttle": "Throttle",
+      "throttleValue": "{value}%",
+      "brake": "Brake",
+      "brakeOn": "Applied",
+      "brakeOff": "Released",
+      "gear": "Gear",
+      "neutral": "Neutral",
+      "interpolated": "Interpolated stretch: the source has a gap here."
+    },
+    "notes": {
+      "measured": "Speed, gear and pedals are measured. The source does not report fuel, engine mode, slipstream or lateral position."
+    },
+    "credits": "Data:",
+    "credit": "{name} ({license})"
   }
 }

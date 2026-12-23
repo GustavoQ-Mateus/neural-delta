@@ -87,5 +87,74 @@
       "keyboardHelp": "Teclado: setas movem, Shift e setas giram.",
       "recentre": "Recentrar"
     }
+  },
+  "Track": {
+    "title": "Pista",
+    "description": "Interlagos em escala, com a velocidade, o acelerador e o freio de uma volta real em cada ponto.",
+    "link": "Ver a pista",
+    "loading": "Carregando a pista",
+    "retry": "Tentar de novo",
+    "missing": {
+      "title": "Os dados da pista ainda não estão aqui",
+      "detail": "Esta página mostra Interlagos em escala com os dados de uma volta real. Os dados são de terceiros e não ficam no repositório.",
+      "commands": "Para gerar na sua máquina, rode:"
+    },
+    "error": {
+      "unreachable": {
+        "title": "Não foi possível baixar os dados da pista",
+        "detail": "Confira a conexão e tente de novo."
+      },
+      "invalid": {
+        "title": "Os dados da pista não puderam ser lidos",
+        "detail": "O lap.json não está no formato que esta página espera. O console do navegador diz qual é o problema."
+      }
+    },
+    "map": {
+      "label": "Mapa de {track} visto de cima, com o ponto selecionado da volta",
+      "scale": "{meters} m"
+    },
+    "track": {
+      "interlagos": "Interlagos"
+    },
+    "session": {
+      "practice_1": "Treino livre 1",
+      "practice_2": "Treino livre 2",
+      "practice_3": "Treino livre 3",
+      "qualifying": "Classificação",
+      "race": "Corrida"
+    },
+    "compound": {
+      "SOFT": "Pneu macio",
+      "MEDIUM": "Pneu médio",
+      "HARD": "Pneu duro"
+    },
+    "lap": {
+      "session": "{session}, {date}",
+      "time": "Tempo da volta",
+      "sector": "Setor {number}",
+      "seconds": "{value} s"
+    },
+    "readout": {
+      "title": "Ponto selecionado",
+      "control": "Ponto da volta",
+      "announcement": "{distance} km, {speed} km/h, acelerador {throttle}%, freio {brake, select, on {acionado} other {solto}}, {gear, plural, =0 {neutro} other {marcha #}}{interpolated, select, yes {, trecho interpolado} other {}}",
+      "distance": "Distância",
+      "distanceValue": "{value} km",
+      "speed": "Velocidade",
+      "speedValue": "{value} km/h",
+      "throttle": "Acelerador",
+      "throttleValue": "{value}%",
+      "brake": "Freio",
+      "brakeOn": "Acionado",
+      "brakeOff": "Solto",
+      "gear": "Marcha",
+      "neutral": "Neutro",
+      "interpolated": "Trecho interpolado: a fonte tem uma falha aqui."
+    },
+    "notes": {
+      "measured": "Velocidade, marcha e pedais são medidos. A fonte não informa combustível, modo de motor, vácuo nem posição lateral."
+    },
+    "credits": "Dados:",
+    "credit": "{name} ({license})"
   }
 }
