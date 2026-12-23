@@ -2,9 +2,10 @@ import json
 from pathlib import Path
 
 import pytest
+import structlog
 from telemetry_cases import (
     EVENT,
-    RIVAL_NUMBER,
+    LAP_TIME,
     SyntheticSession,
     rival_location_rows,
     rival_times,
@@ -22,12 +23,27 @@ def synthetic_event(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sources, "INTERLAGOS_2026", EVENT)
 
 
+STAMP_WITH_BOTH_CAR_NUMBERS = "2026-12-23T20:00:00.778877Z"
+
+
+@pytest.fixture
+def stamped_with_both_car_numbers(monkeypatch: pytest.MonkeyPatch) -> None:
+    def stamp(_logger: object, _method: str, event: structlog.typing.EventDict) -> structlog.typing.EventDict:
+        return event | {"timestamp": STAMP_WITH_BOTH_CAR_NUMBERS}
+
+    monkeypatch.setattr(structlog.processors, "TimeStamper", lambda **_: stamp)
+
+
 def log_events(text: str) -> dict[str, dict[str, object]]:
     events = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
     return {event["event"]: event for event in events}
 
 
-@pytest.mark.usefixtures("configured_environment")
+def without_the_time(event: dict[str, object]) -> dict[str, object]:
+    return {name: value for name, value in event.items() if name != "timestamp"}
+
+
+@pytest.mark.usefixtures("configured_environment", "stamped_with_both_car_numbers")
 def test_export_writes_the_web_file_in_the_repository_and_logs_the_quality(
     data_dir: Path,
     git_repository: Path,
@@ -42,7 +58,15 @@ def test_export_writes_the_web_file_in_the_repository_and_logs_the_quality(
     events = log_events(result.stderr)
     assert {"median_offset", "offset_percentile_95", "outside_fraction"} <= events["lap_aligned"].keys()
     assert events["track_built"]["boundary_crossings"] == 0
-    assert "77" not in json.dumps(events["reference_lap_selected"])
+    third = round(LAP_TIME / 3, 3)
+    assert without_the_time(events["reference_lap_selected"]) == {
+        "event": "reference_lap_selected",
+        "level": "info",
+        "session": EVENT.session,
+        "compound": "SOFT",
+        "lap_time": LAP_TIME,
+        "sector_times": [third, third, round(LAP_TIME - 2 * third, 3)],
+    }
 
 
 @pytest.mark.usefixtures("configured_environment", "git_repository")
@@ -85,7 +109,7 @@ def test_export_writes_both_web_files_from_the_same_data_and_code(data_dir: Path
     assert comparison["sector_line_errors"] == pytest.approx([0.0, 0.0], abs=0.1)
 
 
-@pytest.mark.usefixtures("configured_environment")
+@pytest.mark.usefixtures("configured_environment", "stamped_with_both_car_numbers")
 def test_refused_comparison_lap_writes_only_the_lap_file_and_removes_the_old_session_file(
     data_dir: Path,
     git_repository: Path,
@@ -102,10 +126,12 @@ def test_refused_comparison_lap_writes_only_the_lap_file_and_removes_the_old_ses
     assert result.exit_code == ExitCode.RESULT_INVALID, result.stderr
     assert lap_file.exists()
     assert not session_file.exists()
-    refusal = log_events(result.stderr)["session_export_refused"]
-    assert refusal["code"] == "telemetry_gap"
-    assert str(refusal["reason"]).startswith("lap B:")
-    assert str(RIVAL_NUMBER) not in json.dumps(refusal)
+    assert without_the_time(log_events(result.stderr)["session_export_refused"]) == {
+        "event": "session_export_refused",
+        "level": "error",
+        "code": "telemetry_gap",
+        "reason": "lap B: the position has a gap of 1.92 s at 20.0 s of the lap, above 1.5 s",
+    }
 
 
 @pytest.mark.usefixtures("configured_environment")
