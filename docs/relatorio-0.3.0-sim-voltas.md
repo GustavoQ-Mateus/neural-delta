@@ -61,7 +61,7 @@ Três formas de calcular o tempo em cada distância, contra as diferenças ofici
 ## Critérios de aceite
 | Id | Resultado | Como foi verificado |
 |---|---|---|
-| CA-01, arquivos novos | Não verificado | Falta a execução em pasta vazia, que fica para o fim |
+| CA-01, arquivos novos | Verificado | Dado real em pasta vazia: 22 arquivos baixados, iguais aos anteriores, e a segunda execução manteve os 22 |
 | CA-02, arquivos novos | Verificado | Testes: segunda execução sem requisição e arquivo alterado recusado antes de qualquer requisição |
 | CA-03, arquivos novos | Verificado | Um teste por falha num arquivo de outro carro, sem arquivo nem entrada no manifesto |
 | CA-12, arquivos novos | Verificado | `data/` e `web/public/track/` ignorados pelo git, com o teste que já existia |
@@ -70,7 +70,7 @@ Três formas de calcular o tempo em cada distância, contra as diferenças ofici
 
 ## O que não foi verificado
 - Exportação do `session.json` com o dado real, porque a volta H é recusada.
-- CA-01 em pasta vazia, CI no Linux e imagem Docker.
+- CI no Linux e imagem Docker.
 
 ## Pendências para o autor ou para a orquestradora
 - Fonte do tempo por ponto. A opção 3 muda o item 3 da spec, que manda usar a mesma projeção na linha central.
