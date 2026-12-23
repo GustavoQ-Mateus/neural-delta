@@ -16,6 +16,7 @@ import { PLOT_LEFT, PLOT_RIGHT, type ChartRow } from "../model/chart-data";
 import type { Size } from "../model/map-projection";
 import type { Bands, DistanceAxis, LineChartSpec } from "./chart-series";
 import { ChartTooltip } from "./chart-tooltip";
+import { useDismissal } from "./use-dismissal";
 
 export const PLOT_TOP = 8;
 export const AXIS_HEIGHT = 26;
@@ -34,6 +35,7 @@ export const LinePlot = memo(function LinePlot({ rows, spec, axis, bands, size }
   const ticks = axis.ticks.filter((_, index) => size.width > NARROW_PLOT || index % 2 === 0);
   const tick = { fill: "var(--track-muted)", fontSize: 12 };
   const still = { dot: false, activeDot: false, isAnimationActive: false } as const;
+  const tooltip = useDismissal();
 
   return (
     <ComposedChart
@@ -42,6 +44,8 @@ export const LinePlot = memo(function LinePlot({ rows, spec, axis, bands, size }
       data={rows}
       margin={{ top: PLOT_TOP, right: PLOT_RIGHT, left: 0, bottom: 0 }}
       accessibilityLayer={false}
+      onMouseMove={tooltip.restore}
+      onTouchStart={tooltip.restore}
     >
       {bands.map(([from, to]) => (
         <ReferenceArea key={from} x1={from} x2={to} fill="var(--track-case)" fillOpacity={0.7} stroke="none" />
@@ -104,6 +108,7 @@ export const LinePlot = memo(function LinePlot({ rows, spec, axis, bands, size }
         />
       ))}
       <Tooltip
+        active={tooltip.dismissed ? false : undefined}
         isAnimationActive={false}
         cursor={{ stroke: "var(--track-muted)", strokeWidth: 1 }}
         content={({ active, payload }) =>
