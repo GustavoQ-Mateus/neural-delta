@@ -27,7 +27,7 @@ A 0.2.1 trocou os critérios de convergência depois da primeira execução real
 | Cd e Cl no modo de curva, malha `fine` | 0,741 e -0,287, com `2u` de 0,0012 e 0,0067 | Relatório do pós-processamento, changelog da spec 0.2.1 |
 | Cd e Cl no modo de reta, malha `standard` | 0,703 e -0,163, com `2u` de 0,0014 e 0,0024 | Relatório do pós-processamento, changelog da spec 0.2.1 |
 | Carga do modo de reta em relação ao de curva, mesma malha | Cerca de metade | Changelog da spec 0.2.1, CA-10 |
-| Carga comparada a um carro de fórmula real | Cerca de 11 vezes menor em CL·A | `README.pt-BR.md`, com Katz (2006) |
+| Carga comparada a um carro de fórmula real | Cerca de 11 vezes menor em CL·A | `README.md`, com Katz (2006) |
 | Malha da CFD | 3,76 milhões de células na `standard` e 5,89 milhões na `fine` | `checkMesh`, changelog da spec 0.2.0 |
 | Custo das três execuções oficiais na AWS | US$ 12,05 antes dos créditos | Cost Explorer, changelog da spec 0.2.0 |
 | Tamanho da cena publicada | 6,1 MB, contra o teto de 10 MB | Changelog da spec 0.2.0, CA-14 |
