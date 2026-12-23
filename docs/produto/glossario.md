@@ -65,6 +65,7 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 | Ar sujo | `dirty_air` | Efeito da esteira de um carro sobre a aerodinâmica do carro que vem atrás, com perda de carga |
 | Vácuo | `slipstream` | Redução de arrasto de quem anda na esteira de outro carro numa reta |
 | Modelo de forças | `AeroForceModel` | Transforma os coeficientes da CFD na força a cada instante, pela velocidade |
+| Demanda aerodinâmica | `AeroDemand` | Diagnóstico do atrito que o pneu precisaria ter em cada curva, e da potência de arrasto na reta, para o carro do projeto acompanhar uma volta real. Só relata, não aprova nem reprova o carro |
 
 ## Piloto virtual e treino, contexto `learning`
 | Termo | No código | Definição |

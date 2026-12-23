@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 SMOKE_EXPERIMENT_NAME = "smoke"
 TRACK_FILE = Path("web") / "public" / "track" / "lap.json"
+SCENE_FILE = Path("web") / "public" / "aero" / "scene.json"
 
 
 class ExitCode(IntEnum):
@@ -196,6 +197,61 @@ def scene(
         maximum_pressure_distance=exported.maximum_pressure_distance,
     )
     typer.echo(exported.directory)
+
+
+@aero_app.command()
+def demand(
+    scene: Annotated[Path | None, typer.Option(resolve_path=True)] = None,
+    report: Annotated[Path | None, typer.Option(resolve_path=True)] = None,
+) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.aero.demand import AeroDemandError
+    from neural_delta.cli.aero_demand import (
+        SceneFileError,
+        air_density_of,
+        demand_of,
+        read_scene,
+        record_demand,
+        report_text,
+    )
+    from neural_delta.platform.experiments import DeletedExperimentError, IncompleteRecordError
+
+    working_directory = Path.cwd()
+    source = scene or _in_repository(working_directory, SCENE_FILE)
+    lap = _load_reference_lap_or_exit(settings.data_dir)
+    try:
+        car = read_scene(source, air_density_of(lap))
+        result = demand_of(lap, car)
+        text = report_text(result, lap, car)
+        run_id = record_demand(
+            tracking_uri=settings.mlflow_tracking_uri,
+            data_dir=settings.data_dir,
+            demand=result,
+            text=text,
+            lap=lap,
+            car=car,
+            git_commit=git_commit(working_directory),
+            git_dirty=git_dirty(working_directory),
+            manifest_sha256=_hash_manifest_or_exit(settings.data_dir),
+            environment=environment_versions(),
+        )
+    except SceneFileError as error:
+        logger.error("scene_refused", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except AeroDemandError as error:
+        logger.error("aero_demand_refused", reason=str(error))
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except IncompleteRecordError as error:
+        logger.error("run_rejected", missing_fields=list(error.missing_fields))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except DeletedExperimentError as error:
+        logger.error("experiment_deleted", experiment=error.experiment_name)
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    logger.info("aero_demand_recorded", run_id=run_id, corners=len(result.corners))
+    typer.echo(text, nl=False)
+    if report is not None:
+        report.write_text(text, encoding="utf-8")
 
 
 @data_app.command()

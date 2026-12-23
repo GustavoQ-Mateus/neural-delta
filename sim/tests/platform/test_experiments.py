@@ -9,6 +9,7 @@ from mlflow.exceptions import MlflowException
 from neural_delta.platform.config import LogLevel
 from neural_delta.platform.experiments import (
     NO_SEED,
+    UNSEEDED_KINDS,
     ExperimentRecord,
     IncompleteRecordError,
     ReservedTagError,
@@ -137,8 +138,8 @@ def test_a_cfd_run_may_record_that_it_has_no_seed() -> None:
     ensure_complete(replace(COMPLETE_RECORD, seed=NO_SEED, kind=RunKind.CFD))
 
 
-@pytest.mark.parametrize("kind", [kind for kind in RunKind if kind is not RunKind.CFD])
-def test_a_run_that_is_not_cfd_refuses_the_no_seed_value(kind: RunKind) -> None:
+@pytest.mark.parametrize("kind", [kind for kind in RunKind if kind not in UNSEEDED_KINDS])
+def test_a_run_that_draws_random_numbers_refuses_the_no_seed_value(kind: RunKind) -> None:
     with pytest.raises(SeedNotAllowedError, match="seed"):
         ensure_complete(replace(COMPLETE_RECORD, seed=NO_SEED, kind=kind))
 
@@ -229,3 +230,12 @@ def test_an_extra_tag_with_a_reserved_name_is_refused_and_named(name: str) -> No
 
     with pytest.raises(ReservedTagError, match=name):
         ensure_complete(record)
+
+
+def test_analysis_without_randomness_runs_without_a_seed_and_keeps_the_other_fields_required() -> None:
+    analysis = replace(COMPLETE_RECORD, seed=NO_SEED, kind=RunKind.ANALYSIS)
+
+    ensure_complete(analysis)
+
+    with pytest.raises(IncompleteRecordError, match="data_manifest_sha256"):
+        ensure_complete(replace(analysis, data_manifest_sha256=None))
