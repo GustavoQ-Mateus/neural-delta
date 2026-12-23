@@ -1,0 +1,156 @@
+# Spec v0.3.0, Interlagos real
+
+Status: Draft
+Classificação: Agrupa, com a 0.4.0
+Data: 2026-12-23
+
+## Objetivo
+Trazer Interlagos e uma volta real de 2026 para dentro do projeto. Quem roda os comandos baixa os dados, e a web mostra a pista em escala com a velocidade e os pedais da volta em cada ponto. A spec também mede, contra essa volta, se a aerodinâmica atual do carro serve para correr.
+
+## O que a consulta às fontes mostrou
+Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
+
+| Tema | Resultado |
+|---|---|
+| Pista | O racetrack-database tem `tracks/SaoPaulo.csv`, com 862 pontos de linha central, largura à direita e à esquerda, a cada 5 m. São 4304,6 m, com largura de 8,9 a 17,9 m. O repositório não muda desde 2021 e avisa que a precisão varia |
+| Linha calculada | O mesmo repositório traz `racelines/SaoPaulo.csv`, a linha de curvatura mínima, com 4232,4 m. É cálculo, não é volta real |
+| Telemetria pelo FastF1 | Exige assinatura F1TV desde outubro de 2026 |
+| Telemetria pelo OpenF1 | Completa para as cinco sessões do evento, sem conta |
+| Amostragem | Mediana de 0,24 s nos dados do carro, com falhas de até 0,88 s na volta escolhida. A 300 km/h, 0,88 s são 73 m |
+| Canais | Velocidade, acelerador, freio só ligado ou desligado, marcha e RPM. Não há esterçamento, e o `drs` vem vazio em 2026 |
+| Posição | Linha fixa igual para todos os pilotos. Não mostra o traçado, conforme a ADR 0012 |
+| Sessões | Classificação toda com pneu de chuva ou intermediário. Corrida com chuva em parte. Os três treinos foram secos |
+
+**Consequência para o escopo.** O roadmap pedia o traçado real desenhado sobre a pista. Esse dado não existe em fonte pública. A spec entrega no lugar a velocidade e os pedais reais ao longo da pista, e mostra a linha de curvatura mínima com o rótulo de calculada.
+
+## Escopo
+1. **Download**, por `neural-delta data fetch interlagos-2026`.
+   - Pista e linha calculada do racetrack-database, presas ao commit `e59595d1f3573b30d1ded6a08984935b957688e0`.
+   - Do OpenF1, para a sessão 11406: voltas, pneus, clima e mensagens da direção de prova. Da volta de referência: dados do carro e posição.
+   - Arquivos gravados como vieram, em `data/raw/`, cada um com entrada no manifesto, incluindo temporada, evento e sessão.
+   - Arquivo já baixado, com hash igual ao do manifesto, não é baixado de novo. Hash diferente recusa e explica. `--force` baixa de novo.
+   - Falha de rede, resposta vazia, grande demais ou fora do formato encerra com código próprio, sem arquivo pela metade nem entrada no manifesto.
+2. **Pista no contexto `track`.** `Track` com linha central, bordas, largura, distância e curvatura, só com NumPy e sem I/O. A leitura do CSV fica no contexto `telemetry`.
+3. **Volta de referência**, `ReferenceLap`, no contexto `telemetry`.
+   - É a volta seca mais rápida do evento: treino livre 2, volta 13 do carro 12, 70,763 s, pneu macio. Não foi anulada pela direção de prova.
+   - Combustível, modo de motor e vácuo são desconhecidos, e isso vai escrito onde a volta aparece.
+   - A posição alinha a volta à pista por rotação e translação, com escala 1. A distância zero é a linha de chegada, dada pelo início da volta na cronometragem.
+   - Velocidade interpolada de forma linear na distância. Falha acima de 0,5 s é marcada como interpolada, e acima de 1,0 s a volta é recusada.
+4. **Diagnóstico da aerodinâmica**, por `neural-delta aero demand`. Só relata, não aprova nem reprova o carro.
+   - Em cada curva: velocidade medida, aceleração lateral estimada pela curvatura da linha calculada, carga aerodinâmica do carro do projeto e o atrito que o pneu precisaria ter para acompanhar a volta real.
+   - Na reta: potência de arrasto na velocidade máxima medida.
+   - Densidade do ar pela pressão e temperatura da sessão. Massa pelo artigo C4.1, com a parte suposta declarada.
+   - Resultado registrado no MLflow.
+5. **Exportação para a web**, por `neural-delta track export`, no contrato novo `docs/contratos/track-lap.schema.json`, em `web/public/track/lap.json`. O arquivo deriva de dado de terceiro, então fica fora do git.
+6. **Página `/[locale]/track/`.**
+   - Pista em escala, vista de cima, em SVG, com as bordas e a volta colorida pela velocidade.
+   - Gráfico de velocidade, acelerador e freio pela distância, ligado ao mapa: apontar um lugar mostra o mesmo ponto no outro, também pelo teclado.
+   - Linha de curvatura mínima opcional, com o rótulo de calculada.
+   - Estados de carregando, erro, sucesso e dado ausente, que explica qual comando rodar.
+   - Aviso de que a posição lateral real não é pública, e crédito às fontes.
+
+## Fora do escopo
+- Traçado real do piloto, pelo motivo da ADR 0012.
+- Modelo físico do carro e do pneu, que são da 0.4.0.
+- Corrigir a carga aerodinâmica do carro. Esta spec mede, e a correção pede ADR.
+- Relevo da pista. A posição varia cerca de 43 m na vertical, e a ADR 0003 usa pista plana. Fica como risco da 0.4.0.
+- Outras pistas, outras voltas e publicação do site.
+- Camadas bronze, prata e ouro com DuckDB e Polars. As voltas, os pneus e o clima das cinco sessões somam 1,9 MB, e a volta de referência tem menos de 100 KB. `data/raw/` com manifesto e NumPy bastam. A avaliação volta quando uma spec precisar consultar muitas sessões de uma vez, como na calibração do desgaste de pneu.
+
+## Decisões
+- ADR 0012, proposta com esta spec: OpenF1 no lugar do FastF1, e posição usada só para a distância.
+- ADR 0001: a web lê arquivo com contrato, e o domínio não faz I/O.
+- ADR 0010: a volta de referência é o conjunto de avaliação fixo. Ela não pode entrar no treino da 0.5.0, que vai imitar outras voltas.
+- Identidade real não aparece na interface nem no contrato da web. O número do carro fica no código de download e no manifesto local.
+
+### Mudanças em documentos já aprovados
+Entram neste mesmo PR, depois da aprovação do autor.
+
+| Documento | Mudança |
+|---|---|
+| `docs/roadmap.md`, 0.3.0 | Troca o FastF1 pelo OpenF1 e o traçado real pela velocidade e pelos pedais reais. Tira as camadas de dados da spec e põe a condição de volta |
+| `docs/roadmap.md`, 0.4.0 | A validação segue a linha calculada, com a velocidade real. Acrescenta o benchmark do modelo físico na máquina atual do autor e a ADR sobre a carga aerodinâmica, decidida antes de qualquer treino |
+| `docs/roadmap.md`, 0.5.0 | A imitação não tem esterçamento medido nem pressão de freio, e não usa a volta de referência |
+| `docs/roadmap.md`, 0.6.0, e `docs/produto/visao.md` | O Marco 1 compara com o real o tempo de volta, os setores e a velocidade por distância. O traçado é comparado só com a linha calculada |
+| `docs/roadmap.md`, visual da cena | Linha de corrente que termina na roda traseira esquerda, no modo de curva |
+| `docs/produto/glossario.md` | `MinimumCurvatureLine`, linha calculada que minimiza a curvatura. `Telemetry` sem DRS e com o limite da posição |
+| `docs/arquitetura/c4.md` | OpenF1 como fonte da telemetria |
+| `docs/referencias.md` | OpenF1, racetrack-database, OpenStreetMap e TracingInsights |
+
+## Dependências novas
+Nenhuma. O download usa a biblioteca padrão, o alinhamento usa o SciPy, já presente e permitido fora do domínio, e o mapa e o gráfico são SVG.
+
+| Fonte de dados | Para quê | Licença |
+|---|---|---|
+| racetrack-database, TU Munique | Pista e linha calculada | LGPL-3.0, com linhas centrais derivadas do OpenStreetMap, que é ODbL e pede crédito |
+| OpenF1 | Telemetria, voltas, pneus, clima e direção de prova | CC BY-NC-SA 4.0 |
+
+## Critérios de aceite
+Os critérios com dado real rodam na máquina do autor, com o resultado no changelog. O CI usa só dado sintético.
+
+| Id | Critério | Como verificar |
+|---|---|---|
+| CA-01 | Numa pasta `data/` vazia, `data fetch interlagos-2026` baixa todos os arquivos sem conta, com fonte, URL, licença, data, hash, temporada, evento e sessão no manifesto, válido contra o contrato | Comando com dado real e teste com servidor falso |
+| CA-02 | Rodar de novo não faz nenhuma requisição. Arquivo alterado é recusado com o caminho no erro | Teste do pytest |
+| CA-03 | Tempo esgotado, erro 429 ou 500, resposta vazia, grande demais ou malformada encerra com código próprio e não deixa arquivo nem entrada no manifesto | Teste do pytest, um caso por falha |
+| CA-04 | O `Track` de um círculo de raio conhecido devolve comprimento, curvatura e largura com erro de até 0,5% | Teste do pytest |
+| CA-05 | O `Track` de Interlagos tem de 4300 a 4310 m, fecha sem salto e mantém as bordas sem cruzamento | Comando com dado real, registrado no changelog |
+| CA-06 | A volta de referência é a seca mais rápida do evento entre as não anuladas, e a duração confere com a cronometragem | Conferência com as voltas, os pneus e as mensagens das cinco sessões, registrada no changelog |
+| CA-07 | No alinhamento, com escala 1, a posição fica a no máximo 3 m da linha central na mediana e 7 m no percentil 95. Uma rotação e translação conhecidas são recuperadas com erro de até 0,1 m | Comando com dado real e teste com volta sintética |
+| CA-08 | A distância pela integral da velocidade e a diferença para a linha central e para a linha calculada são relatadas. A diferença para a linha calculada é de no máximo 1% | Comando com dado real, registrado no changelog |
+| CA-09 | Falha acima de 0,5 s sai marcada como interpolada, e acima de 1,0 s a volta é recusada | Teste do pytest |
+| CA-10 | `aero demand` relata cada curva e a reta, com as suposições escritas, e grava a execução no MLflow | Comando com dado real, com a tabela no changelog, e teste com caso calculado à mão |
+| CA-11 | O arquivo da web passa no contrato e não tem nome, número, sigla nem equipe do piloto | Teste do pytest e do Vitest |
+| CA-12 | Nenhum arquivo em `data/` ou `web/public/track/` está rastreado pelo git | Teste do pytest |
+| CA-13 | A página mostra a pista em escala, a volta e o gráfico ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular |
+| CA-14 | Sem o arquivo, a página explica qual comando rodar. Com arquivo inválido, mostra erro. O build passa nos dois casos | Vitest, navegador e CI |
+| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e a velocidade não depende só da cor. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
+| CA-16 | A linha calculada, a posição lateral ausente e os créditos aparecem escritos na página | Navegador e teste das chaves de tradução |
+| CA-17 | `track` não importa I/O, rede nem SciPy | Teste de arquitetura |
+
+A prévia desta spec já mediu, com roteiro descartável: alinhamento de 2,6 m na mediana e 6,5 m no percentil 95, e 4232,9 m pela integral da velocidade. Os limites do CA-07 e do CA-08 partem daí, e a implementação precisa repetir a medida.
+
+## Prévia do diagnóstico da aerodinâmica
+O carro atual tem CL·A de 0,39 m² no modo de curva. Carro de fórmula real de referência, em Katz (2006), tem cerca de 4,5 m². Conta feita com densidade de 1,10 kg/m³ e massa suposta de 800 kg.
+
+| Velocidade | Carga do carro do projeto | Carga com CL·A de 4,5 m² | Peso |
+|---|---|---|---|
+| 150 km/h | 374 N | 4296 N | 7848 N |
+| 250 km/h | 1040 N | 11934 N | 7848 N |
+| 300 km/h | 1497 N | 17185 N | 7848 N |
+
+- **Curvas: não serve ainda.** Para fazer a cerca de 240 km/h as curvas rápidas da volta real, o carro do projeto pediria do pneu um atrito de 3,6 a 4,1. Com a carga de referência, pediria de 1,7 a 1,9. É estimativa, porque usa a curvatura da linha calculada, e não o traçado do piloto.
+- **Retas: plausível.** O arrasto pede cerca de 414 kW a 332 km/h, a velocidade máxima medida.
+
+O CA-10 refaz essa conta no código, com teste. A correção, por geometria nova com CFD ou por calibração, é decidida em ADR na 0.4.0. Nenhuma rede treina antes disso, porque aprenderia a pilotar um carro sem carga.
+
+## Impacto em contrato e schema
+- Novo: `docs/contratos/track-lap.schema.json`, versão 1.0.0, escrito neste PR antes do código. Traz a proveniência, os créditos, as bordas, a linha calculada e, por ponto da volta, distância, posição na pista, velocidade, acelerador, freio, marcha e se foi interpolado. Distância em metros e velocidade em m/s.
+- `data-manifest.schema.json` não muda. Já tem temporada, evento e sessão, e o código passa a preenchê-los.
+
+## Impacto em segurança
+Atualiza `docs/seguranca/modelo-de-ameacas.md`, na fronteira de dados públicos baixados por script:
+- **Adulteração do dado na origem:** HTTPS, commit fixo da pista, validação de formato e faixa de valores e hash no manifesto.
+- **Resposta que esgota a máquina:** tempo limite, teto de tamanho e no máximo três tentativas, com espera crescente.
+- **Desvio para outro endereço:** só os dois hosts previstos, sem seguir redirecionamento para fora deles.
+- **Abuso do serviço de terceiro:** respeita 3 requisições por segundo e 30 por minuto. Cliente com nome genérico, sem dado do autor.
+- **Dado de terceiro publicado:** `.gitignore` e o CA-12.
+
+Nenhuma credencial nova.
+
+## O que observar
+- Log por arquivo baixado, com fonte, tamanho e hash, e log de cada tentativa repetida.
+- No alinhamento: erro mediano, percentil 95 e fração de pontos fora das bordas.
+- Mudança de formato do OpenF1 aparece como erro de validação com o campo no log.
+
+## Divisão do trabalho
+| Escopo | Branch | Worktree | Depende de |
+|---|---|---|---|
+| `sim`: download, pista, volta, diagnóstico e exportação | `feature/interlagos-sim` | `.worktrees/interlagos-sim` | Esta spec e o contrato na `main` |
+| `web`: página da pista | `feature/interlagos-web` | `.worktrees/interlagos-web` | O contrato na `main`. Começa com dado sintético, e o CA-13 espera a exportação da `sim` |
+
+## Ações do autor
+- Aprovar esta spec e a ADR 0012.
+- Rodar o download e a exportação na própria máquina para o CA-13, ou autorizar a sessão a rodar.
+
+## Changelog
