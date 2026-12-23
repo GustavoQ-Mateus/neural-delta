@@ -154,6 +154,26 @@ def test_weather_is_the_median_of_the_session_in_the_units_of_the_contract(data_
     assert weather == {"air_temperature": 293.15, "track_temperature": 308.15, "humidity": 0.85, "wind_speed": 2.0}
 
 
+def test_weather_reading_without_a_value_is_left_out_of_its_median(data_dir: Path) -> None:
+    rows = [weather_row() | {"wind_speed": None, "humidity": None}, weather_row(seconds=60)]
+
+    weather = export(data_dir, weather=rows)["session"]["weather"]
+
+    assert (weather["wind_speed"], weather["humidity"]) == (2.0, 0.85)
+
+
+@pytest.mark.parametrize("field", ["track_temperature", "humidity", "wind_speed"])
+def test_weather_value_missing_in_every_reading_refuses_the_session_and_keeps_the_lap(
+    data_dir: Path,
+    field: str,
+) -> None:
+    store_session(data_dir, SyntheticSession(weather=[weather_row() | {field: None}]))
+    reference = load_reference_lap(data_dir, EVENT)
+
+    with pytest.raises(LapRefusedError, match=f"no reading of {field}"):
+        load_session(data_dir, EVENT, reference)
+
+
 def test_session_with_only_one_car_is_refused(data_dir: Path) -> None:
     with pytest.raises(LapRefusedError, match="no other car"):
         export(data_dir, replace(EVENT, compared_cars=1))

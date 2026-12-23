@@ -46,9 +46,9 @@ class WeatherRow(Row):
     date: AwareDatetime
     pressure: Annotated[float, Field(ge=800, le=1100)]
     air_temperature: Annotated[float, Field(ge=-20, le=60)]
-    track_temperature: Annotated[float, Field(ge=-20, le=90)]
-    humidity: Annotated[float, Field(ge=0, le=MAXIMUM_PERCENT)]
-    wind_speed: Annotated[float, Field(ge=0, le=MAXIMUM_WIND_METERS_PER_SECOND)]
+    track_temperature: Annotated[float, Field(ge=-20, le=90)] | None
+    humidity: Annotated[float, Field(ge=0, le=MAXIMUM_PERCENT)] | None
+    wind_speed: Annotated[float, Field(ge=0, le=MAXIMUM_WIND_METERS_PER_SECOND)] | None
 
 
 class RaceControlRow(Row):

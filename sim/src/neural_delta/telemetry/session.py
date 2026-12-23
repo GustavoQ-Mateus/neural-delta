@@ -75,10 +75,18 @@ def best_sector_times(laps: Sequence[LapRow], messages: Sequence[RaceControlRow]
 def median_weather(rows: Sequence[WeatherRow]) -> Weather:
     return Weather(
         air_temperature=float(np.median([row.air_temperature for row in rows])) + KELVIN_AT_ZERO_CELSIUS,
-        track_temperature=float(np.median([row.track_temperature for row in rows])) + KELVIN_AT_ZERO_CELSIUS,
-        humidity=float(np.median([row.humidity for row in rows])) / PERCENT,
-        wind_speed=float(np.median([row.wind_speed for row in rows])),
+        track_temperature=_median("track_temperature", [row.track_temperature for row in rows])
+        + KELVIN_AT_ZERO_CELSIUS,
+        humidity=_median("humidity", [row.humidity for row in rows]) / PERCENT,
+        wind_speed=_median("wind_speed", [row.wind_speed for row in rows]),
     )
+
+
+def _median(name: str, readings: list[float | None]) -> float:
+    measured = [reading for reading in readings if reading is not None]
+    if not measured:
+        raise LapRefusedError("incomplete_weather", f"the session has no reading of {name}")
+    return float(np.median(measured))
 
 
 def _fastest(times: list[float | None]) -> float:
