@@ -108,7 +108,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding-left: var(--track-pad);
+  padding-right: env(safe-area-inset-right);
+  padding-left: max(var(--track-pad), env(safe-area-inset-left));
   font-family: "Saira Variable", var(--font-sans);
   font-size: var(--track-text);
   font-weight: 500;
@@ -134,6 +135,8 @@
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .track button:disabled {
@@ -1376,7 +1379,7 @@
   background: var(--track-soft);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .track-link:hover,
   .track .track-views button:not([aria-current]):hover {
     color: var(--color-ink);
@@ -1507,7 +1510,7 @@
   }
 
   .track {
-    padding-inline: var(--track-pad);
+    padding-right: max(var(--track-pad), env(safe-area-inset-right));
     padding-bottom: calc(var(--track-menu-height) + env(safe-area-inset-bottom));
   }
 
@@ -1564,7 +1567,7 @@
     left: 0;
     flex-direction: row;
     margin: 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-radius: 0;
   }
 
