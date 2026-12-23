@@ -1,8 +1,9 @@
 import sys
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 import structlog
 import typer
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 SMOKE_EXPERIMENT_NAME = "smoke"
 TRACK_FILE = Path("web") / "public" / "track" / "lap.json"
+SESSION_FILE_NAME = "session.json"
 SCENE_FILE = Path("web") / "public" / "aero" / "scene.json"
 
 
@@ -33,6 +35,13 @@ class ExitCode(IntEnum):
 
 class Dataset(StrEnum):
     INTERLAGOS_2026 = "interlagos-2026"
+
+
+@dataclass(frozen=True, slots=True)
+class Provenance:
+    data_manifest_sha256: str
+    generator_commit: str
+    generated_at: datetime
 
 
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
@@ -280,7 +289,7 @@ def fetch(dataset: Dataset, force: Annotated[bool, typer.Option("--force")] = Fa
         logger.error("file_altered", path=str(error.path), hint="restore the file or download again with --force")
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
     except SelectionError as error:
-        logger.error("reference_lap_refused", reason=error.reason)
+        logger.error("lap_selection_refused", reason=error.reason)
         raise typer.Exit(ExitCode.RESULT_INVALID) from None
     except InvalidManifestError as error:
         logger.error("manifest_invalid", problems=list(error.problems))
@@ -302,21 +311,102 @@ def export(output: Annotated[Path | None, typer.Option(resolve_path=True)] = Non
     if git_dirty(working_directory):
         logger.warning("track_generated_from_a_dirty_tree", git_commit=commit)
     target = output or _in_repository(working_directory, TRACK_FILE)
+    if target.name.lower() == SESSION_FILE_NAME:
+        logger.error("track_export_refused", reason="--output has the name of the session file")
+        raise typer.Exit(ExitCode.RUN_REJECTED)
     lap = _load_reference_lap_or_exit(settings.data_dir)
     _log_reference_lap(lap)
+    provenance = Provenance(_hash_manifest_or_exit(settings.data_dir), commit, datetime.now(UTC))
     try:
         document = track_lap_document(
             lap,
-            data_manifest_sha256=_hash_manifest_or_exit(settings.data_dir),
-            generator_commit=commit,
-            generated_at=datetime.now(UTC),
+            data_manifest_sha256=provenance.data_manifest_sha256,
+            generator_commit=provenance.generator_commit,
+            generated_at=provenance.generated_at,
         )
+    except ExportError as error:
+        logger.error("track_export_refused", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    session_document, session_failure = _session_document(settings.data_dir, lap, provenance)
+    session_target = target.with_name(SESSION_FILE_NAME)
+    session_target.unlink(missing_ok=True)
+    try:
         size = write_document(document, target)
     except ExportError as error:
         logger.error("track_export_refused", reason=error.reason)
         raise typer.Exit(ExitCode.RESULT_INVALID) from None
     logger.info("track_exported", path=str(target), bytes=size, samples=len(document["lap"]["samples"]))
     typer.echo(target)
+    if session_document is not None:
+        session_failure = _write_session(session_document, session_target)
+    if session_failure is not None:
+        raise typer.Exit(session_failure)
+
+
+def _session_document(
+    data_dir: Path,
+    lap: ReferenceLap,
+    provenance: Provenance,
+) -> tuple[dict[str, Any] | None, ExitCode | None]:
+    from neural_delta.telemetry import sources
+    from neural_delta.telemetry.comparison import sector_line_errors
+    from neural_delta.telemetry.export import ExportError, session_laps_document
+    from neural_delta.telemetry.fetch import AlteredFileError
+    from neural_delta.telemetry.openf1 import MalformedDataError
+    from neural_delta.telemetry.selection import SelectionError
+    from neural_delta.telemetry.session import load_session
+    from neural_delta.telemetry.timed_lap import LapRefusedError
+
+    try:
+        session = load_session(data_dir, sources.INTERLAGOS_2026, lap)
+        document = session_laps_document(
+            lap,
+            session,
+            data_manifest_sha256=provenance.data_manifest_sha256,
+            generator_commit=provenance.generator_commit,
+            generated_at=provenance.generated_at,
+        )
+    except LapRefusedError as error:
+        logger.error("session_export_refused", code=error.code, reason=error.reason)
+        return None, ExitCode.RUN_REJECTED if error.code == "missing_data" else ExitCode.RESULT_INVALID
+    except AlteredFileError as error:
+        logger.error("session_export_refused", code="altered_file", reason=str(error))
+        return None, ExitCode.RUN_REJECTED
+    except SelectionError as error:
+        logger.error("session_export_refused", code="selection", reason=error.reason)
+        return None, ExitCode.RESULT_INVALID
+    except MalformedDataError as error:
+        logger.error("session_export_refused", code="malformed_data", reason=str(error))
+        return None, ExitCode.RESULT_INVALID
+    except ExportError as error:
+        logger.error("session_export_refused", code="contract", reason=error.reason)
+        return None, ExitCode.RESULT_INVALID
+    for other in session.comparisons:
+        logger.info(
+            "comparison_lap_aligned",
+            lap=other.letter,
+            median_offset=round(other.alignment.median_offset, 2),
+            offset_percentile_95=round(other.alignment.offset_percentile_95, 2),
+            outside_fraction=round(other.alignment.outside_fraction, 3),
+            start_instant=round(other.start_instant, 3),
+            start_disagreement=round(other.start_disagreement, 3),
+            positions_not_advancing=other.positions_not_advancing,
+            sector_line_errors=[round(error, 3) for error in sector_line_errors(lap, other)],
+        )
+    return document, None
+
+
+def _write_session(document: dict[str, Any], target: Path) -> ExitCode | None:
+    from neural_delta.telemetry.export import MAXIMUM_SESSION_FILE_BYTES, ExportError, write_document
+
+    try:
+        size = write_document(document, target, MAXIMUM_SESSION_FILE_BYTES)
+    except ExportError as error:
+        logger.error("session_export_refused", code="contract", reason=error.reason)
+        return ExitCode.RESULT_INVALID
+    logger.info("session_exported", path=str(target), bytes=size, laps=len(document["drivers"]))
+    typer.echo(target)
+    return None
 
 
 def _in_repository(working_directory: Path, relative: Path) -> Path:
@@ -331,12 +421,13 @@ def _load_reference_lap_or_exit(data_dir: Path) -> ReferenceLap:
     from neural_delta.telemetry import sources
     from neural_delta.telemetry.fetch import AlteredFileError
     from neural_delta.telemetry.openf1 import MalformedDataError
-    from neural_delta.telemetry.reference_lap import ReferenceLapError, load_reference_lap
+    from neural_delta.telemetry.reference_lap import load_reference_lap
     from neural_delta.telemetry.selection import SelectionError
+    from neural_delta.telemetry.timed_lap import LapRefusedError
 
     try:
         return load_reference_lap(data_dir, sources.INTERLAGOS_2026)
-    except ReferenceLapError as error:
+    except LapRefusedError as error:
         logger.error("reference_lap_refused", code=error.code, reason=error.reason)
         code = ExitCode.RUN_REJECTED if error.code == "missing_data" else ExitCode.RESULT_INVALID
         raise typer.Exit(code) from None

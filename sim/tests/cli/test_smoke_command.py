@@ -79,6 +79,7 @@ def test_smoke_records_every_required_field(git_repository: Path, data_dir: Path
 def test_every_log_line_is_json_and_carries_the_run_id_during_the_run(git_repository: Path) -> None:
     result = run_command(7)
 
+    assert result.returncode == 0, result.stderr
     run_id = result.stdout.strip()
     lines: list[dict[str, Any]] = [json.loads(line) for line in result.stderr.splitlines()]
     assert result.stdout.splitlines() == [run_id]

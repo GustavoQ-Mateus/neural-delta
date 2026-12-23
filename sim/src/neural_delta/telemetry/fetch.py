@@ -4,6 +4,7 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import astuple, dataclass
 from datetime import UTC, datetime, timedelta
+from functools import cache
 from pathlib import Path
 from urllib.parse import quote
 
@@ -24,13 +25,15 @@ from neural_delta.telemetry.openf1 import (
     parse_rows,
 )
 from neural_delta.telemetry.racetrack import read_line, read_track
-from neural_delta.telemetry.selection import SelectedLap, select_expected_lap
+from neural_delta.telemetry.selection import SelectedLap, select_expected_lap, select_fastest_laps
 from neural_delta.telemetry.sources import (
     OPENF1_SOURCE,
     RACETRACK_SOURCE,
     DataSource,
     Endpoints,
     Event,
+    LapFiles,
+    comparison_files,
     session_files,
     track_files,
 )
@@ -111,8 +114,9 @@ def fetch_event(
     downloader: Downloader,
     force: bool = False,
 ) -> None:
-    track, session = track_files(event), session_files(event)
-    present: frozenset[str] = frozenset() if force else verified_paths(data_dir, (*astuple(track), *astuple(session)))
+    track, session, others = track_files(event), session_files(event), comparison_files(event)
+    paths = (*astuple(track), *astuple(session), *(path for files in others for path in astuple(files)))
+    present: frozenset[str] = frozenset() if force else verified_paths(data_dir, paths)
     fetch = _Fetch(data_dir=data_dir, event=event, downloader=downloader, present=present)
 
     fetch.file(
@@ -135,18 +139,23 @@ def fetch_event(
     ):
         fetch.file(path, _session_url(endpoints, event, endpoint), OPENF1_SOURCE, _rows_of(model))
 
-    selected: SelectedLap | None = None
+    reference = cache(lambda: _reference_lap(fetch))
+    _lap_data(fetch, endpoints, LapFiles(session.car_data, session.location), reference)
 
-    def lap() -> SelectedLap:
-        nonlocal selected
-        selected = selected or _reference_lap(fetch)
-        return selected
+    fastest = cache(lambda: _fastest_laps(fetch))
+    for index, files in enumerate(others, start=1):
+        if not present.issuperset(astuple(files)) and index >= len(fastest()):
+            break
+        _lap_data(fetch, endpoints, files, lambda index=index: fastest()[index])
 
+
+def _lap_data(fetch: _Fetch, endpoints: Endpoints, files: LapFiles, lap: Callable[[], SelectedLap]) -> None:
     for path, endpoint, model in (
-        (session.car_data, "car_data", CarDataRow),
-        (session.location, "location", LocationRow),
+        (files.car_data, "car_data", CarDataRow),
+        (files.location, "location", LocationRow),
     ):
-        fetch.file(path, _lap_url(endpoints, event, endpoint, lap), OPENF1_SOURCE, _rows_of(model))
+        url = _lap_url(endpoints, fetch.event, endpoint, lap)
+        fetch.file(path, url, OPENF1_SOURCE, _rows_of_car(model, lap))
 
 
 def verified_paths(data_dir: Path, paths: tuple[str, ...]) -> frozenset[str]:
@@ -163,9 +172,16 @@ def verified_paths(data_dir: Path, paths: tuple[str, ...]) -> frozenset[str]:
 
 
 def _reference_lap(fetch: _Fetch) -> SelectedLap:
+    return select_expected_lap(fetch.event, *_timing(fetch))
+
+
+def _fastest_laps(fetch: _Fetch) -> tuple[SelectedLap, ...]:
+    return select_fastest_laps(fetch.event, *_timing(fetch))
+
+
+def _timing(fetch: _Fetch) -> tuple[tuple[LapRow, ...], tuple[StintRow, ...], tuple[RaceControlRow, ...]]:
     session = session_files(fetch.event)
-    return select_expected_lap(
-        fetch.event,
+    return (
         parse_rows(LapRow, fetch.read(session.laps)),
         parse_rows(StintRow, fetch.read(session.stints)),
         parse_rows(RaceControlRow, fetch.read(session.race_control)),
@@ -174,6 +190,14 @@ def _reference_lap(fetch: _Fetch) -> SelectedLap:
 
 def _rows_of(model: type[Row]) -> Callable[[bytes], object]:
     return lambda content: parse_rows(model, content)
+
+
+def _rows_of_car(model: type[CarDataRow | LocationRow], lap: Callable[[], SelectedLap]) -> Callable[[bytes], object]:
+    def check(content: bytes) -> None:
+        if any(row.driver_number != lap().driver_number for row in parse_rows(model, content)):
+            raise MalformedDataError(("document: rows of another car",))
+
+    return check
 
 
 def _session_url(endpoints: Endpoints, event: Event, endpoint: str) -> Callable[[], str]:

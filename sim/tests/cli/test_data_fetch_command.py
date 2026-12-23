@@ -29,7 +29,8 @@ def log_events(text: str) -> list[dict[str, object]]:
 def store_every_file(data_dir: Path) -> list[Path]:
     track = sources.track_files(sources.INTERLAGOS_2026)
     session = sources.session_files(sources.INTERLAGOS_2026)
-    paths = (*astuple(track), *astuple(session))
+    others = sources.comparison_files(sources.INTERLAGOS_2026)
+    paths = (*astuple(track), *astuple(session), *(path for files in others for path in astuple(files)))
     stored: list[Path] = []
     for path in paths:
         target = data_dir / path

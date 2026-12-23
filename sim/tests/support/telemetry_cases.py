@@ -8,7 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from neural_delta.platform.data_manifest import add_file
-from neural_delta.telemetry.sources import Event, session_files, track_files
+from neural_delta.telemetry.sources import Event, comparison_files, session_files, track_files
 
 DRIVER_NUMBER = 77
 RIVAL_NUMBER = 88
@@ -96,9 +96,9 @@ def sample_times(first: float) -> FloatArray:
     return np.arange(first, LAP_TIME + PADDING_SECONDS, SAMPLE_SECONDS)
 
 
-def car_data_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+def car_data_rows(times: FloatArray | None = None, pace: float = 1.0) -> list[dict[str, Any]]:
     times = sample_times(-PADDING_SECONDS) if times is None else times
-    speeds = speed_at(np.interp(times, TIMES, DISTANCES)) * 3.6
+    speeds = speed_at(np.interp(times * pace, TIMES, DISTANCES)) * 3.6 * pace
     return [
         {
             "date": stamp(float(time)),
@@ -115,9 +115,9 @@ def car_data_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
     ]
 
 
-def location_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+def location_rows(times: FloatArray | None = None, pace: float = 1.0) -> list[dict[str, Any]]:
     times = sample_times(-PADDING_SECONDS + LOCATION_LAG_SECONDS) if times is None else times
-    along = FINISH_LINE + np.interp(times, TIMES, DISTANCES)
+    along = FINISH_LINE + np.interp(times * pace, TIMES, DISTANCES)
     decimeters = np.round(car_position(position_at(along)) * 10).astype(int)
     return [
         {
@@ -130,6 +130,28 @@ def location_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
         }
         for time, (x, y) in zip(times, decimeters, strict=True)
     ]
+
+
+RIVAL_LAP_TIME = round(LAP_TIME + 1, 3)
+RIVAL_PACE = LAP_TIME / RIVAL_LAP_TIME
+
+
+def rival_times(first: float) -> FloatArray:
+    return np.arange(first, RIVAL_LAP_TIME + PADDING_SECONDS, SAMPLE_SECONDS)
+
+
+def of_rival(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [row | {"driver_number": RIVAL_NUMBER} for row in rows]
+
+
+def rival_car_data_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+    times = rival_times(-PADDING_SECONDS) if times is None else times
+    return of_rival(car_data_rows(times, RIVAL_PACE))
+
+
+def rival_location_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+    times = rival_times(-PADDING_SECONDS + LOCATION_LAG_SECONDS) if times is None else times
+    return of_rival(location_rows(times, RIVAL_PACE))
 
 
 def lap_row(number: int, driver: int, duration: float | None, **changes: Any) -> dict[str, Any]:
@@ -163,6 +185,70 @@ def stint_row(driver: int, compound: str, lap_start: int = 1, lap_end: int = 30)
 
 def race_control_row(message: str) -> dict[str, Any]:
     return {"date": LAP_START.isoformat(), "session_key": SESSION_KEY, "category": "Other", "message": message}
+
+
+CORNERS = ((0.09, 100.0), (0.12, 130.0), (0.33, 240.0), (0.44, 150.0), (0.55, 90.0), (0.64, 85.0), (0.81, 220.0))
+CORNER_HALF_METERS = 10.0
+PROFILE_STEP_METERS = 0.5
+BRAKING = 45.0
+TRACTION = 12.0
+TOP_SPEED_KMH = 325.0
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class BrakingLap:
+    distance: FloatArray
+    speed: FloatArray
+    times: FloatArray
+
+    @property
+    def duration(self) -> float:
+        return float(self.times[-1])
+
+    def time_at(self, distance: FloatArray) -> FloatArray:
+        return np.interp(distance, self.distance, self.times)
+
+    def distance_at(self, times: FloatArray) -> FloatArray:
+        inside = np.interp(times, self.times, self.distance)
+        before = times * self.speed[0]
+        after = self.distance[-1] + (times - self.duration) * self.speed[-1]
+        return np.where(times < 0, before, np.where(times > self.duration, after, inside))
+
+
+def braking_lap(corner_factors: tuple[float, ...], braking: float = BRAKING) -> BrakingLap:
+    length = track_length()
+    distance: FloatArray = np.linspace(0.0, length, int(length / PROFILE_STEP_METERS) + 1)
+    step = float(distance[1])
+    speed: FloatArray = np.full(len(distance), TOP_SPEED_KMH / 3.6)
+    for (place, corner_speed), factor in zip(CORNERS, corner_factors, strict=True):
+        speed[np.abs(distance - place * length) <= CORNER_HALF_METERS] = corner_speed * factor / 3.6
+    for index in range(1, len(distance)):
+        speed[index] = min(speed[index], np.sqrt(speed[index - 1] ** 2 + 2 * TRACTION * step))
+    for index in range(len(distance) - 2, -1, -1):
+        speed[index] = min(speed[index], np.sqrt(speed[index + 1] ** 2 + 2 * braking * step))
+    times: FloatArray = np.concatenate((np.zeros(1), np.cumsum(2 * step / (speed[1:] + speed[:-1]))))
+    return BrakingLap(distance, speed, times)
+
+
+def braking_rows(
+    lap: BrakingLap,
+    car_times: FloatArray,
+    position_times: FloatArray,
+    *,
+    driver: int = DRIVER_NUMBER,
+    start_error: float = 0.0,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    speeds = np.interp(lap.distance_at(car_times), lap.distance, lap.speed, period=float(lap.distance[-1])) * 3.6
+    car = [
+        row | {"date": stamp(float(time) + start_error), "driver_number": driver, "speed": round(float(speed))}
+        for row, time, speed in zip(car_data_rows(car_times), car_times, speeds, strict=True)
+    ]
+    decimeters = np.round(car_position(position_at(FINISH_LINE + lap.distance_at(position_times))) * 10).astype(int)
+    location = [
+        row | {"date": stamp(float(time) + start_error), "driver_number": driver, "x": int(x), "y": int(y)}
+        for row, time, (x, y) in zip(location_rows(position_times), position_times, decimeters, strict=True)
+    ]
+    return car, location
 
 
 def weather_row(pressure: float = 925.5, air_temperature: float = 20.0, seconds: float = 0.0) -> dict[str, Any]:
@@ -199,7 +285,7 @@ class SyntheticSession:
         default_factory=lambda: [
             lap_row(3, DRIVER_NUMBER, LAP_TIME + 2),
             lap_row(LAP_NUMBER, DRIVER_NUMBER, LAP_TIME),
-            lap_row(5, RIVAL_NUMBER, LAP_TIME + 1),
+            lap_row(5, RIVAL_NUMBER, RIVAL_LAP_TIME),
         ]
     )
     stints: list[dict[str, Any]] = field(
@@ -211,6 +297,8 @@ class SyntheticSession:
     weather: list[dict[str, Any]] = field(default_factory=lambda: [weather_row()])
     car_data: list[dict[str, Any]] = field(default_factory=car_data_rows)
     location: list[dict[str, Any]] = field(default_factory=location_rows)
+    rival_car_data: list[dict[str, Any]] = field(default_factory=rival_car_data_rows)
+    rival_location: list[dict[str, Any]] = field(default_factory=rival_location_rows)
 
     def files(self) -> dict[str, bytes]:
         return {
@@ -222,12 +310,15 @@ class SyntheticSession:
             "race_control": as_json(self.race_control),
             "car_data": as_json(self.car_data),
             "location": as_json(self.location),
+            "car_data_rank_2": as_json(self.rival_car_data),
+            "location_rank_2": as_json(self.rival_location),
         }
 
 
 def store_session(data_dir: Path, session: SyntheticSession) -> None:
     track, files = track_files(EVENT), session_files(EVENT)
     content = session.files()
+    rival = comparison_files(EVENT)[0]
     paths = {
         "centerline": track.centerline,
         "raceline": track.raceline,
@@ -237,6 +328,8 @@ def store_session(data_dir: Path, session: SyntheticSession) -> None:
         "race_control": files.race_control,
         "car_data": files.car_data,
         "location": files.location,
+        "car_data_rank_2": rival.car_data,
+        "location_rank_2": rival.location,
     }
     for name, path in paths.items():
         target = data_dir / path
