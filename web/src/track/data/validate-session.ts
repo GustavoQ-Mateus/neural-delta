@@ -1,9 +1,9 @@
 import Ajv2020 from "ajv/dist/2020";
 import type { TrackLap } from "./lap-types";
+import { toMillis } from "../model/units";
 import schema from "./session-laps.schema.json";
 import { DRIVER_IDS, type Driver, type SessionLaps } from "./session-types";
 
-const MILLISECONDS = 1000;
 const MAXIMUM_STEP = 10;
 const STEP_TOLERANCE = 0.01;
 
@@ -31,11 +31,13 @@ export function validateSession(value: unknown, trackLap: TrackLap): SessionVali
 function inconsistencies({ session, drivers }: SessionLaps, { lap, track }: TrackLap): string[] {
   const [first] = drivers;
   const distances = first.lap.samples.map((sample) => sample.distance);
-  const sectorsMatch = first.lap.sector_times.every((time, index) => millis(time) === millis(lap.sector_times[index]));
+  const sectorsMatch = first.lap.sector_times.every(
+    (time, index) => toMillis(time) === toMillis(lap.sector_times[index]),
+  );
   const checks: [boolean, string][] = [
     [drivers.every(({ id }, index) => id === DRIVER_IDS[index]), "drivers must be identified from A in order"],
     [sortedByLapTime(drivers), "drivers must be sorted by lap time"],
-    [millis(first.lap.lap_time) === millis(lap.lap_time), "the first lap time differs from lap.json"],
+    [toMillis(first.lap.lap_time) === toMillis(lap.lap_time), "the first lap time differs from lap.json"],
     [sectorsMatch, "the first sector times differ from lap.json"],
     [first.lap.compound === lap.compound, "the first compound differs from lap.json"],
     [
@@ -86,9 +88,5 @@ function timesIncrease({ lap }: Driver): boolean {
 }
 
 function bestSectorsCover(best: number[], drivers: Driver[]): boolean {
-  return best.every((time, sector) => drivers.every(({ lap }) => millis(time) <= millis(lap.sector_times[sector])));
-}
-
-function millis(seconds: number): number {
-  return Math.round(seconds * MILLISECONDS);
+  return best.every((time, sector) => drivers.every(({ lap }) => toMillis(time) <= toMillis(lap.sector_times[sector])));
 }

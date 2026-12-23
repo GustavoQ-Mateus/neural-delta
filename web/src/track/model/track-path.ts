@@ -44,7 +44,7 @@ export function nearestDistance(path: Path, [x, y]: Point): number {
   return wrapDistance(best.distance, path.length);
 }
 
-function lastAtOrBefore(sorted: number[], value: number): number {
+export function lastAtOrBefore(sorted: number[], value: number): number {
   let low = 0;
   let high = sorted.length - 1;
   while (low < high) {

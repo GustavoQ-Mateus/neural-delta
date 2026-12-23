@@ -155,6 +155,20 @@
       "measured": "Speed, gear and pedals are measured. The source does not report fuel, engine mode, slipstream or lateral position."
     },
     "credits": "Data:",
-    "credit": "{name} ({license})"
+    "credit": "{name} ({license})",
+    "place": {
+      "mainStraight": "Main straight",
+      "sennaS": "Senna S",
+      "sunCurve": "Curva do Sol",
+      "oppositeStraight": "Back straight",
+      "lake": "Curva do Lago",
+      "horseshoe": "Ferradura",
+      "laranjinha": "Laranjinha",
+      "pinheirinho": "Pinheirinho",
+      "duckBill": "Bico de Pato",
+      "dive": "Mergulho",
+      "junction": "Junção",
+      "pitHill": "Pit climb"
+    }
   }
 }

@@ -155,6 +155,20 @@
       "measured": "Velocidade, marcha e pedais são medidos. A fonte não informa combustível, modo de motor, vácuo nem posição lateral."
     },
     "credits": "Dados:",
-    "credit": "{name} ({license})"
+    "credit": "{name} ({license})",
+    "place": {
+      "mainStraight": "Reta dos Boxes",
+      "sennaS": "S do Senna",
+      "sunCurve": "Curva do Sol",
+      "oppositeStraight": "Reta Oposta",
+      "lake": "Curva do Lago",
+      "horseshoe": "Ferradura",
+      "laranjinha": "Laranjinha",
+      "pinheirinho": "Pinheirinho",
+      "duckBill": "Bico de Pato",
+      "dive": "Mergulho",
+      "junction": "Junção",
+      "pitHill": "Subida dos Boxes"
+    }
   }
 }
