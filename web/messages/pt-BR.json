@@ -263,7 +263,7 @@
       "lane": "{id}",
       "percent": "{value}%",
       "speedValue": "{value} km/h",
-      "seconds": "{value} s",
+      "seconds": "{value}\u00a0s",
       "gearTick": "{gear}ª",
       "value": "{driver} {value}",
       "summary": "{chart}, no ponto escolhido: {values}",
