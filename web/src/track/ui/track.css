@@ -358,6 +358,14 @@
   fill: var(--track-muted);
 }
 
+.track-map-text,
+.track-curve-number {
+  paint-order: stroke;
+  stroke: var(--color-ground);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
 .track-sector-tag rect {
   fill: var(--track-soft);
   rx: 0.6875rem;
