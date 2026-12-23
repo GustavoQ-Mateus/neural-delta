@@ -1,7 +1,5 @@
 import type { Point } from "../data/lap-types";
 
-const SCALE_BAR_STEPS = [1, 2, 5];
-const DECIMAL = 10;
 const PATH_DECIMALS = 2;
 
 export type Bounds = { minX: number; maxX: number; minY: number; maxY: number };
@@ -42,12 +40,4 @@ export function svgPath(points: Point[], projection: Projection, closed: boolean
   });
 
   return `${commands.join("")}${closed ? "Z" : ""}`;
-}
-
-export function scaleBarMeters(scale: number, maximumPixels: number): number {
-  const maximumMeters = maximumPixels / scale;
-  const magnitude = DECIMAL ** Math.floor(Math.log10(maximumMeters));
-  const step = SCALE_BAR_STEPS.findLast((candidate) => candidate * magnitude <= maximumMeters) ?? 1;
-
-  return step * magnitude;
 }

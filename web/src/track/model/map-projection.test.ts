@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundsOf, fitProjection, scaleBarMeters, svgPath } from "./map-projection";
+import { boundsOf, fitProjection, svgPath } from "./map-projection";
 
 const TRIANGLE = [
   [0, 0],
@@ -30,14 +30,5 @@ describe("map projection", () => {
   it("closed line ends with a close command", () => {
     expect(svgPath(TRIANGLE, projection, true)).toBe("M20.00 320.00L420.00 320.00L20.00 120.00Z");
     expect(svgPath(TRIANGLE, projection, false).endsWith("Z")).toBe(false);
-  });
-
-  it.each([
-    [0.5, 120, 200],
-    [0.3, 120, 200],
-    [1, 120, 100],
-    [2, 120, 50],
-  ])("at %d px per meter the scale bar within %d px is %d m", (scale, pixels, meters) => {
-    expect(scaleBarMeters(scale, pixels)).toBe(meters);
   });
 });
