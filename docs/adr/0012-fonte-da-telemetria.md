@@ -14,7 +14,8 @@ A consulta de 2026-12-23 mostrou duas coisas que o roadmap não previa:
 
 ## Decisão
 - A telemetria vem do **OpenF1**, pela API HTTP de dados históricos, sem conta e sem credencial.
-- O cliente usa a biblioteca padrão do Python. O `fastf1` não entra como dependência.
+- O cliente usa a biblioteca padrão do Python. O `fastf1` não entra como dependência agora.
+- **Teste do FastF1 a partir de março de 2027**, quando o autor volta a ter a assinatura F1TV, decisão do autor em 2026-12-23. O teste compara a mesma volta nas duas fontes, em amostragem, falhas, canais e posição. Adotar o FastF1 depois disso pede ADR nova. O OpenF1 continua sendo o caminho de quem não tem assinatura.
 - A posição do carro serve **só para saber em que distância da volta ele está**. Ela nunca é apresentada como o traçado do piloto, nem usada como alvo de treino ou de validação lateral.
 - O que se compara com o real é velocidade, acelerador, freio, marcha, tempo de setor e tempo de volta, ao longo da distância.
 

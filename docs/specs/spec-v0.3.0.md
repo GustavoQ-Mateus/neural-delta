@@ -57,6 +57,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 - Corrigir a carga aerodinâmica do carro. Esta spec mede, e a correção pede ADR.
 - Relevo da pista. A posição varia cerca de 43 m na vertical, e a ADR 0003 usa pista plana. Fica como risco da 0.4.0.
 - Outras pistas, outras voltas e publicação do site.
+- FastF1. O teste com a assinatura F1TV do autor fica para março de 2027, conforme a ADR 0012.
 - Camadas bronze, prata e ouro com DuckDB e Polars. As voltas, os pneus e o clima das cinco sessões somam 1,9 MB, e a volta de referência tem menos de 100 KB. `data/raw/` com manifesto e NumPy bastam. A avaliação volta quando uma spec precisar consultar muitas sessões de uma vez, como na calibração do desgaste de pneu.
 
 ## Decisões
@@ -74,6 +75,7 @@ Entram neste mesmo PR, depois da aprovação do autor.
 | `docs/roadmap.md`, 0.4.0 | A validação segue a linha calculada, com a velocidade real. Acrescenta o benchmark do modelo físico na máquina atual do autor e a ADR sobre a carga aerodinâmica, decidida antes de qualquer treino |
 | `docs/roadmap.md`, 0.5.0 | A imitação não tem esterçamento medido nem pressão de freio, e não usa a volta de referência |
 | `docs/roadmap.md`, 0.6.0, e `docs/produto/visao.md` | O Marco 1 compara com o real o tempo de volta, os setores e a velocidade por distância. O traçado é comparado só com a linha calculada |
+| `docs/roadmap.md`, itens sem ordem | Teste do FastF1 contra o OpenF1 a partir de março de 2027 |
 | `docs/roadmap.md`, visual da cena | Linhas de corrente que terminam nas duas rodas traseiras, no modo de curva, já no resultado bruto da CFD |
 | `docs/produto/glossario.md` | `MinimumCurvatureLine`, linha calculada que minimiza a curvatura. `Telemetry` sem DRS e com o limite da posição |
 | `docs/arquitetura/c4.md` | OpenF1 como fonte da telemetria |
