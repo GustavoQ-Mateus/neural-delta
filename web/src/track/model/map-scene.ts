@@ -4,13 +4,13 @@ import { placeLabels, type LabelRequest } from "./label-layout";
 import { outwardNormal, outwardSide, unit } from "./map-geometry";
 import { svgPath, type Projection, type Size } from "./map-projection";
 import type { Sector } from "./sectors";
-import { placeAt, type Path } from "./track-path";
+import { placeAt, wrapDistance, type Path } from "./track-path";
 
 export const SECTOR_OFFSET = 14;
 export const LABEL_SIZES = {
-  curve: { width: 18, height: 15 },
-  sector: { width: 38, height: 22 },
-  overtake: { width: 64, height: 16 },
+  curve: { width: 22, height: 16 },
+  sector: { width: 40, height: 22 },
+  overtake: { width: 70, height: 16 },
 };
 
 const AERO_OFFSET = 23;
@@ -21,13 +21,13 @@ const TURN_REACH = 25;
 const TICK_INNER = -9;
 const TICK_OUTER = 30;
 const FINISH_HALF_LENGTH = 10;
-const CURVE_RADII = [21, 31, 43, 55];
-const LINED_CURVE_RADII = [35, 44, 55, 67];
+const CURVE_RADII = [20, 26, 32, 38, 46];
+const OWN_STRETCH = 120;
 const SECTOR_RADII = [40, 52, 66];
 const OVERTAKE_RADII = [42, 54, 68];
-const CURVE_SHIFTS = [0, -30, 30, -60, 60];
+const CURVE_SHIFTS = [0, -15, 15, -30, 30];
 const SECTOR_SHIFTS = [0, -150, 150, -300, 300];
-const OVERTAKE_SHIFTS = [0, -40, 40];
+const OVERTAKE_SHIFTS = [0, -40, 40, -80, 80];
 const AS_IS = { scale: 1, toScreen: (point: Point) => point, toWorld: (point: Point) => point };
 
 export type MapLayers = { sectors: boolean; aero: boolean; overtake: boolean; calculated: boolean };
@@ -66,15 +66,15 @@ export function buildMapScene(
   const tagged = layers.sectors ? sectors : [];
   const spots = place(
     [
+      ...CURVES.map((distance) => request(LABEL_SIZES.curve, aroundCurve(frame, distance))),
       ...overtakeKeys.map((key) =>
         request(LABEL_SIZES.overtake, around(frame, OVERTAKE[key], OVERTAKE_RADII, OVERTAKE_SHIFTS)),
       ),
       ...tagged.map(({ from, to }) =>
         request(LABEL_SIZES.sector, around(frame, (from + to) / 2, SECTOR_RADII, SECTOR_SHIFTS)),
       ),
-      ...CURVES.map((distance) => request(LABEL_SIZES.curve, aroundCurve(frame, distance, layers))),
     ],
-    [...road, ...[...sectorRuns.flatMap((sector) => sector.runs), ...aeroRuns.flat()].flat()],
+    [[...road, ...[...sectorRuns.flatMap((sector) => sector.runs), ...aeroRuns.flat()].flat()], road],
     size,
   );
 
@@ -87,18 +87,15 @@ export function buildMapScene(
     overtake: overtakeKeys.map((key, index) => ({
       key,
       tick: svgPath(across(frame, OVERTAKE[key], TICK_INNER, TICK_OUTER), AS_IS, false),
-      label: spots[index],
+      label: spots[CURVES.length + index],
     })),
-    sectorTags: tagged.map(({ number }, index) => ({ number, at: spots[overtakeKeys.length + index] })),
-    curves: CURVES.map((_, index) => ({
-      number: index + 1,
-      at: spots[overtakeKeys.length + tagged.length + index],
-    })),
+    sectorTags: tagged.map(({ number }, index) => ({ number, at: spots[CURVES.length + overtakeKeys.length + index] })),
+    curves: CURVES.map((_, index) => ({ number: index + 1, at: spots[index] })),
   };
 }
 
-function place(requests: LabelRequest[], obstacles: Point[], canvas: Size): Point[] {
-  return placeLabels(requests, obstacles, canvas).map((spot, index) => {
+function place(requests: LabelRequest[], obstacleSets: Point[][], canvas: Size): Point[] {
+  return placeLabels(requests, obstacleSets, canvas).map((spot, index) => {
     const { candidates, width, height } = requests[index];
     const [x, y] = spot ?? candidates[0];
 
@@ -155,20 +152,26 @@ function around(frame: Frame, distance: number, radii: number[], shifts: number[
   );
 }
 
-function aroundCurve(frame: Frame, distance: number, layers: MapLayers): Point[] {
+function aroundCurve(frame: Frame, distance: number): Point[] {
   const [enteringX, enteringY] = screenPlace(frame, distance - TURN_REACH).forward;
   const [leavingX, leavingY] = screenPlace(frame, distance + TURN_REACH).forward;
   const outside = enteringX * leavingY - enteringY * leavingX >= 0 ? 1 : -1;
-  const sign = outside * frame.side;
-  const lined = sign > 0 && (layers.sectors || layers.aero);
-  const radii = lined ? LINED_CURVE_RADII : CURVE_RADII;
+  const radii = CURVE_RADII.map((radius) => outside * frame.side * radius);
+  const candidates = around(frame, distance, radii, CURVE_SHIFTS);
+  const owned = candidates.filter((candidate) => belongs(frame, candidate, distance));
 
-  return around(
-    frame,
-    distance,
-    radii.map((radius) => sign * radius),
-    CURVE_SHIFTS,
-  );
+  return owned.length > 0 ? owned : candidates;
+}
+
+function belongs({ path, road, projection }: Frame, [x, y]: Point, distance: number): boolean {
+  const [ownX, ownY] = projection.toScreen(placeAt(path, distance).point);
+  const own = (ownX - x) ** 2 + (ownY - y) ** 2;
+
+  return road.every(([otherX, otherY], index) => {
+    const along = wrapDistance(path.centerline_distance[index] - distance, path.length);
+
+    return Math.min(along, path.length - along) <= OWN_STRETCH || (otherX - x) ** 2 + (otherY - y) ** 2 >= own;
+  });
 }
 
 function request({ width, height }: Size, candidates: Point[]): LabelRequest {

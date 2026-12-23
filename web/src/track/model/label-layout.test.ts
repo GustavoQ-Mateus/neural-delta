@@ -17,7 +17,7 @@ describe("label placement", () => {
       },
     ];
 
-    expect(placeLabels(requests, [], CANVAS)).toEqual([
+    expect(placeLabels(requests, [[]], CANVAS)).toEqual([
       [50, 50],
       [150, 50],
     ]);
@@ -35,7 +35,7 @@ describe("label placement", () => {
       },
     ];
 
-    expect(placeLabels(requests, [[55, 52]], CANVAS)).toEqual([[100, 80]]);
+    expect(placeLabels(requests, [[[55, 52]]], CANVAS)).toEqual([[100, 80]]);
   });
 
   it("label without a free candidate is left out", () => {
@@ -44,6 +44,22 @@ describe("label placement", () => {
       { ...size, candidates: [[50, 50]] },
     ];
 
-    expect(placeLabels(requests, [], CANVAS)).toEqual([[50, 50], null]);
+    expect(placeLabels(requests, [[]], CANVAS)).toEqual([[50, 50], null]);
+  });
+
+  it("label gives up the softer obstacles before it gives up its place", () => {
+    const requests = [
+      {
+        ...size,
+        candidates: [
+          [50, 50],
+          [150, 50],
+        ],
+      },
+    ];
+    const road = [[50, 50]];
+    const lines = [...road, [150, 50]];
+
+    expect(placeLabels(requests, [lines, road], CANVAS)).toEqual([[150, 50]]);
   });
 });

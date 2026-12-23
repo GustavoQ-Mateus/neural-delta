@@ -5,24 +5,30 @@ export type LabelRequest = Size & { candidates: Point[] };
 
 type Box = Size & { center: Point };
 
-export function placeLabels(requests: LabelRequest[], obstacles: Point[], canvas: Size): (Point | null)[] {
+export function placeLabels(requests: LabelRequest[], obstacleSets: Point[][], canvas: Size): (Point | null)[] {
   const placed: Box[] = [];
-
-  return requests.map(({ candidates, width, height }) => {
-    const center = candidates.find((candidate) => {
-      const box = { center: candidate, width, height };
-
-      return (
-        fits(box, canvas) &&
-        !obstacles.some((point) => contains(box, point)) &&
-        !placed.some((other) => overlap(box, other))
-      );
-    });
-    if (center) {
-      placed.push({ center, width, height });
+  const free = (box: Box, obstacles: Point[]) =>
+    fits(box, canvas) &&
+    !placed.some((other) => overlap(box, other)) &&
+    !obstacles.some((point) => contains(box, point));
+  const firstFree = ({ candidates, width, height }: LabelRequest) => {
+    for (const obstacles of obstacleSets) {
+      const center = candidates.find((candidate) => free({ center: candidate, width, height }, obstacles));
+      if (center) {
+        return center;
+      }
     }
 
-    return center ?? null;
+    return null;
+  };
+
+  return requests.map((request) => {
+    const center = firstFree(request);
+    if (center) {
+      placed.push({ center, width: request.width, height: request.height });
+    }
+
+    return center;
   });
 }
 
