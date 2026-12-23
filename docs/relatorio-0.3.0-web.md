@@ -66,7 +66,36 @@ A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima
 | `improve-animations` | Nenhuma mudança. Sem `transition: all`, gráficos sem animação, durações de 140 a 200 ms e movimento reduzido respeitado |
 | `animate` | Não usada, porque nenhum movimento novo entrou |
 
-`impeccable` (`critique`, `audit` e `polish`) não foi rodada nas vistas finais.
+`impeccable polish` não foi rodada, porque o visual está aprovado e congelado.
+
+## `impeccable audit` e `critique`
+Feitos nas três vistas, com o visual congelado: só entrou correção de acessibilidade, estado, texto ou alinhamento. O `critique` pede dois subagentes isolados. Ninguém pediu subagentes nesta sessão, então as duas avaliações foram feitas nela mesma, o que é o modo reduzido da skill. O detector automático não apontou nada, e a nota do `critique` não foi gravada em `.impeccable/`, para não criar arquivo fora do escopo.
+
+| `audit`, dimensão | Nota de 0 a 4 | Principal ponto |
+|---|---|---|
+| Acessibilidade | 3 | Faixa de trecho interpolado com pouco contraste |
+| Desempenho | 3 | A Pista pesa mais com a CPU muito limitada |
+| Temas | 4 | Cores só por variável, claro e escuro |
+| Responsivo | 3 | Sem prova em aparelho |
+| Integridade | 4 | Detector sem achado |
+
+| `critique`, heurística de Nielsen | Nota de 0 a 4 |
+|---|---|
+| Estado visível, linguagem do usuário, controle, consistência | 3 cada |
+| Prevenção de erro | Não se aplica, a página não tem ação destrutiva |
+| Reconhecer em vez de lembrar, flexibilidade, desenho enxuto, recuperação de erro, ajuda | 3 cada |
+
+Medido: foco visível em todos os controles, nenhum corte nem rolagem lateral com o espaçamento de texto da WCAG 1.4.12 em 1366, 390 e 320 px, texto e linhas dos pilotos com contraste suficiente nos dois temas, e alvos de toque de pelo menos 24 px. O ponto do controle deslizante tem 20 px, dentro de uma área clicável de 44 px de altura.
+
+Corrigido:
+- A dica dos gráficos cobria as linhas e não fechava pelo teclado (WCAG 1.4.13). Agora fecha com Esc e volta ao mover o ponteiro. Sem teste de unidade, porque o projeto não tem ambiente de DOM no Vitest: verificado no navegador, nos quatro gráficos de linha.
+- O eixo de números da vista Tempos não dizia que são voltas da sessão. A legenda agora diz.
+
+## Ideias para outra spec, não implementadas
+- A faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. Se ela for necessária para entender o gráfico, a WCAG 1.4.11 pede 3:1. Depende de decisão do autor, porque muda o visual.
+- Trocar o piloto comparado sem sair da vista Dados, ou dizer na legenda onde se troca.
+- Encurtar ou recolher o texto de notas no celular, que passa de 15 linhas.
+- Título só para leitor de tela na vista Tempos, que hoje tem apenas o título da página. Não é falha de critério.
 
 ## Desvios do handoff e decisões tomadas
 - Tempos usa duas linhas por piloto até 56rem, porque em 768 px os trechos curtos se atropelavam.
