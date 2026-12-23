@@ -41,3 +41,16 @@ Este handoff completa a spec e não a substitui. Se os dois divergirem, ou se al
 - Em `sim/`: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright` e `uv run pytest`.
 - Critérios deste escopo: CA-01 a CA-12 e CA-17. Os de dado real precisam da autorização do autor para baixar, e os números vão para o relatório.
 - O relatório traz as linhas novas para `docs/referencias.md`, que a orquestradora consolida.
+
+## Segunda entrega, voltas de comparação
+Branch `feature/interlagos-voltas`, worktree `.worktrees/interlagos-voltas`, a partir da `main` com a primeira entrega. Relatório em `docs/relatorio-0.3.0-sim-voltas.md`. Mesmas pastas e mesma verificação.
+
+- Critérios: CA-19 e CA-20, com CA-01, CA-02, CA-03 e CA-12 repetidos para os arquivos novos.
+- `data fetch interlagos-2026` baixa também os dados do carro e a posição da melhor volta não anulada dos outros sete carros mais rápidos. São 14 requisições a mais, no mesmo ritmo.
+- Quem já tem os 8 arquivos da primeira entrega baixa só os novos.
+- O alinhamento com a pista é o da volta de referência. Se cada volta precisar do próprio ajuste, relate a diferença antes de escolher.
+- As oito voltas usam as mesmas distâncias, para a comparação ser ponto a ponto.
+- O tempo de cada ponto vem dos instantes da telemetria, e o da última amostra mais o trecho até a chegada confere com o tempo oficial.
+- Maior falha entre amostras, medida na prévia: 1,18 s em uma das voltas, 1,04 s em outra e até 0,88 s nas outras seis.
+- O número do carro continua só no código de download e no manifesto local.
+- `track export` escreve os dois arquivos com o mesmo manifesto e o mesmo commit.
