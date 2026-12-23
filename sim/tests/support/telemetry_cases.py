@@ -187,6 +187,70 @@ def race_control_row(message: str) -> dict[str, Any]:
     return {"date": LAP_START.isoformat(), "session_key": SESSION_KEY, "category": "Other", "message": message}
 
 
+CORNERS = ((0.09, 100.0), (0.12, 130.0), (0.33, 240.0), (0.44, 150.0), (0.55, 90.0), (0.64, 85.0), (0.81, 220.0))
+CORNER_HALF_METERS = 10.0
+PROFILE_STEP_METERS = 0.5
+BRAKING = 45.0
+TRACTION = 12.0
+TOP_SPEED_KMH = 325.0
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class BrakingLap:
+    distance: FloatArray
+    speed: FloatArray
+    times: FloatArray
+
+    @property
+    def duration(self) -> float:
+        return float(self.times[-1])
+
+    def time_at(self, distance: FloatArray) -> FloatArray:
+        return np.interp(distance, self.distance, self.times)
+
+    def distance_at(self, times: FloatArray) -> FloatArray:
+        inside = np.interp(times, self.times, self.distance)
+        before = times * self.speed[0]
+        after = self.distance[-1] + (times - self.duration) * self.speed[-1]
+        return np.where(times < 0, before, np.where(times > self.duration, after, inside))
+
+
+def braking_lap(corner_factors: tuple[float, ...], braking: float = BRAKING) -> BrakingLap:
+    length = track_length()
+    distance: FloatArray = np.linspace(0.0, length, int(length / PROFILE_STEP_METERS) + 1)
+    step = float(distance[1])
+    speed: FloatArray = np.full(len(distance), TOP_SPEED_KMH / 3.6)
+    for (place, corner_speed), factor in zip(CORNERS, corner_factors, strict=True):
+        speed[np.abs(distance - place * length) <= CORNER_HALF_METERS] = corner_speed * factor / 3.6
+    for index in range(1, len(distance)):
+        speed[index] = min(speed[index], np.sqrt(speed[index - 1] ** 2 + 2 * TRACTION * step))
+    for index in range(len(distance) - 2, -1, -1):
+        speed[index] = min(speed[index], np.sqrt(speed[index + 1] ** 2 + 2 * braking * step))
+    times: FloatArray = np.concatenate((np.zeros(1), np.cumsum(2 * step / (speed[1:] + speed[:-1]))))
+    return BrakingLap(distance, speed, times)
+
+
+def braking_rows(
+    lap: BrakingLap,
+    car_times: FloatArray,
+    position_times: FloatArray,
+    *,
+    driver: int = DRIVER_NUMBER,
+    start_error: float = 0.0,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    speeds = np.interp(lap.distance_at(car_times), lap.distance, lap.speed, period=float(lap.distance[-1])) * 3.6
+    car = [
+        row | {"date": stamp(float(time) + start_error), "driver_number": driver, "speed": round(float(speed))}
+        for row, time, speed in zip(car_data_rows(car_times), car_times, speeds, strict=True)
+    ]
+    decimeters = np.round(car_position(position_at(FINISH_LINE + lap.distance_at(position_times))) * 10).astype(int)
+    location = [
+        row | {"date": stamp(float(time) + start_error), "driver_number": driver, "x": int(x), "y": int(y)}
+        for row, time, (x, y) in zip(location_rows(position_times), position_times, decimeters, strict=True)
+    ]
+    return car, location
+
+
 def weather_row(pressure: float = 925.5, air_temperature: float = 20.0, seconds: float = 0.0) -> dict[str, Any]:
     return {
         "date": stamp(seconds),

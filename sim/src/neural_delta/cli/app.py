@@ -346,6 +346,7 @@ def _session_document(
     provenance: Provenance,
 ) -> tuple[dict[str, Any] | None, ExitCode | None]:
     from neural_delta.telemetry import sources
+    from neural_delta.telemetry.comparison import sector_line_errors
     from neural_delta.telemetry.export import ExportError, session_laps_document
     from neural_delta.telemetry.fetch import AlteredFileError
     from neural_delta.telemetry.openf1 import MalformedDataError
@@ -384,6 +385,10 @@ def _session_document(
             median_offset=round(other.alignment.median_offset, 2),
             offset_percentile_95=round(other.alignment.offset_percentile_95, 2),
             outside_fraction=round(other.alignment.outside_fraction, 3),
+            start_instant=round(other.start_instant, 3),
+            start_disagreement=round(other.start_disagreement, 3),
+            positions_not_advancing=other.positions_not_advancing,
+            sector_line_errors=[round(error, 3) for error in sector_line_errors(lap, other)],
         )
     return document, None
 

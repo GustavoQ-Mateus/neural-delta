@@ -11,7 +11,7 @@ import numpy as np
 
 from neural_delta.telemetry.reference_lap import ReferenceLap
 from neural_delta.telemetry.session import Session
-from neural_delta.telemetry.timed_lap import LapRefusedError, LapSeries, resampled
+from neural_delta.telemetry.timed_lap import LapSeries
 from neural_delta.track.track import FloatArray
 
 SCHEMA_VERSION = "1.0.0"
@@ -102,10 +102,7 @@ def session_laps_document(
         )
     ]
     for other in session.comparisons:
-        try:
-            samples = resampled(other.measured, reference.track.length, MAXIMUM_SAMPLE_STEP_METERS, other.gap_distances)
-        except LapRefusedError as error:
-            raise LapRefusedError(error.code, f"lap {other.letter}: {error.reason}") from None
+        samples, times = other.sampled(grid.distance, reference.lap_fraction(grid.distance))
         laps.append(
             _driver_lap(
                 other.letter,
@@ -114,7 +111,7 @@ def session_laps_document(
                 lap_time=other.lap_time,
                 sector_times=other.sector_times,
                 samples=samples,
-                times=other.timeline.time_at(samples.distance),
+                times=times,
             )
         )
     weather = session.weather

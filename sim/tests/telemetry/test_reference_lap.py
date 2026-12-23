@@ -32,7 +32,7 @@ from neural_delta.telemetry.reference_lap import (
     load_reference_lap,
 )
 from neural_delta.telemetry.selection import SelectionError
-from neural_delta.telemetry.timed_lap import LapRefusedError, LapSeries, Timeline, marked_gaps
+from neural_delta.telemetry.timed_lap import LapRefusedError, LapSeries, Odometer, Timeline, marked_gaps
 
 MAXIMUM_DISPLACEMENT = 0.1
 GAP_START = 20.0
@@ -141,9 +141,11 @@ def test_reference_lap_carries_no_position_of_the_car() -> None:
         "air_temperature",
         "transform",
         "timeline",
+        "odometer",
         "alignment",
         "distance_check",
     ]
+    assert [field.name for field in fields(Odometer)] == ["times", "driven"]
 
 
 def test_position_reported_late_is_measured_as_a_positive_time_lag(data_dir: Path) -> None:

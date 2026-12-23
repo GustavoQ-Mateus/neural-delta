@@ -24,12 +24,14 @@ from neural_delta.telemetry.timed_lap import (
     AlignmentQuality,
     LapRefusedError,
     LapSeries,
+    Odometer,
     Samples,
     Timeline,
     alignment_quality,
     car_samples,
     follow_positions,
     marked_gaps,
+    odometer,
     placed_series,
     position_samples,
     resampled,
@@ -70,6 +72,7 @@ class ReferenceLap:
     air_temperature: float
     transform: RigidTransform
     timeline: Timeline
+    odometer: Odometer
     alignment: AlignmentQuality
     distance_check: DistanceCheck
 
@@ -80,6 +83,9 @@ class ReferenceLap:
 
     def resampled(self, maximum_step: float) -> LapSeries:
         return resampled(self.measured, self.track.length, maximum_step, self.gap_distances)
+
+    def lap_fraction(self, distance: FloatArray) -> FloatArray:
+        return self.odometer.driven_at(self.timeline.time_at(distance)) / self.odometer.total
 
 
 def load_reference_lap(data_dir: Path, event: Event) -> ReferenceLap:
@@ -164,6 +170,7 @@ def build_reference_lap(
         air_temperature=float(np.median([row.air_temperature for row in weather])) + KELVIN_AT_ZERO_CELSIUS,
         transform=transform,
         timeline=timeline,
+        odometer=odometer(car_times, measured.speed, 0.0, duration),
         alignment=quality,
         distance_check=check,
     )

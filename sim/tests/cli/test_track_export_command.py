@@ -79,7 +79,10 @@ def test_export_writes_both_web_files_from_the_same_data_and_code(data_dir: Path
     lap, session = json.loads(lap_file.read_bytes()), json.loads(session_file.read_bytes())
     assert session["provenance"] == lap["provenance"]
     assert [driver["id"] for driver in session["drivers"]] == ["A", "B"]
-    assert log_events(result.stderr)["comparison_lap_aligned"]["lap"] == "B"
+    comparison = log_events(result.stderr)["comparison_lap_aligned"]
+    assert comparison["lap"] == "B"
+    assert comparison["positions_not_advancing"] == 0
+    assert max(abs(error) for error in comparison["sector_line_errors"]) <= 0.1
 
 
 @pytest.mark.usefixtures("configured_environment")

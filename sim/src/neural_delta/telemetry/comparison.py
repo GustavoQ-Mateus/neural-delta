@@ -10,17 +10,22 @@ from neural_delta.telemetry.reference_lap import ReferenceLap
 from neural_delta.telemetry.selection import SelectedLap, select_fastest_laps
 from neural_delta.telemetry.sources import Event, comparison_files, session_files
 from neural_delta.telemetry.timed_lap import (
+    KMH_PER_METER_PER_SECOND,
     AlignmentQuality,
     LapRefusedError,
     LapSeries,
+    Odometer,
+    Samples,
     Timeline,
+    advancing_positions,
     alignment_quality,
     car_samples,
-    follow_positions,
     marked_gaps,
-    placed_series,
+    odometer,
     position_samples,
+    sampled_at,
 )
+from neural_delta.track.track import FloatArray
 
 COMPARISON_REFUSED_GAP_SECONDS = 1.5
 COVER_MARGIN_SECONDS = 1.0
@@ -34,11 +39,25 @@ class ComparisonLap:
     compound: str
     lap_time: float
     sector_times: tuple[float, float, float]
-    measured: LapSeries
-    timeline: Timeline
-    gap_distances: tuple[tuple[float, float], ...]
-    start_offset: float
+    car: Samples
+    odometer: Odometer
+    gaps: tuple[tuple[float, float], ...]
+    start_instant: float
+    start_disagreement: float
+    positions_not_advancing: int
     alignment: AlignmentQuality
+
+    def sampled(self, distance: FloatArray, lap_fraction: FloatArray) -> tuple[LapSeries, FloatArray]:
+        instants = self.odometer.time_at(lap_fraction * self.odometer.total)
+        return sampled_at(self.car, instants, distance, self.gaps), instants - self.start_instant
+
+
+def sector_line_errors(reference: ReferenceLap, lap: ComparisonLap) -> tuple[float, float]:
+    official = np.cumsum(reference.sector_times[:2])
+    lines = reference.timeline.distance_at(official)
+    _, times = lap.sampled(lines, reference.lap_fraction(lines))
+    errors = (times - reference.timeline.time_at(lines)) - (np.cumsum(lap.sector_times[:2]) - official)
+    return float(errors[0]), float(errors[1])
 
 
 def load_comparison_laps(data_dir: Path, event: Event, reference: ReferenceLap) -> tuple[ComparisonLap, ...]:
@@ -77,32 +96,37 @@ def build_comparison_lap(
     duration = selected.duration
     car = car_samples(selected.start, car_data)
     positions = position_samples(selected.start, location)
-    car_gaps = marked_gaps(car.times, duration, "car data", COMPARISON_REFUSED_GAP_SECONDS)
-    position_gaps = marked_gaps(positions.times, duration, "position", COMPARISON_REFUSED_GAP_SECONDS)
+    marked_gaps(positions.times, duration, "position", COMPARISON_REFUSED_GAP_SECONDS)
+
+    covering = positions.bracketing(-COVER_MARGIN_SECONDS, duration + COVER_MARGIN_SECONDS)
+    along, not_advancing = advancing_positions(reference.track, reference.transform, covering)
+    start_instant, disagreement = _start_of_the_lap(along, reference.track.length, duration)
+    car_gaps = marked_gaps(car.times - start_instant, duration, "car data", COMPARISON_REFUSED_GAP_SECONDS)
 
     in_lap = (positions.times >= 0) & (positions.times <= duration)
-    quality = alignment_quality(reference.track, reference.transform.apply(positions.values[in_lap]))
-    of_the_lap = car.bracketing(-COVER_MARGIN_SECONDS, duration + COVER_MARGIN_SECONDS)
-    covering = positions.bracketing(
-        min(-COVER_MARGIN_SECONDS, float(of_the_lap.times[0])),
-        max(duration + COVER_MARGIN_SECONDS, float(of_the_lap.times[-1])),
-    )
-    from_finish_line = follow_positions(reference.track, reference.transform, covering)
-    start_offset = float(from_finish_line.distance_at(np.array(0.0)))
-    timeline = Timeline(from_finish_line.times, from_finish_line.distance - start_offset)
-    _, measured, gap_distances = placed_series(of_the_lap, timeline, car_gaps + position_gaps)
+    speed = car.values[:, 0] / KMH_PER_METER_PER_SECOND
     return ComparisonLap(
         letter=letter,
         lap_number=selected.lap_number,
         compound=selected.compound,
         lap_time=duration,
         sector_times=selected.sectors,
-        measured=measured,
-        timeline=timeline,
-        gap_distances=gap_distances,
-        start_offset=start_offset,
-        alignment=quality,
+        car=car,
+        odometer=odometer(car.times, speed, start_instant, duration),
+        gaps=tuple((start + start_instant, end + start_instant) for start, end in car_gaps),
+        start_instant=start_instant,
+        start_disagreement=disagreement,
+        positions_not_advancing=not_advancing,
+        alignment=alignment_quality(reference.track, reference.transform.apply(positions.values[in_lap])),
     )
+
+
+def _start_of_the_lap(along: Timeline, length: float, duration: float) -> tuple[float, float]:
+    if along.distance[0] > 0 or along.distance[-1] < length:
+        raise LapRefusedError("lap_not_covered", "the position samples do not cross the line at both ends of the lap")
+    first, last = along.time_at(np.array([0.0, length]))
+    from_the_finish = float(last) - duration
+    return (float(first) + from_the_finish) / 2, abs(from_the_finish - float(first))
 
 
 def _require_stored(paths: tuple[str, ...], stored: frozenset[str]) -> None:

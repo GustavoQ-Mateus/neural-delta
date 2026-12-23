@@ -17,6 +17,7 @@ METERS_PER_POSITION_UNIT = 0.1
 KMH_PER_METER_PER_SECOND = 3.6
 PERCENT = 100.0
 BRAKE_THRESHOLD_PERCENT = 50.0
+INTEGRATION_STEP_SECONDS = 0.001
 
 
 class LapRefusedError(Exception):
@@ -53,6 +54,22 @@ class Timeline:
 
     def distance_at(self, times: FloatArray) -> FloatArray:
         return np.interp(times, self.times, self.distance)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Odometer:
+    times: FloatArray
+    driven: FloatArray
+
+    @property
+    def total(self) -> float:
+        return float(self.driven[-1])
+
+    def driven_at(self, times: FloatArray) -> FloatArray:
+        return np.interp(times, self.times, self.driven)
+
+    def time_at(self, driven: FloatArray) -> FloatArray:
+        return np.interp(driven, self.driven, self.times)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -100,10 +117,15 @@ def marked_gaps(times: FloatArray, duration: float, name: str, refused_above: fl
     return marked
 
 
+def odometer(times: FloatArray, speed: FloatArray, start: float, duration: float) -> Odometer:
+    instants = np.linspace(start, start + duration, math.ceil(duration / INTEGRATION_STEP_SECONDS) + 1)
+    values = np.interp(instants, times, speed)
+    steps = (values[1:] + values[:-1]) / 2 * np.diff(instants)
+    return Odometer(instants, np.concatenate(([0.0], np.cumsum(steps))))
+
+
 def follow_positions(track: Track, transform: RigidTransform, positions: Samples) -> Timeline:
-    aligned = transform.apply(positions.values)
-    anchor = int(np.abs(positions.times).argmin())
-    distance = track.follow(aligned, anchor=anchor, window=SEARCH_WINDOW_METERS).distance
+    distance = _followed(track, transform, positions)
     steps = np.diff(distance)
     if (steps <= 0).any():
         first = int(np.flatnonzero(steps <= 0)[0])
@@ -113,6 +135,12 @@ def follow_positions(track: Track, transform: RigidTransform, positions: Samples
             f"the first at {positions.times[first + 1]:.2f} s of the lap with a step of {steps[first]:.2f} m",
         )
     return Timeline(positions.times, distance)
+
+
+def advancing_positions(track: Track, transform: RigidTransform, positions: Samples) -> tuple[Timeline, int]:
+    distance = _followed(track, transform, positions)
+    advances = np.concatenate(([True], distance[1:] > np.maximum.accumulate(distance)[:-1]))
+    return Timeline(positions.times[advances], distance[advances]), int((~advances).sum())
 
 
 def alignment_quality(track: Track, aligned: FloatArray) -> AlignmentQuality:
@@ -140,15 +168,21 @@ def placed_series(
         for start, end in sorted(gaps)
     )
     distance = timeline.distance_at(times)
-    series = LapSeries(
-        distance=distance,
-        speed=values[:, 0] / KMH_PER_METER_PER_SECOND,
-        throttle=values[:, 1] / PERCENT,
-        brake=values[:, 2] > BRAKE_THRESHOLD_PERCENT,
-        gear=values[:, 3].astype(np.int64),
-        interpolated=inside_intervals(distance, gap_distances),
-    )
+    series = _car_series(distance, values, inside_intervals(distance, gap_distances))
     return times, series, gap_distances
+
+
+def sampled_at(
+    car: Samples,
+    instants: FloatArray,
+    distance: FloatArray,
+    gaps: Sequence[tuple[float, float]],
+) -> LapSeries:
+    nearest = np.abs(car.times[None, :] - instants[:, None]).argmin(axis=1)
+    values = car.values[nearest]
+    for channel in (0, 1):
+        values[:, channel] = np.interp(instants, car.times, car.values[:, channel])
+    return _car_series(distance, values, inside_intervals(instants, gaps))
 
 
 def resampled(
@@ -177,6 +211,22 @@ def inside_intervals(distance: FloatArray, intervals: Sequence[tuple[float, floa
     for start, end in intervals:
         inside |= (distance > start) & (distance < end)
     return inside
+
+
+def _car_series(distance: FloatArray, values: FloatArray, interpolated: NDArray[np.bool_]) -> LapSeries:
+    return LapSeries(
+        distance=distance,
+        speed=values[:, 0] / KMH_PER_METER_PER_SECOND,
+        throttle=values[:, 1] / PERCENT,
+        brake=values[:, 2] > BRAKE_THRESHOLD_PERCENT,
+        gear=values[:, 3].astype(np.int64),
+        interpolated=interpolated,
+    )
+
+
+def _followed(track: Track, transform: RigidTransform, positions: Samples) -> FloatArray:
+    anchor = int(np.abs(positions.times).argmin())
+    return track.follow(transform.apply(positions.values), anchor=anchor, window=SEARCH_WINDOW_METERS).distance
 
 
 def _samples(times: list[float], values: Sequence[tuple[float, ...]], name: str) -> Samples:
