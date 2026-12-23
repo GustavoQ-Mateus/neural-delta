@@ -75,7 +75,7 @@ A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima
 - O segundo piloto é tracejado, como pede a spec, e as linhas são retas entre amostras, em vez da curva suave do protótipo.
 - A escala de velocidade sai do dado.
 - A diferença de tempo aparece sem suavizar.
-- O amarelo do tema claro ficou mais escuro, com borda, pelo ajuste pedido na revisão da Pista.
+- O amarelo do tema claro é o `#e0a800` do protótipo, com um contorno escuro que ele não tinha, para o setor aparecer no fundo branco.
 - No celular a ordem do documento muda para o teclado seguir a ordem visual.
 
 ## Limites conhecidos
@@ -90,7 +90,7 @@ A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima
 - Documentação pelo Context7, que não está autenticado. As APIs foram conferidas no código dos pacotes instalados.
 
 ## Pendências para o autor ou para a orquestradora
-- Exportar o `session.json` real e trazê-lo para a `main`, para o CA-13 e os prints em `docs/midia/`.
+- Para o CA-13 e os prints em `docs/midia/`: depois do merge do código de exportação da `sim` na `main`, trazer `origin/main` e gerar o `lap.json` e o `session.json` nesta worktree, com `data fetch` e `track export`. Os arquivos não entram no repositório (CA-12).
 - Rodar o `/code-review` sobre o diff da branch antes do PR. Ainda não foi rodado.
 - Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
 - Testar a página num celular.
