@@ -15,6 +15,7 @@ Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.jso
 - Tempos: classificação dos oito com diferença, intervalo, volta, setores e sequência de pneus.
 - Dados: velocidade, diferença de tempo, acelerador, freio e marcha por distância, com o cursor ligado ao mapa. O Recharts só é baixado quando a vista abre.
 - Textos em português e inglês, temas claro e escuro, ajustes de celular.
+- Aviso da diferença de tempo, com a redação da spec (PR #12): exata na chegada, calculada pela velocidade medida e aproximada no meio da volta, e menor que 0,2 s nas curvas lentas pode não ser real. Fica na nota das três vistas, só com `session.json`. Conferido nas três vistas, no desktop e em 390 px, nos dois idiomas. A conta pela velocidade é da `sim`: o contrato não muda e a web só lê o tempo por ponto.
 
 ## Critérios de aceite
 | Id | Resultado | Como foi verificado |
@@ -48,7 +49,7 @@ Sobre `origin/main...HEAD`. Nenhum achado de segurança, 10 achados no total.
 | Fator 100 repetido sem nome | Corrigido |
 | A página manda rodar `track export`, que nesta branch não gera o `session.json` | Descartado aqui: a exportação é da `sim`, na `feature/interlagos-voltas`. O PR da web precisa entrar depois dela, senão o comando mostrado não cria o arquivo |
 | Depois de arrastar o controle até o fim, Rodar não recomeça do zero | Descartado: é o que a spec descreve, o relógio para no tempo do primeiro e a volta segue até o oitavo, e o botão vira "De novo". Recomeçar direto é uma mudança pequena, se o autor preferir |
-| Os tipos do cliente são escritos à mão, e o `AGENTS.md` pede gerados do contrato | Descartado: os testes de contrato comparam as propriedades e as enumerações, um gerador seria dependência nova fora da spec, e a `aero` faz o mesmo. Fica registrado como exceção para a orquestradora aceitar ou não |
+| Os tipos do cliente são escritos à mão, e o `AGENTS.md` pede gerados do contrato | Descartado: os testes de contrato comparam as propriedades e as enumerações, um gerador seria dependência nova fora da spec, e a `aero` faz o mesmo. A orquestradora aceitou como exceção e registra no fechamento da spec |
 
 Depois da revisão, na conferência final, apareceu um defeito que ela não apontou: o relógio arredondava e o cronômetro do setor cortava, e durante o S1 os dois podiam diferir em 0,1 s. Agora usam a mesma regra, sem diferença em 1.499 quadros medidos. O `/code-review` rodou antes das correções, então os commits de correção não passaram por ele.
 
@@ -135,7 +136,8 @@ Corrigido:
 - O protótipo não tinha pneu intermediário nem de chuva: entraram em ciano e azul, com as letras I e W.
 - O segundo piloto é tracejado, como pede a spec, e as linhas são retas entre amostras, em vez da curva suave do protótipo.
 - A escala de velocidade sai do dado.
-- A diferença de tempo aparece sem suavizar.
+- A diferença de tempo aparece sem suavizar, como a spec pede.
+- Com a nota maior, a janela de 1366x768 rola 10 px nos dois idiomas. É só a margem de baixo: todo o texto fica visível sem rolar.
 - O amarelo do tema claro é o `#e0a800` do protótipo, com um contorno escuro que ele não tinha, para o setor aparecer no fundo branco.
 - No celular a ordem do documento muda para o teclado seguir a ordem visual.
 
@@ -151,8 +153,8 @@ Corrigido:
 - Documentação pelo Context7, que não está autenticado. As APIs foram conferidas no código dos pacotes instalados.
 
 ## Pendências para o autor ou para a orquestradora
-- Decisão do autor: a faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. O handoff pede que o trecho tenha aparência própria, e a WCAG 1.4.11 pede 3:1 para o que é preciso ver. É uma falha provável, e corrigir muda o visual aprovado.
-- Aviso sobre a diferença de tempo no meio da volta: a redação em pt-BR e en já veio da orquestradora, e entra depois do merge da mudança da spec (`docs/tempo-pela-velocidade`).
+- Decisão do autor: a faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. O handoff pede que o trecho tenha aparência própria, e a WCAG 1.4.11 pede 3:1 para o que é preciso ver. É uma falha provável, e corrigir muda o visual aprovado. A orquestradora leva ao autor quando ele vir a página com dado real, com a recomendação de manter o cinza e pôr uma linha fina de 3:1 nas bordas da faixa e na amostra da legenda. Não implementado.
+- Na verificação final, repetir o `npm ci` e medir os quadros por segundo com o dado real.
 - Para o CA-13 e os prints em `docs/midia/`: depois do merge do código de exportação da `sim` na `main`, trazer `origin/main` e gerar o `lap.json` e o `session.json` nesta worktree, com `data fetch` e `track export`. Os arquivos não entram no repositório (CA-12).
 - Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
 - Testar a página num celular.
