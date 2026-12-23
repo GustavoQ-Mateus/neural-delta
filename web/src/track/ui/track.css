@@ -802,6 +802,7 @@
   top: 0.125rem;
   left: -0.625rem;
   width: 1.25rem;
+  line-height: 1;
   text-align: center;
   transform: translateX(var(--label-shift, 0));
 }
@@ -812,10 +813,12 @@
 
 .track-strip small {
   position: absolute;
-  top: 2.625rem;
+  top: 3.6875rem;
   left: calc(-1 * var(--track-gap));
   color: var(--track-muted);
   font-size: var(--track-text-tiny);
+  line-height: 1;
+  pointer-events: none;
 }
 
 .track-slider {
