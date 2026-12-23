@@ -43,6 +43,7 @@ Este handoff completa a spec e não a substitui. Se os dois divergirem, ou se al
   - Zonas de aerodinâmica ativa: de 3800 m, passando pela chegada, até 290 m, e de 800 a 1300 m.
   - Ultrapassagem: detecção em 3320 m e ativação em 3480 m.
   - Curvas 1 a 15, no ponto de maior curvatura: 370, 460, 640, 1425, 1595, 2030, 2165, 2335, 2455, 2780, 3010, 3265, 3390, 3665 e 4045 m. A contagem de 15 é a da imprensa, e a posição é medida pela curvatura.
+  - Nomes dos trechos, até a distância em metros: Reta dos Boxes 300, S do Senna 540, Curva do Sol 800, Reta Oposta 1340, Curva do Lago 1720, Ferradura 2250, Laranjinha 2400, Pinheirinho 2600, Bico de Pato 2860, Mergulho 3130, Junção 3340, Subida dos Boxes 3900 e Reta dos Boxes até o fim. Os nomes têm fonte em `docs/referencias.md`, e os limites são aproximados.
 - `aero demand` numera os trechos de outro jeito. Não misture os dois números.
 - Animação por quadro só no que se move. Os gráficos não são refeitos a cada quadro: o cursor é um elemento por cima.
 

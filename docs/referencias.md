@@ -27,6 +27,7 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | Saira 5.3.1, por `@fontsource-variable/saira` | Spec 0.3.0, fonte da página da pista | https://github.com/Omnibus-Type/Saira | OFL-1.1 | 2026-12-23 |
 | PlanetF1, zonas de Interlagos em 2026 | Spec 0.3.0 e roadmap, zonas de aerodinâmica ativa e pontos da ultrapassagem, aproximados | https://www.planetf1.com/news/fia-brazilian-grand-prix-2026-interlagos | Matéria publicada, só citação | 2026-12-23 |
 | Sportscape Magazine, mapa de Interlagos em 2026 | Mesmo uso, segunda fonte | https://www.sportscapemagazine.com/blog/2026-sao-paulo-gp-track-map-reveals-two-straight-mode-zones-at-interlagos | Matéria publicada, só citação | 2026-12-23 |
+| Band, nomes das curvas de Interlagos | Spec 0.3.0, nomes dos trechos na página da pista | https://www.band.com.br/esportes/velocidade/voce-sabia-confira-os-nomes-e-das-cruvas-do-autodromo-de-interlagos | Matéria publicada, só citação | 2026-12-23 |
 | three.js | ADR 0005 | https://threejs.org/docs/ | MIT | 2026-12-08 |
 | Next.js 16.5.1, exportação estática | ADR 0005, `web/` | https://nextjs.org/docs/app/guides/static-exports | MIT | 2026-12-08 |
 | GitHub Pages | ADR 0005, hospedagem | https://docs.github.com/pages | Termos do GitHub | 2026-12-08 |

@@ -45,15 +45,17 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
    - Densidade do ar pela pressão e temperatura da sessão. Massa pelo artigo C4.1, com a parte suposta declarada.
    - Resultado registrado no MLflow.
 5. **Exportação para a web**, por `neural-delta track export`, no contrato novo `docs/contratos/track-lap.schema.json`, em `web/public/track/lap.json`. O mesmo comando escreve `web/public/track/session.json`, no contrato `docs/contratos/session-laps.schema.json`, com as oito voltas, os pneus usados, o clima e o melhor tempo de cada setor entre todos os carros da sessão. Os dois derivam de dado de terceiro, então ficam fora do git.
-6. **Página `/[locale]/track/`.** Segue o protótipo que o autor aprovou como referência em 2026-12-23. Quatro partes ficam sempre na tela: título e tempo da volta em cima, menu de vistas à direita, faixa dos carros com o controle da volta embaixo, e as condições da pista.
+6. **Página `/[locale]/track/`.** Segue o protótipo que o autor aprovou como referência em 2026-12-23. Com os dois arquivos, quatro partes ficam sempre na tela: título e tempo da volta em cima, menu de vistas à direita, faixa dos carros com o controle da volta embaixo, e as condições da pista. No celular, o menu fica embaixo e a faixa sobe para perto do mapa. A troca de idioma e o link para o início continuam na página.
    - **Vista Pista.** Pista em escala, vista de cima, em SVG, em cor neutra e com traço mais grosso que o real para ser legível. A forma e as distâncias ficam em escala. Curvas numeradas, carro como ponto, e ao lado o lugar da pista, a velocidade, a marcha, o acelerador, o freio, os setores e a tabela de voltas.
    - **Linhas finas ao lado da pista**, cada grupo com o próprio interruptor: setores, zonas de aerodinâmica ativa, detecção e ativação da ultrapassagem. Setor roxo é o mais rápido da sessão, e amarelo é setor em que outro carro foi mais rápido.
    - **Posição aproximada, escrita na página.** A fonte dá só o tempo de cada setor, então a divisa sai do tempo medido em cada distância. As zonas de aerodinâmica ativa e da ultrapassagem vêm da imprensa, que não dá os metros.
    - **Vista Tempos.** Tabela no formato de classificação, com posição, diferença, intervalo, volta, setores e as barras dos pneus usados. Escolher um piloto define com quem o primeiro é comparado.
-   - **Vista Dados.** Velocidade, diferença de tempo, acelerador, freio e marcha pela distância, com os dois pilotos na mesma cor em toda a página. Apontar um lugar mostra o mesmo ponto no mapa.
-   - **Rodar a volta.** Só com clique, com pausa e com controle deslizante, também pelo teclado. Usa o tempo medido da telemetria. A faixa dos carros mostra a distância entre os oito como se todos começassem a volta juntos, e a página diz isso.
+   - **Vista Dados.** Velocidade, diferença de tempo, acelerador, freio e marcha pela distância, com os dois pilotos na mesma cor em toda a página. Clicar num lugar do gráfico leva os carros até lá, também no mapa da vista Pista. Passar o mouse só mostra o valor.
+   - **Rodar a volta.** Só com clique, com pausa e com controle deslizante, também pelo teclado. Usa o tempo por ponto do `session.json`. O relógio para no tempo do primeiro, e a volta segue até o oitavo terminar. A faixa dos carros mostra a distância entre os oito como se todos começassem a volta juntos, e a página diz isso.
    - Linha de curvatura mínima opcional, desligada no início, com o rótulo de calculada.
-   - Sem `session.json`, a página funciona só com a volta de referência, sem tabela, comparação nem faixa dos carros, e diz qual comando rodar.
+   - Sem `session.json`, a página mostra só a volta de referência: mapa, gráficos e ponto escolhido por clique, teclado ou controle deslizante. Não há tabela, comparação, faixa dos carros, clima, relógio nem volta rodando, e as linhas dos setores ficam neutras. A página diz qual comando rodar.
+   - A diferença de tempo é mostrada sem suavização. Se com o dado real ela oscilar a ponto de confundir, a orquestradora decide com o autor.
+   - Os nomes dos trechos, como S do Senna e Junção, são os nomes públicos dos lugares do autódromo.
    - Pilotos aparecem como Piloto A a Piloto H até o autor escolher os nomes fictícios.
    - Estados de carregando, erro, sucesso e dado ausente, que explica qual comando rodar.
    - Aviso de que a posição lateral real não é pública, e crédito às fontes.
@@ -150,14 +152,14 @@ Os critérios com dado real rodam na máquina do autor, com o resultado no chang
 | CA-12 | Nenhum arquivo em `data/` ou `web/public/track/` está rastreado pelo git | Teste do pytest |
 | CA-13 | A página mostra as vistas Pista, Tempos e Dados, com o mapa, a volta e os gráficos ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular. Print que for para `docs/midia/` leva os créditos visíveis e segue a licença das fontes, não a MIT |
 | CA-14 | Sem o arquivo, a página explica qual comando rodar. Com arquivo inválido, mostra erro. O build passa nos dois casos | Vitest, navegador e CI |
-| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e nenhuma informação depende só da cor: setor mais rápido e piloto também aparecem em texto. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
+| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e nenhuma informação depende só da cor: o setor mais rápido tem marca escrita, no mapa e na tabela, e nos gráficos o segundo piloto tem linha tracejada, com os nomes na legenda. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
 | CA-16 | A linha calculada, a posição lateral ausente e os créditos aparecem escritos na página | Navegador e teste das chaves de tradução |
 | CA-17 | `track` não importa I/O, rede nem SciPy | Teste de arquitetura |
 | CA-18 | O mapa marca os três setores. Numa volta sintética, a divisa calculada fica a no máximo 20 m da divisa conhecida | Vitest e navegador |
 | CA-19 | O download traz a melhor volta não anulada dos oito carros mais rápidos da sessão. Falha acima de 0,5 s sai marcada, e acima de 1,5 s a volta de comparação é recusada, sem afetar a volta de referência | Comando com dado real, registrado no changelog, e teste do pytest |
 | CA-20 | `session.json` passa no contrato, não tem nome, número, sigla nem equipe, e o melhor tempo de cada setor considera todos os carros da sessão | Teste do pytest e do Vitest |
 | CA-21 | A tabela mostra os oito em ordem, com os setores mais rápidos da sessão destacados. Escolher um piloto muda o mapa e os gráficos. No fim da volta, a diferença mostrada é igual à diferença dos tempos oficiais, em milésimos | Vitest e navegador |
-| CA-22 | A volta só roda com clique, pausa e termina no tempo oficial, com até 0,1 s de diferença entre o relógio da tela e o tempo decorrido | Vitest e navegador |
+| CA-22 | Com `session.json`, a volta só roda com clique, pausa e termina no tempo oficial, com até 0,1 s de diferença entre o relógio da tela e o tempo decorrido | Vitest e navegador |
 | CA-23 | Sem `session.json`, ou com ele inválido ou de outro manifesto, a página continua com a volta de referência e diz o que falta | Vitest e navegador |
 
 A prévia desta spec já mediu, com roteiro descartável: alinhamento de 2,6 m na mediana e 6,5 m no percentil 95, e 4232,9 m pela integral da velocidade. Os limites do CA-07 e do CA-08 partem daí, e a implementação precisa repetir a medida.
