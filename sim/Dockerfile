@@ -14,8 +14,10 @@ RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 RUN apt-get update \
+    && apt-get upgrade --yes \
     && apt-get install --yes --no-install-recommends git libgl1 libx11-6 \
     && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall --yes --root-user-action=ignore pip \
     && git config --system --add safe.directory /workspace \
     && groupadd --gid 1000 neural \
     && useradd --uid 1000 --gid 1000 --create-home neural

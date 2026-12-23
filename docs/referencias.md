@@ -65,10 +65,11 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | actions/checkout v7.0.1 | `ci-python.yml` e `ci-typescript.yml` | https://github.com/actions/checkout | MIT | 2026-12-08 |
 | astral-sh/setup-uv v10.4.2 | `ci-python.yml` | https://github.com/astral-sh/setup-uv | MIT | 2026-12-08 |
 | actions/setup-node v7.2.0 | `ci-typescript.yml` | https://github.com/actions/setup-node | MIT | 2026-12-08 |
-| CodeQL e github/codeql-action v4.39.5 | `seguranca.yml`, análise de Python, JavaScript e TypeScript e GitHub Actions | https://github.com/github/codeql-action e https://github.com/actions/starter-workflows/blob/main/code-scanning/codeql.yml | Ação MIT. Uso gratuito em repositório público, pelos termos do GitHub | 2026-12-08 |
+| CodeQL e github/codeql-action v4.39.7 | `seguranca.yml`, análise de Python, JavaScript e TypeScript e GitHub Actions | https://github.com/github/codeql-action e https://github.com/actions/starter-workflows/blob/main/code-scanning/codeql.yml | Ação MIT. Uso gratuito em repositório público, pelos termos do GitHub | 2026-12-08 |
 | Contributor Covenant 3.0 | `CODE_OF_CONDUCT.md` | https://www.contributor-covenant.org/version/3/0/ | CC BY-SA 4.0 | 2026-12-08 |
 | OpenSSF Scorecard e ossf/scorecard-action v2.6.0 | `scorecard.yml`, medição das práticas de segurança do repositório | https://github.com/ossf/scorecard-action | Apache-2.0 | 2026-12-08 |
 | actions/upload-artifact v7.0.2 | `scorecard.yml`, guarda o SARIF da execução | https://github.com/actions/upload-artifact | MIT | 2026-12-08 |
+| docker/setup-buildx-action v4.4.1 | `imagem.yml`, construção das imagens de `cfd/`, `sim/` e `web/` | https://github.com/docker/setup-buildx-action | Apache-2.0 | 2026-12-23 |
 | Relato privado de vulnerabilidade do GitHub | `SECURITY.md` | https://docs.github.com/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository | Termos do GitHub | 2026-12-08 |
 | Formulários de issue do GitHub | `.github/ISSUE_TEMPLATE/` | https://docs.github.com/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms | Termos do GitHub | 2026-12-08 |
 | build123d 0.14.0 | Spec 0.2.0, gerador da geometria, `export_stl` e `export_gltf` | https://build123d.readthedocs.io/ e https://pypi.org/project/build123d/ | Apache-2.0 | 2026-12-08 |
