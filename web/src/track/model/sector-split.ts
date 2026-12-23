@@ -4,6 +4,8 @@ import type { Sector } from "./sectors";
 import { toMillis } from "./units";
 
 const MILLISECONDS_PER_SECOND = 1000;
+const TENTHS_PER_SECOND = 10;
+const MILLISECONDS_PER_TENTH = MILLISECONDS_PER_SECOND / TENTHS_PER_SECOND;
 
 export function measuredSectors(lap: DriverLap, length: number): Sector[] {
   const timing = timingOf(lap, length);
@@ -32,4 +34,13 @@ export function sectorProgress(times: number[], lapTime: number, elapsed: number
 
     return Math.min(open, Math.max(0, toMillis(elapsed) - before)) / MILLISECONDS_PER_SECOND;
   });
+}
+
+export function runningSectorTime(spent: number, sectorTime: number): number {
+  if (spent >= sectorTime) {
+    return sectorTime;
+  }
+  const lastOpenTenth = (Math.ceil(toMillis(sectorTime) / MILLISECONDS_PER_TENTH) - 1) / TENTHS_PER_SECOND;
+
+  return Math.min(Math.round(spent * TENTHS_PER_SECOND) / TENTHS_PER_SECOND, lastOpenTenth);
 }

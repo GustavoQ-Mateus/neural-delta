@@ -3,10 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { formatClock, formatSeconds } from "../model/formats";
 import type { LapModel } from "../model/lap-model";
-import { sectorProgress } from "../model/sector-split";
+import { runningSectorTime, sectorProgress } from "../model/sector-split";
 import { useStoreValue } from "./use-store-value";
-
-const TENTHS_PER_SECOND = 10;
 
 type SectorTimersProps = {
   model: LapModel;
@@ -26,7 +24,7 @@ export function SectorTimers({ model, best }: SectorTimersProps) {
           return share * sectorTimes[index];
         });
 
-    return times.map((time, index) => inTenths(time, sectorTimes[index])).join(" ");
+    return times.map((time, index) => runningSectorTime(time, sectorTimes[index])).join(" ");
   });
 
   return (
@@ -53,8 +51,4 @@ export function SectorTimers({ model, best }: SectorTimersProps) {
       })}
     </dl>
   );
-}
-
-function inTenths(time: number, whole: number): number {
-  return time >= whole ? whole : Math.floor(time * TENTHS_PER_SECOND) / TENTHS_PER_SECOND;
 }

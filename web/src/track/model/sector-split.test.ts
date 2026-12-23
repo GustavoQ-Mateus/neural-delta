@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTestFixtureLap } from "../fixtures/test-fixture-lap";
 import { buildTestFixtureSession } from "../fixtures/test-fixture-session";
-import { measuredSectors, sectorProgress, sessionBestSectors } from "./sector-split";
+import { measuredSectors, runningSectorTime, sectorProgress, sessionBestSectors } from "./sector-split";
 
 const trackLap = buildTestFixtureLap();
 const { length, centerline_distance: loop } = trackLap.track;
@@ -59,5 +59,19 @@ describe("sector progress at the finish line", () => {
     const [, , last] = sectorProgress(times, LAP_TIME, LAP_TIME - 0.001);
 
     expect(last).toBeLessThan(times[2]);
+  });
+});
+
+describe("running sector time", () => {
+  it.each([
+    [10.34, 20.5, 10.3],
+    [10.36, 20.5, 10.4],
+    [19.84, 19.861, 19.8],
+    [19.86, 19.861, 19.8],
+    [19.861, 19.861, 19.861],
+    [19.97, 20, 19.9],
+    [16.07, 16.1, 16],
+  ])("shows %d s of a %d s sector as %d s, so it closes only at the sector time", (spent, whole, shown) => {
+    expect(runningSectorTime(spent, whole)).toBe(shown);
   });
 });
