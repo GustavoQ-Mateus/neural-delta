@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatClock, formatGap, formatKilometers, formatLapTime, formatSeconds } from "./formats";
+import {
+  formatClock,
+  formatDate,
+  formatGap,
+  formatGapTick,
+  formatKilometers,
+  formatLapTime,
+  formatSeconds,
+} from "./formats";
 
 describe("formats", () => {
   it.each([
@@ -45,5 +53,15 @@ describe("formatGap", () => {
     [-0.0001, "0,000"],
   ])("signs %d seconds", (seconds, text) => {
     expect(formatGap(seconds, "pt-BR")).toBe(text);
+  });
+});
+
+describe("difference scale tick", () => {
+  it.each([
+    [0.4, "pt-BR", "+0,4"],
+    [-1.2, "en", "-1.2"],
+    [0, "en", "0.0"],
+  ])("shows %d s in %s as %s", (seconds, locale, shown) => {
+    expect(formatGapTick(seconds, locale)).toBe(shown);
   });
 });

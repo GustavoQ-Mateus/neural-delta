@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { DRIVER_IDS, type DriverId } from "../data/session-types";
 import { brakeRuns, chartRows, gapLimit, interpolatedRuns, speedScale, type ChartRow } from "../model/chart-data";
-import { formatGap, formatSeconds } from "../model/formats";
+import { formatGap, formatGapTick } from "../model/formats";
 import type { LapModel } from "../model/lap-model";
 import { BrakeLanes } from "./brake-lanes";
 import type { DistanceAxis, LineChartSpec, SeriesKey } from "./chart-series";
@@ -76,7 +76,7 @@ export function DataPanel({ model, rival }: DataPanelProps) {
     const percent = (value: number) => t("data.percent", { value: Math.round(value) });
     const base = { step: false, difference: false };
     const limit = data.gap;
-    const gapTick = (value: number) => t("data.seconds", { value: formatGap(value, locale) });
+    const seconds = (value: string) => t("data.seconds", { value });
 
     return {
       speed: {
@@ -92,8 +92,8 @@ export function DataPanel({ model, rival }: DataPanelProps) {
         difference: true,
         domain: [-limit, limit],
         ticks: [-limit, 0, limit],
-        formatTick: (value: number) => (value === 0 ? formatSeconds(0, locale).slice(0, 1) : gapTick(value)),
-        formatValue: gapTick,
+        formatTick: (value: number) => seconds(formatGapTick(value, locale)),
+        formatValue: (value: number) => seconds(formatGap(value, locale)),
       },
       throttle: {
         ...base,
