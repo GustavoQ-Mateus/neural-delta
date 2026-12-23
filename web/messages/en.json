@@ -222,6 +222,27 @@
       "unofficial": "Unofficial project.",
       "measuredBoundaries": "The sector boundaries are approximate, because they come from the time measured at each distance."
     },
-    "clockTotal": "/{total}"
+    "clockTotal": "/{total}",
+    "tyre": {
+      "SOFT": "Soft",
+      "MEDIUM": "Medium",
+      "HARD": "Hard",
+      "INTERMEDIATE": "Intermediate",
+      "WET": "Wet"
+    },
+    "classification": {
+      "caption": "Classification of the {count} cars",
+      "position": "Position",
+      "driver": "Driver",
+      "gap": "Gap",
+      "interval": "Int.",
+      "lap": "Lap",
+      "tyres": "Tyres used, by session lap",
+      "leader": "Leader",
+      "stint": "{tyre} from lap {first} to {last}, {age, plural, one {# lap} other {# laps}} old at the end",
+      "bestLap": "Best lap was lap {lap}",
+      "bestLegend": "Best lap",
+      "ageLegend": "The number at the end of the bar is the tyre age, in laps"
+    }
   }
 }

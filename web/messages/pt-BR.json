@@ -222,6 +222,27 @@
       "unofficial": "Projeto não oficial.",
       "measuredBoundaries": "A divisa dos setores é aproximada, porque sai do tempo medido em cada distância."
     },
-    "clockTotal": "/{total}"
+    "clockTotal": "/{total}",
+    "tyre": {
+      "SOFT": "Macio",
+      "MEDIUM": "Médio",
+      "HARD": "Duro",
+      "INTERMEDIATE": "Intermediário",
+      "WET": "Chuva"
+    },
+    "classification": {
+      "caption": "Classificação dos {count} carros",
+      "position": "Posição",
+      "driver": "Piloto",
+      "gap": "Dif.",
+      "interval": "Interv.",
+      "lap": "Volta",
+      "tyres": "Pneus usados, por volta da sessão",
+      "leader": "Líder",
+      "stint": "{tyre} da volta {first} à {last}, com {age, plural, one {# volta} other {# voltas}} de uso no fim",
+      "bestLap": "Melhor volta na {lap}",
+      "bestLegend": "Melhor volta",
+      "ageLegend": "O número no fim da barra é a idade do pneu, em voltas"
+    }
   }
 }

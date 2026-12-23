@@ -9,15 +9,13 @@ import { sessionBestSectors } from "../model/sector-split";
 import { LapClock } from "./lap-clock";
 import { LapFooter } from "./lap-footer";
 import { LapNotes } from "./lap-notes";
-import { LayerSwitches } from "./layer-switches";
-import { LivePanel } from "./live-panel";
-import { SessionNotice } from "./session-notice";
-import { TimingTable } from "./timing-table";
+import { TimesPanel } from "./times-panel";
 import { TrackHeader } from "./track-header";
-import { TrackMap } from "./track-map";
+import { TrackPanel } from "./track-panel";
 import { useLapModel } from "./use-lap-model";
 import { useMediaQuery } from "./use-media-query";
 import { ViewMenu } from "./view-menu";
+import type { ViewKey } from "./views";
 
 const INITIAL_LAYERS: MapLayers = { sectors: true, aero: true, overtake: true, calculated: false };
 const INITIAL_RIVAL = 1;
@@ -30,6 +28,7 @@ export function LapScreen({ data, links }: { data: TrackData; links: ReactNode }
   const [rival, setRival] = useState(INITIAL_RIVAL);
   const [layers, setLayers] = useState(INITIAL_LAYERS);
   const phone = useMediaQuery(PHONE_QUERY);
+  const [view, setView] = useState<ViewKey>("track");
   const { trackLap, session } = data;
   const { lap, track } = trackLap;
   const { race } = model;
@@ -40,19 +39,23 @@ export function LapScreen({ data, links }: { data: TrackData; links: ReactNode }
     compound: t(`compound.${lap.compound}`),
   });
 
-  const menu = <ViewMenu key="menu" />;
-  const view = (
-    <section key="view" className="track-view" aria-label={t("views.track")}>
-      <TrackMap track={track} model={model} layers={layers} best={best} rival={rival} />
-      <LivePanel model={model} best={best} rival={rival} />
-      <div className="track-side">
-        {race ? (
-          <TimingTable session={race.session} rival={rival} onRival={setRival} />
-        ) : (
-          <SessionNotice problem={session.status === "ready" ? "invalid" : session.status} />
-        )}
-        <LayerSwitches layers={layers} onChange={setLayers} />
-      </div>
+  const problem = session.status === "ready" ? "invalid" : session.status;
+  const menu = <ViewMenu key="menu" view={view} onView={setView} />;
+  const panel = (
+    <section key="view" className="track-view" data-view={view} aria-label={t(`views.${view}`)}>
+      {view === "track" && (
+        <TrackPanel
+          track={track}
+          model={model}
+          best={best}
+          problem={problem}
+          layers={layers}
+          onLayers={setLayers}
+          rival={rival}
+          onRival={setRival}
+        />
+      )}
+      {view === "times" && <TimesPanel model={model} problem={problem} rival={rival} onRival={setRival} />}
     </section>
   );
   const footer = <LapFooter key="footer" model={model} rival={rival} phone={phone} />;
@@ -67,7 +70,7 @@ export function LapScreen({ data, links }: { data: TrackData; links: ReactNode }
       >
         <LapClock model={model} />
       </TrackHeader>
-      <div className="track-screen">{phone ? [footer, view, notes, menu] : [menu, view, footer, notes]}</div>
+      <div className="track-screen">{phone ? [footer, panel, notes, menu] : [menu, panel, footer, notes]}</div>
     </>
   );
 }
