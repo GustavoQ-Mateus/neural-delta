@@ -1,0 +1,82 @@
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
+from neural_delta.telemetry.openf1 import LapRow, RaceControlRow, StintRow
+
+DRY_COMPOUNDS = ("SOFT", "MEDIUM", "HARD")
+CAR_AND_LAP = re.compile(r"CAR (?P<car>\d+) \(\w+\) .*?\b(?:DELETED|REINSTATED)\b.*?\bLAP (?P<lap>\d+)\b")
+
+
+class SelectionError(Exception):
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"reference lap refused: {reason}")
+        self.reason = reason
+
+
+@dataclass(frozen=True, slots=True)
+class SelectedLap:
+    driver_number: int
+    lap_number: int
+    start: datetime
+    duration: float
+    sectors: tuple[float, float, float]
+    compound: str
+
+
+def deleted_laps(messages: Sequence[RaceControlRow]) -> frozenset[tuple[int, int]]:
+    deleted: set[tuple[int, int]] = set()
+    for row in sorted(messages, key=lambda row: row.date):
+        removes = "DELETED" in row.message
+        if not removes and "REINSTATED" not in row.message:
+            continue
+        found = CAR_AND_LAP.search(row.message)
+        if found is None:
+            raise SelectionError(f"cannot read the car and the lap of a race control message of {row.date.isoformat()}")
+        lap = (int(found["car"]), int(found["lap"]))
+        if removes:
+            deleted.add(lap)
+        else:
+            deleted.discard(lap)
+    return frozenset(deleted)
+
+
+def select_reference_lap(
+    laps: Sequence[LapRow],
+    stints: Sequence[StintRow],
+    messages: Sequence[RaceControlRow],
+) -> SelectedLap:
+    deleted = deleted_laps(messages)
+    candidates = sorted(
+        (lap for lap in laps if lap.lap_duration is not None and not lap.is_pit_out_lap),
+        key=lambda lap: (lap.lap_duration, lap.lap_number, lap.driver_number),
+    )
+    for lap in candidates:
+        compound = _compound(lap, stints)
+        if (lap.driver_number, lap.lap_number) in deleted or compound not in DRY_COMPOUNDS:
+            continue
+        return _complete(lap, compound)
+    raise SelectionError("the session has no timed lap on dry tyres that was not deleted")
+
+
+def _compound(lap: LapRow, stints: Sequence[StintRow]) -> str | None:
+    for stint in stints:
+        if stint.driver_number == lap.driver_number and stint.lap_start <= lap.lap_number <= stint.lap_end:
+            return stint.compound
+    return None
+
+
+def _complete(lap: LapRow, compound: str) -> SelectedLap:
+    sectors = (lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3)
+    first, second, third = sectors
+    if lap.date_start is None or lap.lap_duration is None or first is None or second is None or third is None:
+        raise SelectionError("the fastest dry lap has no start time or no sector times")
+    return SelectedLap(
+        driver_number=lap.driver_number,
+        lap_number=lap.lap_number,
+        start=lap.date_start,
+        duration=lap.lap_duration,
+        sectors=(first, second, third),
+        compound=compound,
+    )

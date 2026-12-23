@@ -1,6 +1,6 @@
 import sys
 from datetime import UTC, datetime
-from enum import IntEnum
+from enum import IntEnum, StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -23,6 +23,11 @@ class ExitCode(IntEnum):
     RUN_REJECTED = 4
     RESULT_INVALID = 5
     CRITERIA_FAILED = 6
+    DOWNLOAD_FAILED = 7
+
+
+class Dataset(StrEnum):
+    INTERLAGOS_2026 = "interlagos-2026"
 
 
 logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
@@ -33,6 +38,8 @@ geometry_app = typer.Typer(no_args_is_help=True)
 app.add_typer(geometry_app, name="geometry")
 aero_app = typer.Typer(no_args_is_help=True)
 app.add_typer(aero_app, name="aero")
+data_app = typer.Typer(no_args_is_help=True)
+app.add_typer(data_app, name="data")
 
 
 def main() -> None:
@@ -183,6 +190,40 @@ def scene(
         maximum_pressure_distance=exported.maximum_pressure_distance,
     )
     typer.echo(exported.directory)
+
+
+@data_app.command()
+def fetch(dataset: Dataset, force: Annotated[bool, typer.Option("--force")] = False) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.telemetry import sources
+    from neural_delta.telemetry.download import Downloader, DownloadError, DownloadPolicy, origin_of
+    from neural_delta.telemetry.fetch import AlteredFileError, fetch_event
+    from neural_delta.telemetry.selection import SelectionError
+
+    endpoints = sources.DEFAULT_ENDPOINTS
+    origins = frozenset({origin_of(endpoints.racetrack), origin_of(endpoints.openf1)})
+    try:
+        fetch_event(
+            settings.data_dir,
+            sources.INTERLAGOS_2026,
+            endpoints=endpoints,
+            downloader=Downloader(DownloadPolicy(allowed_origins=origins)),
+            force=force,
+        )
+    except DownloadError as error:
+        logger.error("download_failed", code=error.code, file=error.file, detail=error.detail)
+        raise typer.Exit(ExitCode.DOWNLOAD_FAILED) from None
+    except AlteredFileError as error:
+        logger.error("file_altered", path=str(error.path), hint="restore the file or download again with --force")
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except SelectionError as error:
+        logger.error("reference_lap_refused", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    logger.info("data_ready", dataset=dataset.value, data_manifest_sha256=manifest_sha256(settings.data_dir))
 
 
 def _load_settings_or_exit() -> Settings:
