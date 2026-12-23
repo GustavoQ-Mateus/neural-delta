@@ -1,11 +1,13 @@
 # Relatório 0.3.0, web
 
 Spec: `docs/specs/spec-v0.3.0.md`
-Branch: `feature/interlagos-web`, a partir do commit `3e0a966` (último merge de `origin/main`)
+Branch: `feature/interlagos-web`, a partir do commit `90ddd64` (último merge de `origin/main`)
 Worktree: `.worktrees/interlagos-web`
-Verificado em: Windows 11, Node 26.15.0 (o projeto fixa 26.14.0), Edge sem tela na porta 3010
+Verificado em: Windows 11, Node 26.15.0 (o projeto fixa 26.14.0), Edge sem tela
 
-Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.json` real da `sim`.
+Estado: verificado com o dado real. O autor viu a página e a aprovou como **interface provisória, de protótipo**: achou que parece um painel de monitoramento, e o visual vai ser repensado depois. O visual não mudou por causa disso.
+
+Dado real: `lap.json` e `session.json` gerados nesta worktree em 2026-12-23, com `data fetch interlagos-2026`, que manteve os 22 arquivos sem baixar nada, e `track export` com a árvore limpa no commit `96c5b8f`. O cache foi copiado da worktree da `sim`. Nada disso está no git.
 
 ## O que foi feito
 - Cópia dos contratos `track-lap` e `session-laps`, tipos, validação e carga em `web/src/track/data/`, com teste que compara as cópias com os originais.
@@ -21,19 +23,19 @@ Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.jso
 | Id | Resultado | Como foi verificado |
 |---|---|---|
 | CA-11 (Vitest) | Verificado | `published-lap.test.ts` valida o `lap.json` real no contrato, que não tem campo de piloto nem equipe. Sem o arquivo, o teste é pulado |
-| CA-13 | Não verificado | Falta o `session.json` real. As vistas foram vistas com `lap.json` real e sessão sintética, identificada nos créditos da página |
+| CA-13 | Verificado | Navegador com o dado real: três vistas, pt-BR e en, claro e escuro, desktop e 390 px emulado. Mapa, tabela de oito, sete linhas de gráfico e as duas faixas de freio. Prints em `docs/midia/track-*.png`, com os créditos legíveis |
 | CA-14 | Verificado | Testes de carga, navegador com arquivo ausente e inválido, e `next build` com e sem `lap.json` |
-| CA-15 | Verificado, sem leitor de tela real | Teclado no controle do ponto, com `aria-valuetext`. Estrela e texto no setor mais rápido, segundo piloto tracejado e legenda com nomes. No celular, nenhum foco fica atrás do menu fixo, com Tab e Shift+Tab, em 390x844, 320x640 e 390x600. axe WCAG 2.2 AA sem violação nas três vistas, em claro, escuro, desktop, celular, nos dois idiomas e sem sessão |
+| CA-15 | Verificado, sem leitor de tela real | Com o dado real: Home, setas, Page Up e End no controle do ponto, com `aria-valuetext`; estrela e "melhor da sessão" nos setores roxos, no mapa e na tabela; segundo piloto tracejado e legenda com nomes. No celular, nenhum foco fica atrás do menu fixo (conferido com sessão sintética, em 390x844, 320x640 e 390x600). axe WCAG 2.2 AA sem violação em 30 combinações de vista, tema, aparelho, idioma e sem sessão |
 | CA-16 | Verificado | Navegador e `messages.test.ts`, que cobra as mesmas chaves nos dois idiomas |
 | CA-18 | Verificado | Vitest com volta sintética (divisa a no máximo 20 m) e três setores no mapa |
-| CA-20 (Vitest) | Verificado | `session-contract.test.ts` e `validate-session.test.ts`, que recusam `name`, `number`, `acronym` e `team`. O melhor setor vem pronto do arquivo, e o cálculo é da `sim` |
-| CA-21 | Verificado com sessão sintética | Vitest e navegador. Escolher outro piloto muda o mapa, a tabela e os gráficos. No fim da volta a diferença é igual à dos tempos oficiais com os pilotos B (`+0,210 s`), C (`+0,300 s`) e, na sessão de pior caso, H (`+26,971 s`) |
-| CA-22 | Verificado com sessão sintética | Vitest e navegador: só roda com clique, pausa, termina no tempo oficial, com diferença de 0,039 s entre o relógio e o tempo decorrido |
-| CA-23 | Verificado | Vitest e navegador sem sessão, com sessão inválida, fora do ar e de outro manifesto |
+| CA-20 | Verificado na parte da web | `published-session.test.ts` valida o `session.json` real no contrato, que não aceita campo de nome, número de carro, sigla nem equipe. O melhor tempo de cada setor do arquivo é igual ao mínimo dos 21 carros do dado bruto (18,205, 36,460 e 15,988), conferido por script. O teste do pytest é da `sim` |
+| CA-21 | Verificado | Com o dado real, a tabela mostra os oito em ordem, com S1 roxo do Piloto F e S2 e S3 do Piloto A. Escolher cada um de B a H muda a legenda, os gráficos e a diferença, que no fim da volta é igual à oficial em milésimos: +0,253, +0,259, +0,273, +0,321, +0,450, +0,720 e +1,017 s. A mudança no mapa foi conferida com a sessão sintética |
+| CA-22 | Verificado | Com o dado real: parada até o clique, pausa segura o relógio, termina em 1:10,763 e o botão vira "De novo". Maior diferença entre o relógio e o tempo decorrido: 0,043 s, em 13 medidas ao longo de 65 s |
+| CA-23 | Verificado | Vitest e navegador com a volta real: sem sessão, sessão inválida, de outro manifesto e erro 500 mostram a volta de referência e o que falta. Download que não responde desiste em 15 s, por teste de unidade |
 
 ## Verificação final
 - `npm ci`, `npx eslint .`, `npx prettier --check .`, `npx tsc --noEmit` e `npx next build` sem erro.
-- `npx vitest run` com o `lap.json`: 36 arquivos, 342 testes. Sem ele, 2 arquivos e 11 testes são pulados.
+- `npx vitest run` com `lap.json` e `session.json`: 37 arquivos, 345 testes. Sem eles, 3 arquivos e 14 testes são pulados.
 
 ## `/code-review` em nível medium
 Sobre `origin/main...HEAD`. Nenhum achado de segurança, 10 achados no total.
@@ -62,16 +64,33 @@ Tamanho do que o navegador baixa:
 | Rota da Pista agora | 261 KB | 850 KB |
 | A mais, só ao abrir Dados pela primeira vez (3 arquivos) | 126 KB | 441 KB |
 
-Quadros por segundo com a volta rodando, em navegador sem tela numa máquina forte. Não é medida de aparelho.
+Quadros por segundo com o dado real e a volta rodando, em viewport de 390 px, navegador sem tela numa máquina forte. Não é medida de aparelho.
 
 | Condição | Pista | Tempos | Dados |
 |---|---|---|---|
-| Desktop | não medido à parte | não medido à parte | 240, p95 4,3 ms |
-| Viewport 390 px | 240 | 240 | 240 |
-| Viewport 390 px, CPU 4 vezes mais lenta | 204, p95 8,4 ms | 227, p95 4,3 ms | 226, p95 8,2 ms |
-| Viewport 390 px, CPU 6 vezes mais lenta | 96, p95 24,9 ms | 198, p95 8,4 ms | 202, p95 8,4 ms |
+| Sem limite de CPU | 240 | 240 | 240 |
+| CPU 4 vezes mais lenta | 225, p95 4,4 ms | 231, p95 4,3 ms | 238, p95 4,3 ms |
+| CPU 6 vezes mais lenta | 187, p95 12,4 ms | 232, p95 4,3 ms | 187, p95 12,4 ms |
 
-A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima de 17 ms com 6 vezes). Nada foi otimizado, porque com 4 vezes ela segue dentro do quadro.
+Mesmo com 6 vezes, no máximo 4 quadros em 562 passaram de 16,7 ms. Nada foi otimizado.
+
+## Vista Dados com o dado real
+Diferença de cada piloto contra o A, a cada 10 m. Positivo é o A na frente.
+
+| Piloto | Menor | Maior | No fim |
+|---|---|---|---|
+| B | -0,105 s | +0,376 s | +0,253 s |
+| C | -0,183 s | +0,263 s | +0,259 s |
+| D | -0,180 s | +0,296 s | +0,273 s |
+| E | -0,187 s | +0,321 s | +0,321 s |
+| F | -0,242 s | +0,450 s | +0,450 s |
+| G | -0,137 s | +0,720 s | +0,720 s |
+| H | -0,091 s | +1,017 s | +1,017 s |
+
+- A linha não treme: a maior mudança entre pontos vizinhos é de 0,055 s. Há picos curtos, como o do B, que vai de +0,125 s aos 2397 m a +0,376 s aos 2477 m e volta a +0,284 s aos 2557 m.
+- A escala do gráfico muda com o piloto, de 0,4 a 1,2 s. O desenho de dois pilotos não se compara sem ler o eixo.
+- Cada volta tem 3 ou 4 trechos interpolados, de 20 a 90 m. Os mais curtos viram riscos de poucos pixels nos gráficos pequenos, e a legenda não diz de qual dos dois pilotos é o trecho.
+- Os pneus têm 4 ou 5 trechos por piloto. No celular, os dois primeiros do D, com voltas curtas, se encostam. As letras continuam legíveis, e a marca da melhor volta fica apertada entre duas delas sem cobri-las. A legenda só mostra os compostos usados na sessão.
 
 ## Skills de design
 | Skill | O que guiou ou mudou |
@@ -143,18 +162,16 @@ Corrigido:
 
 ## Limites conhecidos
 - Vinte trechos de uma volta cada se sobrepõem na barra de pneus e podem encobrir a marca da melhor volta.
+- A faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. O handoff pede aparência própria, e a WCAG 1.4.11 pede 3:1 para o que é preciso ver. Fica para o redesenho da interface resolver. Uma opção é manter o cinza e pôr uma linha fina de 3:1 nas bordas da faixa e na amostra da legenda.
 - Carro mais de 100 m atrás fica parado na ponta esquerda da faixa, como no protótipo.
 - `viewport-fit` e `theme-color` entraram só na página da pista. A página inicial e a `aero` não foram mexidas.
 
 ## O que não foi verificado
-- CA-13 com o dado real, e o comportamento da diferença de tempo com duas voltas reais.
-- Aparelho de verdade: toque, área segura, barra do navegador e efeito de ponteiro.
+- Aparelho de verdade: toque, área segura, barra do navegador e efeito de ponteiro. O celular foi visto só em emulação.
 - Leitor de tela, Safari e Firefox.
 - Documentação pelo Context7, que não está autenticado. As APIs foram conferidas no código dos pacotes instalados.
 
 ## Pendências para o autor ou para a orquestradora
-- Decisão do autor: a faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. O handoff pede que o trecho tenha aparência própria, e a WCAG 1.4.11 pede 3:1 para o que é preciso ver. É uma falha provável, e corrigir muda o visual aprovado. A orquestradora leva ao autor quando ele vir a página com dado real, com a recomendação de manter o cinza e pôr uma linha fina de 3:1 nas bordas da faixa e na amostra da legenda. Não implementado.
-- Na verificação final, repetir o `npm ci` e medir os quadros por segundo com o dado real.
-- Para o CA-13 e os prints em `docs/midia/`: depois do merge do código de exportação da `sim` na `main`, trazer `origin/main` e gerar o `lap.json` e o `session.json` nesta worktree, com `data fetch` e `track export`. Os arquivos não entram no repositório (CA-12).
-- Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
-- Testar a página num celular.
+- Levar ao README que os prints com dado real, em `docs/midia/track-*.png`, seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
+- Testar a página num celular e registrar o que aparecer.
+- Repensar o visual da página, a pedido do autor, numa spec futura.
