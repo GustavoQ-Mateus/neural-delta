@@ -32,7 +32,7 @@ Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.jso
 
 ## Verificação final
 - `npm ci`, `npx eslint .`, `npx prettier --check .`, `npx tsc --noEmit` e `npx next build` sem erro.
-- `npx vitest run` com o `lap.json`: 36 arquivos, 335 testes. Sem ele, 2 arquivos e 11 testes são pulados.
+- `npx vitest run` com o `lap.json`: 36 arquivos, 342 testes. Sem ele, 2 arquivos e 11 testes são pulados.
 
 ## `/code-review` em nível medium
 Sobre `origin/main...HEAD`. Nenhum achado de segurança, 10 achados no total.
@@ -49,6 +49,8 @@ Sobre `origin/main...HEAD`. Nenhum achado de segurança, 10 achados no total.
 | A página manda rodar `track export`, que nesta branch não gera o `session.json` | Descartado aqui: a exportação é da `sim`, na `feature/interlagos-voltas`. O PR da web precisa entrar depois dela, senão o comando mostrado não cria o arquivo |
 | Depois de arrastar o controle até o fim, Rodar não recomeça do zero | Descartado: é o que a spec descreve, o relógio para no tempo do primeiro e a volta segue até o oitavo, e o botão vira "De novo". Recomeçar direto é uma mudança pequena, se o autor preferir |
 | Os tipos do cliente são escritos à mão, e o `AGENTS.md` pede gerados do contrato | Descartado: os testes de contrato comparam as propriedades e as enumerações, um gerador seria dependência nova fora da spec, e a `aero` faz o mesmo. Fica registrado como exceção para a orquestradora aceitar ou não |
+
+Depois da revisão, na conferência final, apareceu um defeito que ela não apontou: o relógio arredondava e o cronômetro do setor cortava, e durante o S1 os dois podiam diferir em 0,1 s. Agora usam a mesma regra, sem diferença em 1.499 quadros medidos. O `/code-review` rodou antes das correções, então os commits de correção não passaram por ele.
 
 ## Desempenho
 Tamanho do que o navegador baixa:
@@ -95,22 +97,36 @@ Feitos nas três vistas, com o visual congelado: só entrou correção de acessi
 | Responsivo | 3 | Sem prova em aparelho |
 | Integridade | 4 | Detector sem achado |
 
-| `critique`, heurística de Nielsen | Nota de 0 a 4 |
-|---|---|
-| Estado visível, linguagem do usuário, controle, consistência | 3 cada |
-| Prevenção de erro | Não se aplica, a página não tem ação destrutiva |
-| Reconhecer em vez de lembrar, flexibilidade, desenho enxuto, recuperação de erro, ajuda | 3 cada |
+O `critique` foi feito sobre capturas das três vistas, no desktop e no celular, nos dois temas. Quem avaliou foi quem construiu, então as notas tendem a ser generosas.
+
+| Heurística de Nielsen | Nota de 0 a 4 | Observação |
+|---|---|---|
+| 1. Estado visível | 3 | Vista ativa marcada, relógio, setores enchendo e o botão que vira "Pausar" e "De novo". No celular, ao apertar Rodar na Pista, velocidade e setores ficam abaixo da dobra |
+| 2. Linguagem do mundo real | 3 | Fala a língua do esporte, com "Quem está na frente" e os gráficos explicados em uma linha. "Dif.", "Interv." e "trecho interpolado" pedem repertório |
+| 3. Controle do usuário | 3 | Rodar, pausar, arrastar, clicar no mapa e na tabela, ligar e desligar camadas. Na vista Dados não dá para trocar o piloto comparado |
+| 4. Consistência | 3 | Cabeçalho, faixa, rodapé e cor de cada piloto iguais nas três vistas. Na Pista a coluna "Dif." mostra o tempo de volta do líder, e em Tempos mostra "Líder" |
+| 5. Prevenção de erro | Não se aplica | Os controles não produzem estado inválido e não há ação destrutiva |
+| 6. Reconhecer em vez de lembrar | 2 | O controle de distância não tem rótulo visível, e o "100 m atrás" da faixa, logo acima, pode ser lido como o rótulo dele. Nada diz que as linhas da tabela e o mapa são clicáveis |
+| 7. Flexibilidade | 3 | Setas, Home e End nos controles e Esc na dica. Não há atalho de teclado para rodar fora do botão em foco |
+| 8. Desenho enxuto | 3 | Cor só nos dados e nenhum cartão. O texto de notas tem 4 linhas no desktop e passa de 15 no celular, repetido nas três vistas |
+| 9. Recuperação de erro | 3 | Cada falha diz o que houve e o que fazer, com o comando ou o botão de recarregar |
+| 10. Ajuda | 3 | Legendas junto dos gráficos e dos pneus. A explicação do roxo e do amarelo fica no fim da página, longe dos setores |
+| Total | 26 de 36 | |
 
 Medido: foco visível em todos os controles, nenhum corte nem rolagem lateral com o espaçamento de texto da WCAG 1.4.12 em 1366, 390 e 320 px, texto e linhas dos pilotos com contraste suficiente nos dois temas, e alvos de toque de pelo menos 24 px. O ponto do controle deslizante tem 20 px, dentro de uma área clicável de 44 px de altura.
 
 Corrigido:
 - A dica dos gráficos cobria as linhas e não fechava pelo teclado (WCAG 1.4.13). Agora fecha com Esc e volta ao mover o ponteiro. Sem teste de unidade, porque o projeto não tem ambiente de DOM no Vitest: verificado no navegador, nos quatro gráficos de linha.
 - O eixo de números da vista Tempos não dizia que são voltas da sessão. A legenda agora diz.
+- No celular, "Macio" sobrava sozinho na segunda linha do cabeçalho. As linhas agora se equilibram.
+- No rodapé, "Dados:" e "Projeto não oficial." ficavam 4 px acima da linha de base dos links.
 
 ## Ideias para outra spec, não implementadas
-- A faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. Se ela for necessária para entender o gráfico, a WCAG 1.4.11 pede 3:1. Depende de decisão do autor, porque muda o visual.
 - Trocar o piloto comparado sem sair da vista Dados, ou dizer na legenda onde se troca.
 - Encurtar ou recolher o texto de notas no celular, que passa de 15 linhas.
+- Rótulo visível no controle de distância, e separar dele o "100 m atrás" da faixa.
+- Uma indicação de que as linhas da tabela e o mapa são clicáveis.
+- Explicar o roxo e o amarelo junto dos setores.
 - Título só para leitor de tela na vista Tempos, que hoje tem apenas o título da página. Não é falha de critério.
 
 ## Desvios do handoff e decisões tomadas
@@ -135,6 +151,8 @@ Corrigido:
 - Documentação pelo Context7, que não está autenticado. As APIs foram conferidas no código dos pacotes instalados.
 
 ## Pendências para o autor ou para a orquestradora
+- Decisão do autor: a faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro. O handoff pede que o trecho tenha aparência própria, e a WCAG 1.4.11 pede 3:1 para o que é preciso ver. É uma falha provável, e corrigir muda o visual aprovado.
+- Aviso sobre a diferença de tempo no meio da volta: a redação em pt-BR e en já veio da orquestradora, e entra depois do merge da mudança da spec (`docs/tempo-pela-velocidade`).
 - Para o CA-13 e os prints em `docs/midia/`: depois do merge do código de exportação da `sim` na `main`, trazer `origin/main` e gerar o `lap.json` e o `session.json` nesta worktree, com `data fetch` e `track export`. Os arquivos não entram no repositório (CA-12).
 - Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
 - Testar a página num celular.
