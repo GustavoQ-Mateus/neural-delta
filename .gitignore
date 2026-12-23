@@ -130,4 +130,5 @@ runs/
 checkpoints/
 .import_linter_cache/
 .next/
+/web/public/track/
 !infra/tests/host/bin/

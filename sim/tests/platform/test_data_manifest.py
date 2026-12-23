@@ -66,6 +66,34 @@ def test_repeated_path_replaces_the_entry(data_dir: Path) -> None:
     assert entry["sha256"] == hashlib.sha256(b"second").hexdigest()
 
 
+def test_season_event_and_session_are_recorded_only_when_they_apply(data_dir: Path) -> None:
+    add_synthetic_file(data_dir, "track.csv", b"track")
+    lap_path = data_dir / "lap.csv"
+    lap_path.write_bytes(b"lap")
+
+    add_file(
+        data_dir,
+        lap_path,
+        source="synthetic",
+        url="https://example.invalid/lap.csv",
+        license_name="CC0-1.0",
+        downloaded_at=DOWNLOADED_AT,
+        season=2026,
+        event="synthetic",
+        session="race",
+    )
+
+    document = read_manifest(data_dir)
+    validate_against_contract(document)
+    entries = {entry["path"]: entry for entry in document["files"]}
+    assert (entries["lap.csv"]["season"], entries["lap.csv"]["event"], entries["lap.csv"]["session"]) == (
+        2026,
+        "synthetic",
+        "race",
+    )
+    assert not {"season", "event", "session"} & entries["track.csv"].keys()
+
+
 def test_absent_manifest_hashes_as_the_empty_manifest_without_writing_it(data_dir: Path) -> None:
     digest = manifest_sha256(data_dir)
 
