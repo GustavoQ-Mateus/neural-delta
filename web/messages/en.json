@@ -242,7 +242,7 @@
       "stint": "{tyre} from lap {first} to {last}, {age, plural, one {# lap} other {# laps}} old at the end",
       "bestLap": "Best lap was lap {lap}",
       "bestLegend": "Best lap",
-      "ageLegend": "The number at the end of the bar is the tyre age, in laps"
+      "ageLegend": "Each bar runs along the session laps, and the number at its end is the tyre age, in laps"
     },
     "data": {
       "legend": "Legend",

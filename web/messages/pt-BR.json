@@ -242,7 +242,7 @@
       "stint": "{tyre} da volta {first} à {last}, com {age, plural, one {# volta} other {# voltas}} de uso no fim",
       "bestLap": "Melhor volta na {lap}",
       "bestLegend": "Melhor volta",
-      "ageLegend": "O número no fim da barra é a idade do pneu, em voltas"
+      "ageLegend": "A barra segue as voltas da sessão, e o número no fim dela é a idade do pneu, em voltas"
     },
     "data": {
       "legend": "Legenda",
