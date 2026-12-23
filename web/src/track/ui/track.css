@@ -251,15 +251,18 @@
   color: var(--track-muted);
   font-size: var(--track-text-tiny);
   text-transform: uppercase;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.track .track-views button:not([aria-current]):active {
+  color: var(--color-ink);
 }
 
 .track .track-views button[aria-current] {
   background: var(--color-ink);
   color: var(--color-ground);
-}
-
-.track .track-views button:disabled {
-  opacity: 0.5;
 }
 
 .track-view {
@@ -636,6 +639,16 @@
 .track .track-table button {
   min-height: 2rem;
   padding: 0;
+}
+
+.track-table tbody tr,
+.track-classification tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.track-table tbody tr:has(button):active,
+.track-classification tbody tr:has(button):active {
+  background: var(--track-soft);
 }
 
 .track-time {
@@ -1349,6 +1362,11 @@
   background: var(--color-ink);
   color: var(--color-ground);
   font-weight: 700;
+  transition: transform 140ms ease-out;
+}
+
+.track .track-button:active {
+  transform: scale(0.97);
 }
 
 .track-placeholder {
@@ -1360,11 +1378,12 @@
 
 @media (hover: hover) {
   .track-link:hover,
-  .track .track-views button:not(:disabled, [aria-current]):hover {
+  .track .track-views button:not([aria-current]):hover {
     color: var(--color-ink);
   }
 
-  .track-table tbody tr:has(button):hover {
+  .track-table tbody tr:has(button):hover,
+  .track-classification tbody tr:has(button):hover {
     background: var(--track-soft);
   }
 }

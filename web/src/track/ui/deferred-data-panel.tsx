@@ -6,14 +6,21 @@ import type { DataPanelProps } from "./data-panel";
 
 type Loading = { status: "loading" } | { status: "failed" } | { status: "ready"; Panel: ComponentType<DataPanelProps> };
 
+let loaded: Loading = { status: "loading" };
+
 export function DeferredDataPanel(props: DataPanelProps) {
   const t = useTranslations("Track.data");
-  const [loading, setLoading] = useState<Loading>({ status: "loading" });
+  const [loading, setLoading] = useState<Loading>(() => loaded);
 
   useEffect(() => {
     let current = true;
     import("./data-panel").then(
-      ({ DataPanel }) => current && setLoading({ status: "ready", Panel: DataPanel }),
+      ({ DataPanel }) => {
+        loaded = { status: "ready", Panel: DataPanel };
+        if (current) {
+          setLoading(loaded);
+        }
+      },
       (error: unknown) => {
         console.error(error);
         if (current) {
