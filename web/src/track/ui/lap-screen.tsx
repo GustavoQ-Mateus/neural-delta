@@ -6,6 +6,7 @@ import type { TrackData } from "../data/load-track-data";
 import { formatDate } from "../model/formats";
 import type { MapLayers } from "../model/map-scene";
 import { sessionBestSectors } from "../model/sector-split";
+import { DeferredDataPanel } from "./deferred-data-panel";
 import { LapClock } from "./lap-clock";
 import { LapFooter } from "./lap-footer";
 import { LapNotes } from "./lap-notes";
@@ -56,6 +57,7 @@ export function LapScreen({ data, links }: { data: TrackData; links: ReactNode }
         />
       )}
       {view === "times" && <TimesPanel model={model} problem={problem} rival={rival} onRival={setRival} />}
+      {view === "data" && <DeferredDataPanel model={model} rival={rival} />}
     </section>
   );
   const footer = <LapFooter key="footer" model={model} rival={rival} phone={phone} />;

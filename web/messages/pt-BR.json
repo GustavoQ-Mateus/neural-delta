@@ -243,6 +243,42 @@
       "bestLap": "Melhor volta na {lap}",
       "bestLegend": "Melhor volta",
       "ageLegend": "O número no fim da barra é a idade do pneu, em voltas"
+    },
+    "data": {
+      "legend": "Legenda",
+      "solidLine": "linha contínua",
+      "dashedLine": "linha tracejada",
+      "interpolated": "Trecho interpolado, sem amostra medida",
+      "speed": "Velocidade",
+      "speedDetail": "km/h",
+      "gap": "Quem está na frente",
+      "gapDetail": "Acima do zero, Piloto {first}. Abaixo, Piloto {rival}",
+      "difference": "Diferença",
+      "throttle": "Acelerador",
+      "throttleDetail": "100% é pé embaixo",
+      "brake": "Freio",
+      "brakeDetail": "Trechos com o freio ligado",
+      "gear": "Marcha",
+      "gearDetail": "Da 1ª à 8ª",
+      "lane": "{id}",
+      "percent": "{value}%",
+      "speedValue": "{value} km/h",
+      "seconds": "{value} s",
+      "gearTick": "{gear}ª",
+      "value": "{driver} {value}",
+      "summary": "{chart}, no ponto escolhido: {values}",
+      "loading": "Carregando os gráficos",
+      "failed": "Não foi possível carregar os gráficos.",
+      "reload": "Recarregar a página"
+    },
+    "ticks": {
+      "senna": "Senna",
+      "backStraight": "Reta Oposta",
+      "lake": "Lago",
+      "horseshoe": "Ferradura",
+      "duckBill": "Bico",
+      "junction": "Junção",
+      "straight": "Reta"
     }
   }
 }

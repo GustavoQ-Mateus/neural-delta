@@ -902,6 +902,202 @@
   margin: 0;
 }
 
+.track-view[data-view="data"] {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-1);
+}
+
+.track-view[data-view="data"] > [role="status"] {
+  padding: var(--track-pad) 0;
+}
+
+.track-data-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--track-pad);
+  color: var(--track-muted);
+  font-size: var(--track-text-small);
+  list-style: none;
+}
+
+.track-data-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--track-gap);
+}
+
+.track-data-legend .track-driver {
+  color: var(--color-ink);
+}
+
+.track-line-sample {
+  width: 1.75rem;
+  border-top: 0.1875rem solid var(--driver);
+}
+
+.track-line-sample[data-dashed] {
+  border-top-style: dashed;
+}
+
+.track-band-sample {
+  width: 1.25rem;
+  height: 0.875rem;
+  background: var(--track-case);
+}
+
+.track-charts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(13rem, 1fr));
+}
+
+.track-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--track-gap) 0.75rem var(--space-1);
+  border-left: 0.0625rem solid var(--track-line);
+}
+
+.track-chart[data-chart="speed"] {
+  grid-column: span 2;
+}
+
+.track-charts[data-rival="false"] .track-chart[data-chart="speed"] {
+  grid-column: 1 / -1;
+}
+
+.track-chart:is([data-chart="speed"], [data-chart="throttle"]) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.track-chart:is([data-chart="throttle"], [data-chart="brake"], [data-chart="gear"]) {
+  border-top: 0.0625rem solid var(--track-line);
+}
+
+.track-chart header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--track-gap);
+}
+
+.track-chart h2 {
+  font-size: var(--track-text);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.track-chart header p {
+  color: var(--track-muted);
+  font-size: var(--track-text-small);
+}
+
+.track-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--track-gap);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.track-plot .recharts-wrapper {
+  position: absolute !important;
+}
+
+.track-cursor {
+  position: absolute;
+  top: 0.5rem;
+  bottom: 1.625rem;
+  left: -0.0625rem;
+  width: 0.125rem;
+  background: var(--color-ink);
+  pointer-events: none;
+}
+
+.track-lanes {
+  position: absolute;
+  inset: 0.5rem 0.875rem 1.625rem 3.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.875rem;
+}
+
+.track-lane {
+  position: relative;
+}
+
+.track-lane b {
+  position: absolute;
+  top: 0.1875rem;
+  left: -1.625rem;
+}
+
+.track-lane > div {
+  position: relative;
+  height: 1.625rem;
+  overflow: hidden;
+  border-radius: var(--track-radius-small);
+  background: var(--track-soft);
+}
+
+.track-lane i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 0.1875rem;
+  background: var(--driver);
+}
+
+.track-lane .track-lane-band {
+  background: var(--track-case);
+}
+
+.track-lane-ticks {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0;
+  left: 3.25rem;
+  height: 1.375rem;
+  color: var(--track-muted);
+  font-size: var(--track-text-tiny);
+}
+
+.track-lane-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.track-chart:not([data-chart="speed"]) .track-lane-ticks span:nth-child(even) {
+  display: none;
+}
+
+.track-tooltip {
+  padding: var(--track-gap) 0.75rem;
+  border-radius: var(--track-radius);
+  background: var(--color-ink);
+  color: var(--color-ground);
+  font-size: var(--track-text-small);
+}
+
+.track-tooltip > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--track-pad);
+}
+
 .track-notice {
   display: flex;
   flex-direction: column;
@@ -1212,6 +1408,31 @@
   .track-view[data-view="times"] {
     padding-right: var(--track-gap);
   }
+
+  .track-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 17rem;
+  }
+
+  .track-chart {
+    padding-inline: 0.75rem;
+  }
+
+  .track-chart:is([data-chart="speed"], [data-chart="gap"]),
+  .track-charts[data-rival="false"] .track-chart {
+    grid-column: 1 / -1;
+  }
+
+  .track-chart:is([data-chart="speed"], [data-chart="gap"], [data-chart="throttle"], [data-chart="gear"]),
+  .track-charts[data-rival="false"] .track-chart {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .track-chart:not([data-chart="speed"]) {
+    border-top: 0.0625rem solid var(--track-line);
+  }
 }
 
 @media (max-width: 56rem) {
@@ -1403,6 +1624,21 @@
 
   .track .track-classification button {
     min-height: var(--track-target);
+  }
+
+  .track-data-legend {
+    justify-content: flex-start;
+    padding-top: var(--track-gap);
+  }
+
+  .track-charts {
+    display: block;
+  }
+
+  .track-chart {
+    height: 16rem;
+    padding-inline: 0;
+    border-left: 0;
   }
 
   .track-table th,

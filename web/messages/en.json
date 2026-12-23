@@ -243,6 +243,42 @@
       "bestLap": "Best lap was lap {lap}",
       "bestLegend": "Best lap",
       "ageLegend": "The number at the end of the bar is the tyre age, in laps"
+    },
+    "data": {
+      "legend": "Legend",
+      "solidLine": "solid line",
+      "dashedLine": "dashed line",
+      "interpolated": "Interpolated stretch, with no measured sample",
+      "speed": "Speed",
+      "speedDetail": "km/h",
+      "gap": "Who is ahead",
+      "gapDetail": "Above zero, Driver {first}. Below, Driver {rival}",
+      "difference": "Difference",
+      "throttle": "Throttle",
+      "throttleDetail": "100% is flat out",
+      "brake": "Brake",
+      "brakeDetail": "Stretches with the brake on",
+      "gear": "Gear",
+      "gearDetail": "From 1st to 8th",
+      "lane": "{id}",
+      "percent": "{value}%",
+      "speedValue": "{value} km/h",
+      "seconds": "{value} s",
+      "gearTick": "{gear}",
+      "value": "{driver} {value}",
+      "summary": "{chart}, at the selected point: {values}",
+      "loading": "Loading the charts",
+      "failed": "The charts could not be loaded.",
+      "reload": "Reload the page"
+    },
+    "ticks": {
+      "senna": "Senna",
+      "backStraight": "Back straight",
+      "lake": "Lago",
+      "horseshoe": "Ferradura",
+      "duckBill": "Bico",
+      "junction": "Junção",
+      "straight": "Straight"
     }
   }
 }
