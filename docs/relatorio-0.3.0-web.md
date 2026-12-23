@@ -22,17 +22,17 @@ Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.jso
 | CA-11 (Vitest) | Verificado | `published-lap.test.ts` valida o `lap.json` real no contrato, que não tem campo de piloto nem equipe. Sem o arquivo, o teste é pulado |
 | CA-13 | Não verificado | Falta o `session.json` real. As vistas foram vistas com `lap.json` real e sessão sintética, identificada nos créditos da página |
 | CA-14 | Verificado | Testes de carga, navegador com arquivo ausente e inválido, e `next build` com e sem `lap.json` |
-| CA-15 | Verificado, sem leitor de tela real | Teclado no controle do ponto, com `aria-valuetext`. Estrela e texto no setor mais rápido, segundo piloto tracejado e legenda com nomes. axe WCAG 2.2 AA sem violação nas três vistas, em claro, escuro, desktop, celular, nos dois idiomas e sem sessão |
+| CA-15 | Verificado, sem leitor de tela real | Teclado no controle do ponto, com `aria-valuetext`. Estrela e texto no setor mais rápido, segundo piloto tracejado e legenda com nomes. No celular, nenhum foco fica atrás do menu fixo, com Tab e Shift+Tab, em 390x844, 320x640 e 390x600. axe WCAG 2.2 AA sem violação nas três vistas, em claro, escuro, desktop, celular, nos dois idiomas e sem sessão |
 | CA-16 | Verificado | Navegador e `messages.test.ts`, que cobra as mesmas chaves nos dois idiomas |
 | CA-18 | Verificado | Vitest com volta sintética (divisa a no máximo 20 m) e três setores no mapa |
 | CA-20 (Vitest) | Verificado | `session-contract.test.ts` e `validate-session.test.ts`, que recusam `name`, `number`, `acronym` e `team`. O melhor setor vem pronto do arquivo, e o cálculo é da `sim` |
-| CA-21 | Verificado com sessão sintética | Vitest e navegador. No fim da volta a diferença mostrada é `+0,210 s`, igual à dos tempos oficiais |
+| CA-21 | Verificado com sessão sintética | Vitest e navegador. Escolher outro piloto muda o mapa, a tabela e os gráficos. No fim da volta a diferença é igual à dos tempos oficiais com os pilotos B (`+0,210 s`), C (`+0,300 s`) e, na sessão de pior caso, H (`+26,971 s`) |
 | CA-22 | Verificado com sessão sintética | Vitest e navegador: só roda com clique, pausa, termina no tempo oficial, com diferença de 0,039 s entre o relógio e o tempo decorrido |
 | CA-23 | Verificado | Vitest e navegador sem sessão, com sessão inválida, fora do ar e de outro manifesto |
 
 ## Verificação final
 - `npm ci`, `npx eslint .`, `npx prettier --check .`, `npx tsc --noEmit` e `npx next build` sem erro.
-- `npx vitest run` com o `lap.json`: 36 arquivos, 322 testes. Sem ele: 34 arquivos e 311 testes, 2 arquivos e 11 testes pulados.
+- `npx vitest run` com o `lap.json`: 36 arquivos, 324 testes. Sem ele, 2 arquivos e 11 testes são pulados.
 
 ## Desempenho
 Tamanho do que o navegador baixa:
@@ -60,7 +60,7 @@ A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima
 | `taste-skill` e `impeccable` (`shape`) | Desenho da primeira versão da tela, depois substituída pelo protótipo aprovado, que passou a ser a referência |
 | `dataviz` | Gráficos: um eixo por gráfico, legenda, segundo piloto tracejado além da cor, dica no ponteiro e resumo para leitor de tela |
 | `emil-design-eng` | Resposta ao toque nos botões, abas e linhas, transição curta de cor, e os gráficos já carregados voltam sem o aviso de carregando |
-| `break-ui` | Vinte trechos de uma volta, volta 78, piloto 36% mais lento, clima extremo, dois pilotos empatados e letra em 200%. Achou um defeito, corrigido: a marca da melhor volta saía do eixo dos pneus quando o número da volta passava do último trecho |
+| `break-ui` | Vinte trechos de uma volta, volta 78, piloto 36% mais lento, clima extremo, dois pilotos empatados e letra em 200%. Achou dois defeitos, corrigidos: a marca da melhor volta saía do eixo dos pneus quando o número da volta passava do último trecho, e a escala da diferença quebrava o rótulo em duas linhas com diferença de dois dígitos |
 | `mobile-native` | `viewport-fit=cover`, áreas seguras, `theme-color` por tema, botões sem seleção de texto e efeito de ponteiro só em mouse |
 | `animation-performance` | Nenhuma mudança. O que anima por quadro escreve direto no elemento, e os gráficos não são refeitos |
 | `improve-animations` | Nenhuma mudança. Sem `transition: all`, gráficos sem animação, durações de 140 a 200 ms e movimento reduzido respeitado |
@@ -91,5 +91,6 @@ A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima
 
 ## Pendências para o autor ou para a orquestradora
 - Exportar o `session.json` real e trazê-lo para a `main`, para o CA-13 e os prints em `docs/midia/`.
+- Rodar o `/code-review` sobre o diff da branch antes do PR. Ainda não foi rodado.
 - Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
 - Testar a página num celular.
