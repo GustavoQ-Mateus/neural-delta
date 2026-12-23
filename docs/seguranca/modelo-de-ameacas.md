@@ -12,7 +12,7 @@ Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as
 | Workflows do CI | Rodam código com o token do repositório e decidem se um PR pode entrar |
 | Registro de experimentos em `data/mlflow/` | Sustenta toda métrica divulgada. Adulterado, o projeto passa a afirmar o que não mediu |
 | Manifesto de dados em `data/manifest.json` | Define a versão dos dados de cada execução |
-| Dados baixados em `data/raw/` e `web/public/track/lap.json` | Sustentam a volta de referência e o diagnóstico da aerodinâmica. São de terceiros e não podem ser publicados com o repositório |
+| Dados baixados em `data/raw/`, `web/public/track/lap.json` e `web/public/track/session.json` | Sustentam a volta de referência, a comparação entre carros e o diagnóstico da aerodinâmica. São de terceiros e não podem ser publicados com o repositório |
 | Máquina do autor | Roda as dependências instaladas e guarda a sessão do `gh` e a sessão temporária da AWS |
 | Conta da AWS | Qualquer recurso criado nela gera cobrança em nome do autor |
 | Bucket `neural-delta-cfd-<conta>` | Entrada, checkpoint, resultado e log da CFD. Adulterado, o projeto publica forças que não calculou |
@@ -70,7 +70,7 @@ Cobre o que existe na 0.1.0: o repositório público, o CI no GitHub Actions, as
 | A-28 | Negação de serviço | Resposta que trava ou esgota a máquina | Tempo limite de 30 s por operação de rede e de 60 s no total, teto de 5 MB por resposta e de 20 mil linhas, e no máximo três tentativas, com espera crescente | `telemetry/download.py`, `telemetry/openf1.py`, testes |
 | A-29 | Falsificação | Desvio do download para outro endereço | Só os dois hosts previstos, e redirecionamento para fora deles é recusado | `telemetry/download.py`, testes |
 | A-30 | Negação de serviço | Abuso do serviço de terceiro pelo projeto | Pelo menos 2 s entre requisições, contando as repetidas, arquivo já baixado não é pedido de novo, cliente com nome genérico, sem dado do autor e sem credencial | `telemetry/download.py`, CA-02 |
-| A-31 | Divulgação | Identidade real do piloto ou posição do carro fora da máquina de quem roda | O número do carro fica no código de download e no manifesto local, fora do log, do MLflow e do arquivo da web. A posição não sai do contexto `telemetry`, conforme a ADR 0012 | CA-11 da spec 0.3.0, testes |
+| A-31 | Divulgação | Identidade real do piloto ou posição do carro fora da máquina de quem roda | O número do carro fica no código de download e no manifesto local, fora do log, do MLflow, dos arquivos da web e do nome dos arquivos baixados, que usam a posição do carro na ordem dos tempos. A posição não sai do contexto `telemetry`, conforme a ADR 0012 | CA-11 e CA-20 da spec 0.3.0, testes |
 
 ### Exceções do scanner, aprovadas pelo autor em 2026-12-08
 | Regra | Onde | Motivo |
