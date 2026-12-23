@@ -46,6 +46,8 @@ def test_real_package_keeps_every_contract() -> None:
         ("aero", "import build123d", "neural_delta.aero -> build123d"),
         ("vehicle", "import OCP", "neural_delta.vehicle -> OCP"),
         ("track", "import scipy", "neural_delta.track -> scipy"),
+        ("track", "import urllib.request", "neural_delta.track -> urllib"),
+        ("track", "from pathlib import Path", "neural_delta.track -> pathlib"),
         ("aero", "from neural_delta import geometry", "neural_delta.aero -> neural_delta.geometry"),
         ("driving", "from neural_delta import cfd_results", "neural_delta.driving -> neural_delta.cfd_results"),
     ],
