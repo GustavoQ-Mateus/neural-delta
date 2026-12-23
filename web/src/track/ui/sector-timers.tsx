@@ -19,7 +19,7 @@ export function SectorTimers({ model, best }: SectorTimersProps) {
   const { race, cursor, sectors, sectorTimes, lapTime } = model;
   const spent = useStoreValue(cursor.subscribe, () => {
     const times = race
-      ? sectorProgress(sectorTimes, Math.min(race.playback.get(), lapTime))
+      ? sectorProgress(sectorTimes, lapTime, race.playback.get())
       : sectors.map(({ from, to }, index) => {
           const share = Math.min(1, Math.max(0, (cursor.get() - from) / (to - from)));
 

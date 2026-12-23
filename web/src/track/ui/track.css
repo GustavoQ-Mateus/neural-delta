@@ -9,7 +9,8 @@
   --track-rail: #ededed;
   --track-purple: #8b2be0;
   --track-purple-ink: #ffffff;
-  --track-yellow: #a87c00;
+  --track-yellow: #e0a800;
+  --track-yellow-edge: #3a3a3a;
   --track-yellow-ink: #1b1b1f;
   --track-cyan: #0a93bb;
   --track-pink: #d42a7f;
@@ -35,6 +36,7 @@
     --track-rail: #1a1a1a;
     --track-purple: #9a3cf5;
     --track-yellow: #ffcf33;
+    --track-yellow-edge: transparent;
     --track-cyan: #2fd0f5;
     --track-pink: #ff5fae;
     --track-driver-a: #ff7a3d;
@@ -289,6 +291,7 @@
 .track-road,
 .track-calculated,
 .track-finish,
+.track-sector-edge,
 .track-sector-line,
 .track-aero-line,
 .track-overtake-line {
@@ -331,6 +334,11 @@
   stroke: var(--track-yellow);
 }
 
+.track-sector-edge {
+  stroke: var(--track-yellow-edge);
+  stroke-width: 5.5;
+}
+
 .track-aero-line {
   stroke: var(--track-cyan);
   stroke-width: 3.5;
@@ -368,7 +376,7 @@
 
 .track-sector-tag rect {
   fill: var(--track-soft);
-  rx: 0.6875rem;
+  rx: var(--track-radius-small);
 }
 
 .track-sector-tag text {
@@ -386,6 +394,8 @@
 
 .track-sector-tag[data-standing="slower"] rect {
   fill: var(--track-yellow);
+  stroke: var(--track-yellow-edge);
+  stroke-width: 1;
 }
 
 .track-sector-tag[data-standing="slower"] text {
@@ -538,6 +548,10 @@
 
 .track-sectors [data-standing="best"] .track-meter i {
   background: var(--track-purple);
+}
+
+.track-sectors [data-standing="slower"] .track-meter {
+  border: 0.0625rem solid var(--track-yellow-edge);
 }
 
 .track-sectors [data-standing="slower"] .track-meter i {
@@ -1031,7 +1045,6 @@
   }
 
   .track-footer {
-    order: 1;
     flex-wrap: wrap;
     gap: var(--track-gap);
     margin-right: 0;
@@ -1039,12 +1052,10 @@
   }
 
   .track-view {
-    order: 2;
     display: block;
   }
 
   .track-notes {
-    order: 3;
     padding-right: 0;
   }
 
@@ -1066,7 +1077,6 @@
   }
 
   .track-timeline {
-    order: -1;
     flex-basis: 100%;
   }
 

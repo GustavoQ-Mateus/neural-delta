@@ -21,10 +21,15 @@ export function sessionBestSectors(times: number[], { best_sector_times: best }:
   return times.map((time, sector) => toMillis(time) === toMillis(best[sector]));
 }
 
-export function sectorProgress(times: number[], elapsed: number): number[] {
+export function sectorProgress(times: number[], lapTime: number, elapsed: number): number[] {
+  if (toMillis(elapsed) >= toMillis(lapTime)) {
+    return times;
+  }
+
   return times.map((time, sector) => {
     const before = times.slice(0, sector).reduce((total, earlier) => total + toMillis(earlier), 0);
+    const open = sector === times.length - 1 ? toMillis(time) - 1 : toMillis(time);
 
-    return Math.min(toMillis(time), Math.max(0, toMillis(elapsed) - before)) / MILLISECONDS_PER_SECOND;
+    return Math.min(open, Math.max(0, toMillis(elapsed) - before)) / MILLISECONDS_PER_SECOND;
   });
 }

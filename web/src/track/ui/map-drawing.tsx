@@ -27,7 +27,10 @@ export const MapDrawing = memo(function MapDrawing({ scene, best }: MapDrawingPr
       {scene.calculated && <path className="track-calculated" d={scene.calculated} />}
       <path className="track-finish" d={scene.finish} />
       {scene.sectorLines.map(({ number, path }) => (
-        <path key={number} className="track-sector-line" data-standing={standing(number)} d={path} />
+        <g key={number}>
+          {standing(number) === "slower" && <path className="track-sector-edge" d={path} />}
+          <path className="track-sector-line" data-standing={standing(number)} d={path} />
+        </g>
       ))}
       {scene.aeroLines.map((path) => (
         <path key={path} className="track-aero-line" d={path} />

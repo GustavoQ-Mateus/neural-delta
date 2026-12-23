@@ -35,16 +35,29 @@ describe("sector progress", () => {
     [10, [10, 0, 0]],
     [20, [20, 0, 0]],
     [35, [20, 15, 0]],
-    [80, [20, 30, 25]],
+    [75, [20, 30, 25]],
   ])("splits %d s into the time spent in each sector", (elapsed, spent) => {
-    expect(sectorProgress(times, elapsed)).toEqual(spent);
+    expect(sectorProgress(times, 75, elapsed)).toEqual(spent);
   });
 });
 
 describe("sector progress at the finish line", () => {
-  it("completes the last sector although the times do not add up in floating point", () => {
-    const times = [19.861, 17.488, 18.635];
+  const LAP_TIME = 55.984;
 
-    expect(sectorProgress(times, 55.984)).toEqual(times);
+  it.each([
+    ["do not add up in floating point", [19.861, 17.488, 18.635]],
+    ["add up to 1 ms more than the lap", [19.861, 17.488, 18.636]],
+    ["add up to 1 ms less than the lap", [19.861, 17.488, 18.634]],
+  ])("completes the last sector with the lap although the times %s", (_, times) => {
+    expect(sectorProgress(times, LAP_TIME, LAP_TIME)).toEqual(times);
+  });
+
+  it.each([
+    ["1 ms more than the lap", [19.861, 17.488, 18.636]],
+    ["1 ms less than the lap", [19.861, 17.488, 18.634]],
+  ])("keeps the last sector open before the lap time when the times add up to %s", (_, times) => {
+    const [, , last] = sectorProgress(times, LAP_TIME, LAP_TIME - 0.001);
+
+    expect(last).toBeLessThan(times[2]);
   });
 });
