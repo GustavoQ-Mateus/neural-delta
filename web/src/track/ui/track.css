@@ -1125,6 +1125,10 @@
   font-weight: 700;
 }
 
+.track-notice button {
+  align-self: flex-start;
+}
+
 .track-footer {
   display: flex;
   grid-area: footer;
