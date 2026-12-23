@@ -1,3 +1,5 @@
+export const DOWNLOAD_TIMEOUT_MS = 15_000;
+
 export type LoadProblem = "missing" | "unreachable" | "invalid";
 
 export type Fetcher = (url: URL, init: { signal?: AbortSignal }) => Promise<Response>;
@@ -23,7 +25,7 @@ export async function fetchJson(url: URL, fetcher: Fetcher, signal?: AbortSignal
 async function download(url: URL, fetcher: Fetcher, signal?: AbortSignal): Promise<string> {
   let response: Response;
   try {
-    response = await fetcher(url, { signal });
+    response = await fetcher(url, { signal: withDeadline(signal) });
   } catch (error) {
     throw new DataLoadError("unreachable", String(url), { cause: error });
   }
@@ -37,4 +39,10 @@ async function download(url: URL, fetcher: Fetcher, signal?: AbortSignal): Promi
   } catch (error) {
     throw new DataLoadError("unreachable", String(url), { cause: error });
   }
+}
+
+function withDeadline(signal?: AbortSignal): AbortSignal {
+  const deadline = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
+
+  return signal ? AbortSignal.any([signal, deadline]) : deadline;
 }
