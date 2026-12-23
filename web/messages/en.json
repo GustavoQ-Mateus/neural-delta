@@ -212,7 +212,7 @@
       "colors": "Purple is the fastest sector of the session, and carries ★. Yellow is a sector in which another car was faster.",
       "measuredSession": "Times, speed, pedals, tyres and weather are measured, and the weather is the median of the session. The source gives no fuel load, engine mode or slipstream.",
       "measured": "Speed, gear and pedals are measured. The source gives no fuel load, engine mode or slipstream.",
-      "gaps": "The difference in the middle of the lap and the distance between the cars are calculated, as if all of them had started the lap together.",
+      "gaps": "The gap is exact at the finish. During the lap it is calculated from measured speed and is approximate: in slow corners, less than 0.2\u00a0s may not be real. The distance between the cars is also calculated, as if all of them had started the lap together.",
       "estimatedSectors": "Without the session times, the sector boundaries are estimated from the speed.",
       "approximate": "The stretch limits, active aerodynamics and overtake have approximate positions, according to the press.",
       "lateral": "The cars run along the middle of the track, because the lateral position is not public.",

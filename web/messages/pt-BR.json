@@ -212,7 +212,7 @@
       "colors": "Roxo é o setor mais rápido da sessão, e leva ★. Amarelo é setor em que outro carro foi mais rápido.",
       "measuredSession": "Tempos, velocidade, pedais, pneus e clima são medidos, e o clima é a mediana da sessão. A fonte não informa combustível, modo de motor nem vácuo.",
       "measured": "Velocidade, marcha e pedais são medidos. A fonte não informa combustível, modo de motor nem vácuo.",
-      "gaps": "A diferença no meio da volta e a distância entre os carros são calculadas, como se todos começassem a volta juntos.",
+      "gaps": "A diferença é exata na chegada. No meio da volta ela é calculada pela velocidade medida e é aproximada: nas curvas lentas, menos de 0,2\u00a0s pode não ser real. A distância entre os carros também é calculada, como se todos começassem a volta juntos.",
       "estimatedSectors": "Sem os tempos da sessão, a divisa dos setores é estimada pela velocidade.",
       "approximate": "Os limites dos trechos, a aerodinâmica ativa e a ultrapassagem têm posição aproximada, conforme a imprensa.",
       "lateral": "Os carros andam pelo meio da pista, porque a posição lateral não é pública.",
