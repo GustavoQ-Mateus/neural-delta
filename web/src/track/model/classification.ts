@@ -38,7 +38,9 @@ export function classificationOf({ session, drivers }: SessionLaps): Classificat
 }
 
 export function stintAxisOf(drivers: Driver[]): StintAxis {
-  const longest = Math.max(...drivers.flatMap(({ stints }) => stints.map((stint) => stint.last_lap)));
+  const longest = Math.max(
+    ...drivers.flatMap(({ lap, stints }) => [lap.number, ...stints.map((stint) => stint.last_lap)]),
+  );
   const step = longest <= SHORT_AXIS_LAPS ? SHORT_AXIS_STEP : LONG_AXIS_STEP;
   const max = Math.ceil(longest / step) * step;
 

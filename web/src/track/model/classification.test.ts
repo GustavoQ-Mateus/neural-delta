@@ -30,6 +30,7 @@ describe("classification", () => {
 describe("stint axis", () => {
   const driver = (lastLap: number) => ({
     ...session.drivers[0],
+    lap: { ...session.drivers[0].lap, number: 1 },
     stints: [{ compound: "SOFT" as const, first_lap: 1, last_lap: lastLap, tyre_age_at_end: lastLap }],
   });
 
@@ -41,6 +42,12 @@ describe("stint axis", () => {
     [40, 40, [0, 10, 20, 30, 40]],
   ])("ends at a round number of laps past lap %d", (lastLap, max, ticks) => {
     expect(stintAxisOf([driver(lastLap)])).toEqual({ max, ticks });
+  });
+
+  it("covers the best lap even when no stint reaches it", () => {
+    const car = driver(1);
+
+    expect(stintAxisOf([{ ...car, lap: { ...car.lap, number: 9 } }]).max).toBe(10);
   });
 
   it("covers the longest run of all the cars", () => {
