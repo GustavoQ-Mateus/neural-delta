@@ -1,0 +1,95 @@
+# Relatório 0.3.0, web
+
+Spec: `docs/specs/spec-v0.3.0.md`
+Branch: `feature/interlagos-web`, a partir do commit `3e0a966` (último merge de `origin/main`)
+Worktree: `.worktrees/interlagos-web`
+Verificado em: Windows 11, Node 26.15.0 (o projeto fixa 26.14.0), Edge sem tela na porta 3010
+
+Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.json` real da `sim`.
+
+## O que foi feito
+- Cópia dos contratos `track-lap` e `session-laps`, tipos, validação e carga em `web/src/track/data/`, com teste que compara as cópias com os originais.
+- Volta, pista e sessão sintéticas geradas por código para os testes.
+- Página `/[locale]/track/` com as vistas Pista, Tempos e Dados, estados de carregando, dado ausente, erro e sucesso, e link na página inicial.
+- Pista: mapa em SVG com setores, aerodinâmica ativa, ultrapassagem e linha calculada, painel ao vivo, tabela, faixa dos carros, controle do ponto e relógio da volta.
+- Tempos: classificação dos oito com diferença, intervalo, volta, setores e sequência de pneus.
+- Dados: velocidade, diferença de tempo, acelerador, freio e marcha por distância, com o cursor ligado ao mapa. O Recharts só é baixado quando a vista abre.
+- Textos em português e inglês, temas claro e escuro, ajustes de celular.
+
+## Critérios de aceite
+| Id | Resultado | Como foi verificado |
+|---|---|---|
+| CA-11 (Vitest) | Verificado | `published-lap.test.ts` valida o `lap.json` real no contrato, que não tem campo de piloto nem equipe. Sem o arquivo, o teste é pulado |
+| CA-13 | Não verificado | Falta o `session.json` real. As vistas foram vistas com `lap.json` real e sessão sintética, identificada nos créditos da página |
+| CA-14 | Verificado | Testes de carga, navegador com arquivo ausente e inválido, e `next build` com e sem `lap.json` |
+| CA-15 | Verificado, sem leitor de tela real | Teclado no controle do ponto, com `aria-valuetext`. Estrela e texto no setor mais rápido, segundo piloto tracejado e legenda com nomes. axe WCAG 2.2 AA sem violação nas três vistas, em claro, escuro, desktop, celular, nos dois idiomas e sem sessão |
+| CA-16 | Verificado | Navegador e `messages.test.ts`, que cobra as mesmas chaves nos dois idiomas |
+| CA-18 | Verificado | Vitest com volta sintética (divisa a no máximo 20 m) e três setores no mapa |
+| CA-20 (Vitest) | Verificado | `session-contract.test.ts` e `validate-session.test.ts`, que recusam `name`, `number`, `acronym` e `team`. O melhor setor vem pronto do arquivo, e o cálculo é da `sim` |
+| CA-21 | Verificado com sessão sintética | Vitest e navegador. No fim da volta a diferença mostrada é `+0,210 s`, igual à dos tempos oficiais |
+| CA-22 | Verificado com sessão sintética | Vitest e navegador: só roda com clique, pausa, termina no tempo oficial, com diferença de 0,039 s entre o relógio e o tempo decorrido |
+| CA-23 | Verificado | Vitest e navegador sem sessão, com sessão inválida, fora do ar e de outro manifesto |
+
+## Verificação final
+- `npm ci`, `npx eslint .`, `npx prettier --check .`, `npx tsc --noEmit` e `npx next build` sem erro.
+- `npx vitest run` com o `lap.json`: 36 arquivos, 322 testes. Sem ele: 34 arquivos e 311 testes, 2 arquivos e 11 testes pulados.
+
+## Desempenho
+Tamanho do que o navegador baixa:
+
+| Momento | Gzip | Sem compressão |
+|---|---|---|
+| Rota da Pista antes de Tempos e Dados | 256 KB | 833 KB |
+| Rota da Pista agora | 261 KB | 850 KB |
+| A mais, só ao abrir Dados pela primeira vez (3 arquivos) | 126 KB | 441 KB |
+
+Quadros por segundo com a volta rodando, em navegador sem tela numa máquina forte. Não é medida de aparelho.
+
+| Condição | Pista | Tempos | Dados |
+|---|---|---|---|
+| Desktop | não medido à parte | não medido à parte | 240, p95 4,3 ms |
+| Viewport 390 px | 240 | 240 | 240 |
+| Viewport 390 px, CPU 4 vezes mais lenta | 204, p95 8,4 ms | 227, p95 4,3 ms | 226, p95 8,2 ms |
+| Viewport 390 px, CPU 6 vezes mais lenta | 96, p95 24,9 ms | 198, p95 8,4 ms | 202, p95 8,4 ms |
+
+A Pista é a vista mais pesada com a CPU muito limitada (29 de 290 quadros acima de 17 ms com 6 vezes). Nada foi otimizado, porque com 4 vezes ela segue dentro do quadro.
+
+## Skills de design
+| Skill | O que guiou ou mudou |
+|---|---|
+| `taste-skill` e `impeccable` (`shape`) | Desenho da primeira versão da tela, depois substituída pelo protótipo aprovado, que passou a ser a referência |
+| `dataviz` | Gráficos: um eixo por gráfico, legenda, segundo piloto tracejado além da cor, dica no ponteiro e resumo para leitor de tela |
+| `emil-design-eng` | Resposta ao toque nos botões, abas e linhas, transição curta de cor, e os gráficos já carregados voltam sem o aviso de carregando |
+| `break-ui` | Vinte trechos de uma volta, volta 78, piloto 36% mais lento, clima extremo, dois pilotos empatados e letra em 200%. Achou um defeito, corrigido: a marca da melhor volta saía do eixo dos pneus quando o número da volta passava do último trecho |
+| `mobile-native` | `viewport-fit=cover`, áreas seguras, `theme-color` por tema, botões sem seleção de texto e efeito de ponteiro só em mouse |
+| `animation-performance` | Nenhuma mudança. O que anima por quadro escreve direto no elemento, e os gráficos não são refeitos |
+| `improve-animations` | Nenhuma mudança. Sem `transition: all`, gráficos sem animação, durações de 140 a 200 ms e movimento reduzido respeitado |
+| `animate` | Não usada, porque nenhum movimento novo entrou |
+
+`impeccable` (`critique`, `audit` e `polish`) não foi rodada nas vistas finais.
+
+## Desvios do handoff e decisões tomadas
+- Tempos usa duas linhas por piloto até 56rem, porque em 768 px os trechos curtos se atropelavam.
+- No celular, Tempos esconde diferença, intervalo e setores, como no protótipo.
+- O protótipo não tinha pneu intermediário nem de chuva: entraram em ciano e azul, com as letras I e W.
+- O segundo piloto é tracejado, como pede a spec, e as linhas são retas entre amostras, em vez da curva suave do protótipo.
+- A escala de velocidade sai do dado.
+- A diferença de tempo aparece sem suavizar.
+- O amarelo do tema claro ficou mais escuro, com borda, pelo ajuste pedido na revisão da Pista.
+- No celular a ordem do documento muda para o teclado seguir a ordem visual.
+
+## Limites conhecidos
+- Vinte trechos de uma volta cada se sobrepõem na barra de pneus e podem encobrir a marca da melhor volta.
+- Carro mais de 100 m atrás fica parado na ponta esquerda da faixa, como no protótipo.
+- `viewport-fit` e `theme-color` entraram só na página da pista. A página inicial e a `aero` não foram mexidas.
+
+## O que não foi verificado
+- CA-13 com o dado real, e o comportamento da diferença de tempo com duas voltas reais.
+- Aparelho de verdade: toque, área segura, barra do navegador e efeito de ponteiro.
+- Leitor de tela, Safari e Firefox.
+- Documentação pelo Context7, que não está autenticado. As APIs foram conferidas no código dos pacotes instalados.
+
+## Pendências para o autor ou para a orquestradora
+- Exportar o `session.json` real e trazê-lo para a `main`, para o CA-13 e os prints em `docs/midia/`.
+- Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
+- Testar a página num celular.
