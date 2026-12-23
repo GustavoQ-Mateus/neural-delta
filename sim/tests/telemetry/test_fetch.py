@@ -382,3 +382,36 @@ def test_rows_of_another_car_are_refused_without_naming_it(server: FakeServer, d
     assert raised.value.code == "malformed_response"
     assert str(DRIVER_NUMBER) not in str(raised.value) and str(RIVAL_NUMBER) not in str(raised.value)
     assert stored_files(data_dir) == set(NAMES) - {"location_rank_2"}
+
+
+def test_altered_file_of_another_car_is_refused_before_any_request(server: FakeServer, data_dir: Path) -> None:
+    run_fetch(server, data_dir)
+    altered = data_dir / manifest_entries(data_dir)["location_rank_2"]["path"]
+    altered.write_bytes(b"[]")
+    server.requests.clear()
+
+    with pytest.raises(AlteredFileError) as raised:
+        run_fetch(server, data_dir)
+
+    assert raised.value.path == altered
+    assert server.requests == []
+
+
+@pytest.mark.parametrize(("reply", "code", "attempts"), FAILURES.values(), ids=FAILURES.keys())
+def test_failed_download_of_another_car_leaves_no_file_and_no_manifest_entry(
+    server: FakeServer,
+    data_dir: Path,
+    reply: Reply,
+    code: str,
+    attempts: int,
+) -> None:
+    server.serve(f"location:{RIVAL_NUMBER}", reply)
+    patience: dict[str, Any] = {"timeout_seconds": 0.3} if code == "timeout" else {}
+
+    with pytest.raises(DownloadError) as raised:
+        run_fetch(server, data_dir, **patience)
+
+    assert raised.value.code == code
+    assert lap_requests(server).count(("location", str(RIVAL_NUMBER))) == attempts
+    assert stored_files(data_dir) == set(NAMES) - {"location_rank_2"}
+    assert set(manifest_entries(data_dir)) == set(NAMES) - {"location_rank_2"}
