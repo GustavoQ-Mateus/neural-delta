@@ -37,7 +37,8 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
    - A posição alinha a volta à pista por rotação e translação, com escala 1. A distância zero é a linha de chegada, dada pelo início da volta na cronometragem.
    - `distance` é a posição ao longo da linha central, como no glossário. Cada amostra é projetada na linha central, e a posição bruta alinhada nunca sai do contexto `telemetry`.
    - Velocidade interpolada de forma linear na distância. Falha acima de 0,5 s é marcada como interpolada, e acima de 1,0 s a volta é recusada.
-   - **Voltas de comparação.** A melhor volta de cada um dos oito carros mais rápidos passa pelo mesmo alinhamento e pela mesma projeção. Nelas o limite de falha é de 1,5 s, porque duas das oito têm falhas de 1,18 s e 1,04 s. Elas servem só para a tela, não são conjunto de avaliação, e o trecho sai marcado como interpolado.
+   - **Voltas de comparação.** A melhor volta de cada um dos oito carros mais rápidos passa pelo mesmo alinhamento, que serve para conferir a volta e achar o instante de partida. Nelas o limite de falha é de 1,5 s, porque duas das oito têm falhas de 1,18 s e 1,04 s. Elas servem só para a tela, não são conjunto de avaliação. Nelas a recusa vale para os dois canais, e só a falha do canal de velocidade e pedais sai marcada como interpolada, porque a posição não altera nenhum valor exportado.
+   - **Tempo por ponto nas voltas de comparação.** Vem da velocidade medida, e não da posição. Em cada distância da volta de referência, o tempo, a velocidade, os pedais e a marcha do outro carro são os do instante em que a integral da velocidade dele chega à mesma fração da volta. A conta supõe que os carros percorrem a mesma fração da volta em cada ponto, porque o traçado de cada um não é público. O instante de partida é a média entre o da passagem pela linha no começo e o da passagem no fim menos o tempo oficial, as duas pela posição. A volta de referência não muda.
 4. **Diagnóstico da aerodinâmica**, por `neural-delta aero demand`. Só relata, não aprova nem reprova o carro.
    - Em cada curva: velocidade medida, aceleração lateral estimada pela curvatura da linha calculada, carga aerodinâmica do carro do projeto e o atrito que o pneu precisaria ter para acompanhar a volta real.
    - Coeficientes e área de referência lidos de `web/public/aero/scene.json`, que está no repositório. O resultado bruto da CFD não está.
@@ -54,7 +55,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
    - **Rodar a volta.** Só com clique, com pausa e com controle deslizante, também pelo teclado. Usa o tempo por ponto do `session.json`. O relógio para no tempo do primeiro, e a volta segue até o oitavo terminar. A faixa dos carros mostra a distância entre os oito como se todos começassem a volta juntos, e a página diz isso.
    - Linha de curvatura mínima opcional, desligada no início, com o rótulo de calculada.
    - Sem `session.json`, a página mostra só a volta de referência: mapa, gráficos e ponto escolhido por clique, teclado ou controle deslizante. Não há tabela, comparação, faixa dos carros, clima, relógio nem volta rodando, e as linhas dos setores ficam neutras. A página diz qual comando rodar.
-   - A diferença de tempo é mostrada sem suavização. Se com o dado real ela oscilar a ponto de confundir, a orquestradora decide com o autor.
+   - A diferença de tempo é mostrada sem suavização, calculada pela velocidade medida. A página diz que ela é exata na chegada, é aproximada no meio da volta, e que nas curvas lentas uma diferença menor que 0,2 s pode não ser real.
    - Os nomes dos trechos, como S do Senna e Junção, são os nomes públicos dos lugares do autódromo.
    - Pilotos aparecem como Piloto A a Piloto H até o autor escolher os nomes fictícios.
    - Estados de carregando, erro, sucesso e dado ausente, que explica qual comando rodar.
@@ -79,7 +80,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 - Camadas bronze, prata e ouro com DuckDB e Polars. As voltas, os pneus e o clima das cinco sessões somam 1,9 MB, e a volta de referência tem menos de 100 KB. `data/raw/` com manifesto e NumPy bastam. A avaliação volta quando uma spec precisar consultar muitas sessões de uma vez, como na calibração do desgaste de pneu.
 
 ## Decisões
-- ADR 0012, aceita com esta spec: OpenF1 no lugar do FastF1, e posição usada só para a distância.
+- ADR 0012, aceita com esta spec: OpenF1 no lugar do FastF1, e posição usada só para a distância. Nas voltas de comparação, a posição serve só para o alinhamento e o instante de partida.
 - ADR 0001: a web lê arquivo com contrato, e o domínio não faz I/O.
 - ADR 0010: a volta de referência é o conjunto de avaliação fixo. Ela não pode entrar no treino da 0.5.0, que vai imitar outras voltas.
 - Identidade real não aparece na interface nem no contrato da web. O número do carro fica no código de download e no manifesto local.
@@ -134,6 +135,17 @@ Acrescentadas pelo autor em 2026-12-23, depois do protótipo da página:
 - A interface do protótipo é a referência, e pode mudar até a final.
 - Combustível, energia, ultrapassagem e posição lateral serão simulados a partir da 0.4.0.
 
+Acrescentada pelo autor em 2026-12-23, depois das medidas da `sim` com as oito voltas reais:
+- O tempo por ponto das voltas de comparação vem da velocidade medida, no lugar da posição.
+
+| Método | Maior erro contra o tempo oficial nas duas divisas de setor | Maior mudança da diferença entre pontos vizinhos, a cada 10 m |
+|---|---|---|
+| Posição projetada na linha central | 0,274 s | 0,29 s |
+| Posição, com o instante de partida corrigido | 0,143 s | 0,27 s |
+| Velocidade medida, com o instante de partida corrigido | 0,083 s | 0,055 s |
+
+Prender cada volta também aos tempos oficiais dos setores foi testado e descartado. Conferido na divisa que ficou fora do ajuste, o erro médio quadrático subiu de 0,023 para 0,042 s na segunda divisa e de 0,049 para 0,053 s na primeira. As duas divisas ficam em trecho rápido, então elas não validam as curvas lentas. Ali a incerteza estimada é de 0,11 a 0,15 s, perto de 0,2 s em carros isolados, e a fonte pública não permite mais que isso.
+
 ## Critérios de aceite
 Os critérios com dado real rodam na máquina do autor, com o resultado no changelog. O CI usa só dado sintético.
 
@@ -162,6 +174,7 @@ Os critérios com dado real rodam na máquina do autor, com o resultado no chang
 | CA-21 | A tabela mostra os oito em ordem, com os setores mais rápidos da sessão destacados. Escolher um piloto muda o mapa e os gráficos. No fim da volta, a diferença mostrada é igual à diferença dos tempos oficiais, em milésimos | Vitest e navegador |
 | CA-22 | Com `session.json`, a volta só roda com clique, pausa e termina no tempo oficial, com até 0,1 s de diferença entre o relógio da tela e o tempo decorrido | Vitest e navegador |
 | CA-23 | Sem `session.json`, ou com ele inválido ou de outro manifesto, a página continua com a volta de referência e diz o que falta | Vitest e navegador |
+| CA-24 | Nas voltas de comparação, a diferença para a volta de referência nas duas divisas de setor fica a no máximo 0,1 s da oficial. A divisa é o ponto em que a volta de referência está no próprio tempo oficial de setor. Numa volta sintética sem ruído, com os dois carros na mesma trajetória, com quatro amostras por segundo e diferença conhecida, o erro em qualquer ponto é de no máximo 0,05 s | Comando com dado real, registrado no changelog, e teste do pytest |
 
 A prévia desta spec já mediu, com roteiro descartável: alinhamento de 2,6 m na mediana e 6,5 m no percentil 95, e 4232,9 m pela integral da velocidade. Os limites do CA-07 e do CA-08 partem daí, e a implementação precisa repetir a medida.
 
