@@ -21,8 +21,8 @@ A evolução é por marcos. Cada marco funciona sozinho e vira um post.
 | Spec 0.1.0 | Alicerce do repositório, sem funcionalidade de produto |
 | Spec 0.2.0 | Simulação aerodinâmica em 3D no navegador, com o ar passando pelo carro, as forças calculadas e os conceitos apontados |
 | Marco 1 | Um carro com física real aprende a volta rápida numa pista real e é comparado com a volta real |
-| Marco 2 | Cada piloto virtual aprende por imitação o estilo do piloto real |
-| Marco 3 | Corrida com 20 carros, largada, disputa roda a roda e pneus |
+| Marco 2 | Cada piloto virtual tem a própria rede e aprende por imitação o estilo do piloto real que o alimenta |
+| Marco 3 | Corrida com os 22 carros do grid de 2026, largada, disputa roda a roda e pneus |
 | Marco 4 | Estratégia de pneus, safety car e classificação simulada |
 | Marco 5 | Previsão da próxima corrida por Monte Carlo, com placar de acertos depois da corrida real |
 

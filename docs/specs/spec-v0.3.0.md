@@ -1,7 +1,7 @@
 # Spec v0.3.0, Interlagos real
 
 Status: Aprovada
-Classificação: Agrupa, com a 0.4.0
+Classificação: Agrupa, com a 0.5.0
 Data: 2026-12-23
 
 ## Objetivo
@@ -13,7 +13,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 | Tema | Resultado |
 |---|---|
 | Pista | O racetrack-database tem `tracks/SaoPaulo.csv`, com 862 pontos de linha central, largura à direita e à esquerda, a cada 5 m. São 4304,6 m, com largura de 8,9 a 17,9 m. O repositório não muda desde 2021 e avisa que a precisão varia |
-| Linha calculada | O mesmo repositório traz `racelines/SaoPaulo.csv`, a linha de curvatura mínima, com 4232,4 m. É cálculo, não é volta real |
+| Linha calculada | O mesmo repositório traz `racelines/SaoPaulo.csv`, a linha de curvatura mínima, com 4233,1 m fechada. É cálculo, não é volta real |
 | Telemetria pelo FastF1 | Exige assinatura F1TV desde outubro de 2026 |
 | Telemetria pelo OpenF1 | Completa para as cinco sessões do evento, sem conta |
 | Amostragem | Mediana de 0,24 s nos dados do carro, com falhas de até 0,88 s na volta escolhida. A 300 km/h, 0,88 s são 73 m |
@@ -26,37 +26,55 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 ## Escopo
 1. **Download**, por `neural-delta data fetch interlagos-2026`.
    - Pista e linha calculada do racetrack-database, presas ao commit `e59595d1f3573b30d1ded6a08984935b957688e0`.
-   - Do OpenF1, para a sessão 11406: voltas, pneus, clima e mensagens da direção de prova. Da volta de referência: dados do carro e posição.
+   - Do OpenF1, para a sessão 11406: voltas, pneus, clima e mensagens da direção de prova. Dados do carro e posição da volta de referência e da melhor volta dos outros sete carros mais rápidos da sessão, entre as não anuladas.
    - Arquivos gravados como vieram, em `data/raw/`, cada um com entrada no manifesto, incluindo temporada, evento e sessão quando se aplicam. Os arquivos da pista não têm nenhum dos três.
    - Arquivo já baixado, com hash igual ao do manifesto, não é baixado de novo. Hash diferente recusa e explica. `--force` baixa de novo.
    - Falha de rede, resposta vazia, grande demais ou fora do formato encerra com código próprio, sem arquivo pela metade nem entrada no manifesto.
 2. **Pista no contexto `track`.** `Track` com linha central, bordas, largura, distância e curvatura, só com NumPy e sem I/O. A leitura do CSV fica no contexto `telemetry`.
 3. **Volta de referência**, `ReferenceLap`, no contexto `telemetry`.
    - É a volta seca mais rápida do evento: treino livre 2, volta 13 do carro 12, 70,763 s, pneu macio. Não foi anulada pela direção de prova.
-   - Combustível, modo de motor e vácuo são desconhecidos, e isso vai escrito onde a volta aparece.
+   - A fonte não informa combustível, modo de motor nem vácuo. A página diz numa frase o que é medido e o que não é, sem seção própria. A simulação deles fica para as próximas specs, conforme o roadmap.
    - A posição alinha a volta à pista por rotação e translação, com escala 1. A distância zero é a linha de chegada, dada pelo início da volta na cronometragem.
    - `distance` é a posição ao longo da linha central, como no glossário. Cada amostra é projetada na linha central, e a posição bruta alinhada nunca sai do contexto `telemetry`.
    - Velocidade interpolada de forma linear na distância. Falha acima de 0,5 s é marcada como interpolada, e acima de 1,0 s a volta é recusada.
+   - **Voltas de comparação.** A melhor volta de cada um dos oito carros mais rápidos passa pelo mesmo alinhamento e pela mesma projeção. Nelas o limite de falha é de 1,5 s, porque duas das oito têm falhas de 1,18 s e 1,04 s. Elas servem só para a tela, não são conjunto de avaliação, e o trecho sai marcado como interpolado.
 4. **Diagnóstico da aerodinâmica**, por `neural-delta aero demand`. Só relata, não aprova nem reprova o carro.
    - Em cada curva: velocidade medida, aceleração lateral estimada pela curvatura da linha calculada, carga aerodinâmica do carro do projeto e o atrito que o pneu precisaria ter para acompanhar a volta real.
    - Coeficientes e área de referência lidos de `web/public/aero/scene.json`, que está no repositório. O resultado bruto da CFD não está.
    - Na reta: potência de arrasto na velocidade máxima medida.
    - Densidade do ar pela pressão e temperatura da sessão. Massa pelo artigo C4.1, com a parte suposta declarada.
    - Resultado registrado no MLflow.
-5. **Exportação para a web**, por `neural-delta track export`, no contrato novo `docs/contratos/track-lap.schema.json`, em `web/public/track/lap.json`. O arquivo deriva de dado de terceiro, então fica fora do git.
-6. **Página `/[locale]/track/`.**
-   - Pista em escala, vista de cima, em SVG, com as bordas e a linha central colorida pela velocidade medida em cada distância.
-   - Gráfico de velocidade, acelerador e freio pela distância, ligado ao mapa: apontar um lugar mostra o mesmo ponto no outro, também pelo teclado.
-   - Linha de curvatura mínima opcional, com o rótulo de calculada.
+5. **Exportação para a web**, por `neural-delta track export`, no contrato novo `docs/contratos/track-lap.schema.json`, em `web/public/track/lap.json`. O mesmo comando escreve `web/public/track/session.json`, no contrato `docs/contratos/session-laps.schema.json`, com as oito voltas, os pneus usados, o clima e o melhor tempo de cada setor entre todos os carros da sessão. Os dois derivam de dado de terceiro, então ficam fora do git.
+6. **Página `/[locale]/track/`.** Segue o protótipo que o autor aprovou como referência em 2026-12-23. Com os dois arquivos, quatro partes ficam sempre na tela: título e tempo da volta em cima, menu de vistas à direita, faixa dos carros com o controle da volta embaixo, e as condições da pista. No celular, o menu fica embaixo e a faixa sobe para perto do mapa. A troca de idioma e o link para o início continuam na página.
+   - **Vista Pista.** Pista em escala, vista de cima, em SVG, em cor neutra e com traço mais grosso que o real para ser legível. A forma e as distâncias ficam em escala. Curvas numeradas, carro como ponto, e ao lado o lugar da pista, a velocidade, a marcha, o acelerador, o freio, os setores e a tabela de voltas.
+   - **Linhas finas ao lado da pista**, cada grupo com o próprio interruptor: setores, zonas de aerodinâmica ativa, detecção e ativação da ultrapassagem. Setor roxo é o mais rápido da sessão, e amarelo é setor em que outro carro foi mais rápido.
+   - **Posição aproximada, escrita na página.** A fonte dá só o tempo de cada setor, então a divisa sai do tempo medido em cada distância. As zonas de aerodinâmica ativa e da ultrapassagem vêm da imprensa, que não dá os metros.
+   - **Vista Tempos.** Tabela no formato de classificação, com posição, diferença, intervalo, volta, setores e as barras dos pneus usados. Escolher um piloto define com quem o primeiro é comparado.
+   - **Vista Dados.** Velocidade, diferença de tempo, acelerador, freio e marcha pela distância, com os dois pilotos na mesma cor em toda a página. Clicar num lugar do gráfico leva os carros até lá, também no mapa da vista Pista. Passar o mouse só mostra o valor.
+   - **Rodar a volta.** Só com clique, com pausa e com controle deslizante, também pelo teclado. Usa o tempo por ponto do `session.json`. O relógio para no tempo do primeiro, e a volta segue até o oitavo terminar. A faixa dos carros mostra a distância entre os oito como se todos começassem a volta juntos, e a página diz isso.
+   - Linha de curvatura mínima opcional, desligada no início, com o rótulo de calculada.
+   - Sem `session.json`, a página mostra só a volta de referência: mapa, gráficos e ponto escolhido por clique, teclado ou controle deslizante. Não há tabela, comparação, faixa dos carros, clima, relógio nem volta rodando, e as linhas dos setores ficam neutras. A página diz qual comando rodar.
+   - A diferença de tempo é mostrada sem suavização. Se com o dado real ela oscilar a ponto de confundir, a orquestradora decide com o autor.
+   - Os nomes dos trechos, como S do Senna e Junção, são os nomes públicos dos lugares do autódromo.
+   - Pilotos aparecem como Piloto A a Piloto H até o autor escolher os nomes fictícios.
    - Estados de carregando, erro, sucesso e dado ausente, que explica qual comando rodar.
    - Aviso de que a posição lateral real não é pública, e crédito às fontes.
+
+### Direção visual
+- Fundo `#000000` com texto `#FFFFFF` no tema escuro, e o inverso no claro. Cinzas neutros, sem tom azulado. Nada de verde.
+- O sistema é só preto, branco e cinza: botões, menu, seleção, controles, velocímetro e barras. Não há cor de destaque. Cor aparece só em dado: piloto, pneu, setor e zonas da pista.
+- Sem painel com fundo próprio: as partes se separam por linhas finas. Borda de 8 px no que precisar dela.
+- Fonte Saira, na largura normal, com licença OFL.
+- Sem logo, nome, fonte nem identidade visual da Fórmula 1. A tela de dados da transmissão serve só de referência de organização.
+- A visualização da rede neural entra nesta mesma interface na 0.5.0, quando existir rede.
 
 ## Fora do escopo
 - Traçado real do piloto, pelo motivo da ADR 0012.
 - Modelo físico do carro e do pneu, que são da 0.4.0.
 - Corrigir a carga aerodinâmica do carro. Esta spec mede, e a correção pede ADR.
 - Relevo da pista. A posição varia cerca de 43 m na vertical, e a ADR 0003 usa pista plana. Fica como risco da 0.4.0.
-- Outras pistas, outras voltas e publicação do site.
+- Outras pistas, outras sessões e publicação do site.
+- Visualização da rede neural, que entra na 0.5.0. Antes disso não há rede para mostrar.
 - FastF1. O teste com a assinatura F1TV do autor fica para março de 2027, conforme a ADR 0012.
 - Camadas bronze, prata e ouro com DuckDB e Polars. As voltas, os pneus e o clima das cinco sessões somam 1,9 MB, e a volta de referência tem menos de 100 KB. `data/raw/` com manifesto e NumPy bastam. A avaliação volta quando uma spec precisar consultar muitas sessões de uma vez, como na calibração do desgaste de pneu.
 
@@ -82,7 +100,19 @@ Entram neste mesmo PR, depois da aprovação do autor.
 | `docs/referencias.md` | OpenF1, racetrack-database, OpenStreetMap e TracingInsights |
 
 ## Dependências novas
-Nenhuma. O download usa a biblioteca padrão, o alinhamento usa o SciPy, já presente e permitido fora do domínio, e o mapa e o gráfico são SVG.
+Na `sim`, nenhuma. O download usa a biblioteca padrão, e o alinhamento usa o SciPy, já presente e permitido fora do domínio.
+
+Na `web`, por decisão do autor em 2026-12-23, para não manter gráfico e controle próprios:
+
+| Biblioteca | Para quê | Licença |
+|---|---|---|
+| `recharts` 3.11.3 | Gráficos de velocidade, acelerador e freio, com o cursor ligado ao mapa | MIT |
+| `@radix-ui/react-slider` 1.7.1 | Controle do ponto da volta | MIT |
+| `@radix-ui/react-switch` 1.4.6 | Ligar e desligar as linhas do mapa | MIT |
+| `lucide-react` 1.96.0 | Ícones | ISC |
+| `@fontsource-variable/saira` 5.3.1 | Fonte da página, servida pelo próprio site | OFL-1.1 |
+
+As quatro primeiras aceitam o React 19. Elas acrescentam JavaScript à página, então entram só na rota da pista, e o relatório traz o tamanho dela depois do build.
 
 | Fonte de dados | Para quê | Licença |
 |---|---|---|
@@ -94,6 +124,15 @@ Tomadas pelo autor em 2026-12-23:
 - A velocidade e os pedais reais ao longo da pista entram no lugar do traçado real, o que muda a comparação do Marco 1.
 - OpenF1 como fonte, com teste do FastF1 a partir de março de 2027.
 - A volta de referência é a de 70,763 s do treino livre 2.
+
+Acrescentadas pelo autor em 2026-12-23, depois do protótipo da página:
+- Sem post próprio. Sai no post da 0.5.0, junto com a 0.4.0.
+- Bibliotecas de componentes para gráficos, controles e ícones.
+- Pista em cor neutra, sem escala de calor nem velocidade fixa no mapa, porque o valor escrito parece um limite.
+- Setores, aerodinâmica ativa e ultrapassagem marcados por linhas finas ao lado da pista, com roxo no setor mais rápido.
+- Tabela de voltas e comparação entre os oito carros mais rápidos da sessão, com contrato e download próprios.
+- A interface do protótipo é a referência, e pode mudar até a final.
+- Combustível, energia, ultrapassagem e posição lateral serão simulados a partir da 0.4.0.
 
 ## Critérios de aceite
 Os critérios com dado real rodam na máquina do autor, com o resultado no changelog. O CI usa só dado sintético.
@@ -112,11 +151,17 @@ Os critérios com dado real rodam na máquina do autor, com o resultado no chang
 | CA-10 | `aero demand` relata cada curva e a reta, com as suposições escritas, e grava a execução no MLflow | Comando com dado real, com a tabela no changelog, e teste com caso calculado à mão |
 | CA-11 | O arquivo da web passa no contrato e não tem nome, número, sigla nem equipe do piloto | Teste do pytest e do Vitest |
 | CA-12 | Nenhum arquivo em `data/` ou `web/public/track/` está rastreado pelo git | Teste do pytest |
-| CA-13 | A página mostra a pista em escala, a volta e o gráfico ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular. Print que for para `docs/midia/` leva os créditos visíveis e segue a licença das fontes, não a MIT |
+| CA-13 | A página mostra as vistas Pista, Tempos e Dados, com o mapa, a volta e os gráficos ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular. Print que for para `docs/midia/` leva os créditos visíveis e segue a licença das fontes, não a MIT |
 | CA-14 | Sem o arquivo, a página explica qual comando rodar. Com arquivo inválido, mostra erro. O build passa nos dois casos | Vitest, navegador e CI |
-| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e a velocidade não depende só da cor. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
+| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e nenhuma informação depende só da cor: o setor mais rápido tem marca escrita, no mapa e na tabela, e nos gráficos o segundo piloto tem linha tracejada, com os nomes na legenda. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
 | CA-16 | A linha calculada, a posição lateral ausente e os créditos aparecem escritos na página | Navegador e teste das chaves de tradução |
 | CA-17 | `track` não importa I/O, rede nem SciPy | Teste de arquitetura |
+| CA-18 | O mapa marca os três setores. Numa volta sintética, a divisa calculada fica a no máximo 20 m da divisa conhecida | Vitest e navegador |
+| CA-19 | O download traz a melhor volta não anulada dos oito carros mais rápidos da sessão. Falha acima de 0,5 s sai marcada, e acima de 1,5 s a volta de comparação é recusada, sem afetar a volta de referência | Comando com dado real, registrado no changelog, e teste do pytest |
+| CA-20 | `session.json` passa no contrato, não tem nome, número, sigla nem equipe, e o melhor tempo de cada setor considera todos os carros da sessão | Teste do pytest e do Vitest |
+| CA-21 | A tabela mostra os oito em ordem, com os setores mais rápidos da sessão destacados. Escolher um piloto muda o mapa e os gráficos. No fim da volta, a diferença mostrada é igual à diferença dos tempos oficiais, em milésimos | Vitest e navegador |
+| CA-22 | Com `session.json`, a volta só roda com clique, pausa e termina no tempo oficial, com até 0,1 s de diferença entre o relógio da tela e o tempo decorrido | Vitest e navegador |
+| CA-23 | Sem `session.json`, ou com ele inválido ou de outro manifesto, a página continua com a volta de referência e diz o que falta | Vitest e navegador |
 
 A prévia desta spec já mediu, com roteiro descartável: alinhamento de 2,6 m na mediana e 6,5 m no percentil 95, e 4232,9 m pela integral da velocidade. Os limites do CA-07 e do CA-08 partem daí, e a implementação precisa repetir a medida.
 
@@ -136,6 +181,7 @@ O CA-10 refaz essa conta no código, com teste. A correção, por geometria nova
 
 ## Impacto em contrato e schema
 - Novo: `docs/contratos/track-lap.schema.json`, versão 1.0.0, escrito neste PR antes do código. Traz a proveniência, os créditos, as bordas, a linha central, a linha calculada e, por ponto da volta, distância, velocidade, acelerador, freio, marcha e se foi interpolado. Distância em metros e velocidade em m/s.
+- Novo: `docs/contratos/session-laps.schema.json`, versão 1.0.0, com as oito voltas, os pneus, o clima e os melhores setores. Fica separado para o contrato da volta de referência continuar na 1.0.0. Cada ponto traz também o tempo desde o início da volta.
 - `data-manifest.schema.json` não muda. Já tem temporada, evento e sessão, e o código passa a preenchê-los.
 
 ## Impacto em segurança
@@ -157,6 +203,7 @@ Nenhuma credencial nova.
 | Escopo | Branch | Worktree | Depende de |
 |---|---|---|---|
 | `sim`: download, pista, volta, diagnóstico e exportação | `feature/interlagos-sim` | `.worktrees/interlagos-sim` | Esta spec e o contrato na `main` |
+| `sim`, segunda entrega: voltas de comparação e `session.json` | `feature/interlagos-voltas` | `.worktrees/interlagos-voltas` | A primeira entrega e esta mudança na `main` |
 | `web`: página da pista | `feature/interlagos-web` | `.worktrees/interlagos-web` | O contrato na `main`. Começa com dado sintético, e o CA-13 espera a exportação da `sim` |
 
 ## Ações do autor
