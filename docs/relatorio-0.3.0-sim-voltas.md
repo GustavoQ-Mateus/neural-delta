@@ -15,7 +15,7 @@ Verificado em: Windows 11, Python 3.14.10, uv 0.13.14, em 2026-12-23
 - Modelo de ameaças atualizado com os arquivos novos.
 
 ## Exportação com o dado real
-Do commit `77dd097`, com a árvore limpa, código de saída 0. Os dois arquivos têm a mesma proveniência, com o manifesto `2abc0827`. Ficam em `web/public/track/`, ignorados pelo git.
+Do commit `f0de739`, com a árvore limpa, código de saída 0 e nenhum aviso no log. Os dois arquivos têm a mesma proveniência, com o manifesto `2abc0827`. Ficam em `web/public/track/`, ignorados pelo git.
 
 | Arquivo | Bytes | Limite do contrato | Conteúdo |
 |---|---|---|---|
@@ -104,8 +104,8 @@ Somando como estimativa: cerca de 0,11 s em 380 m e 0,15 s em 2367 e 2777 m, com
 ## Critérios de aceite
 | Id | Resultado | Como foi verificado |
 |---|---|---|
-| CA-01, arquivos novos | Verificado | Dado real em pasta vazia, no commit `19a6e45`: 22 arquivos baixados, iguais aos anteriores, e a segunda execução manteve os 22. O código do download não mudou depois |
-| CA-02, arquivos novos | Verificado | Com dado real, a segunda execução sem requisição. Teste de arquivo alterado recusado antes de qualquer requisição |
+| CA-01, arquivos novos | Verificado | Dado real em pasta vazia, no commit `f0de739`: 22 arquivos baixados, iguais aos anteriores |
+| CA-02, arquivos novos | Verificado | Com dado real no mesmo commit, a segunda execução manteve os 22, sem requisição. Teste de arquivo alterado recusado antes de qualquer requisição |
 | CA-03, arquivos novos | Verificado | Um teste por falha num arquivo de outro carro, sem arquivo nem entrada no manifesto |
 | CA-12, arquivos novos | Verificado | `git check-ignore` nos arquivos gerados e o teste que já existia |
 | CA-19 | Verificado | Oito voltas reais baixadas e exportadas. Testes da marcação acima de 0,5 s e da recusa acima de 1,5 s, sem afetar a referência |
@@ -113,9 +113,9 @@ Somando como estimativa: cerca de 0,11 s em 380 m e 0,15 s em 2367 e 2777 m, com
 | CA-24 | Verificado | Dado real: maior erro nas divisas 0,083 s, contra o limite de 0,1. Volta sintética com frenagem de 45 m/s², 4 amostras por segundo, semente fixa e `date_start` errado em 0,2 s: maior erro 0,012 s, contra o limite de 0,05, e até 0,032 s em outras sete sementes |
 
 ## Verificação
-No commit `93f8ad1` mais as correções da revisão: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` sem erros e `pytest` com 487 aprovados e 1 aviso.
+No código do commit `77dd097`, o mesmo de `f0de739`: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` sem erros e `pytest` com 487 aprovados e 1 aviso.
 
-Um teste, `test_export_writes_the_web_file_in_the_repository_and_logs_the_quality`, falhou uma vez numa rodada parcial. Não se repetiu em seis execuções do arquivo dele, na mesma rodada parcial refeita nem na suíte completa. A saída daquela vez não foi guardada, então a causa não é conhecida.
+Um teste, `test_export_writes_the_web_file_in_the_repository_and_logs_the_quality`, falhou uma vez numa rodada parcial. Não se repetiu em seis execuções do arquivo dele, na mesma rodada parcial refeita nem na suíte completa. A saída daquela vez não foi guardada, então a causa não é conhecida. Uma causa possível, não confirmada: a consulta ao `git` em `platform/provenance.py` tem tempo limite, e quando ele estoura o comando recusa a exportação.
 
 ## Revisão antes do PR
 `/code-review medium` sobre `origin/main...HEAD`, com oito apontamentos.
@@ -146,4 +146,4 @@ Um teste, `test_export_writes_the_web_file_in_the_repository_and_logs_the_qualit
 - A tela da `web` com o `session.json` real.
 
 ## Pendências para a orquestradora
-- **Salto de posição para a frente.** As amostras boas seguintes são descartadas como se não avançassem, e uma passagem pela linha pode ser interpolada até o ponto errado. Só o log mostra. Proposta: recusar a volta quando as duas estimativas do instante de partida discordarem mais de 0,25 s. No dado real a maior discordância é de 0,116 s. É uma regra de recusa que a spec não tem, por isso não foi criada.
+- **Salto de posição para a frente.** As amostras boas seguintes são descartadas como se não avançassem, e uma passagem pela linha pode ser interpolada até o ponto errado. Só o log mostra. Proposta: recusar a volta quando as duas estimativas do instante de partida discordarem mais de 0,25 s. No dado real a maior discordância é de 0,116 s. É uma regra de recusa que a spec não tem, por isso não foi criada. Não afeta o `session.json` gerado: de B a G não há amostra descartada, e a única de H está em 59 s, longe das duas passagens pela linha.
