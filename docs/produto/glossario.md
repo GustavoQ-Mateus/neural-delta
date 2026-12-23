@@ -13,6 +13,7 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 | Linha central | `centerline` | Curva que passa no meio da pista e serve de referência de posição |
 | Distância percorrida | `distance` | Posição ao longo da linha central, em metros a partir da linha de chegada |
 | Setor | `Sector` | Um dos três trechos oficiais em que a volta é dividida para cronometragem |
+| Linha de curvatura mínima | `MinimumCurvatureLine` | Linha calculada dentro das bordas que minimiza a curvatura. Não é volta de ninguém, e aparece sempre como calculada |
 | Curvatura | `curvature` | Inverso do raio da curva num ponto, em 1/m. Zero numa reta |
 
 ## Pilotagem, contexto `driving`
@@ -82,7 +83,7 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 ## Dados reais, contexto `telemetry`
 | Termo | No código | Definição |
 |---|---|---|
-| Telemetria | `Telemetry` | Série no tempo de velocidade, acelerador, freio, marcha, RPM, DRS e posição de um carro real |
+| Telemetria | `Telemetry` | Série no tempo de velocidade, acelerador, freio, marcha, RPM e posição de um carro real. A posição só diz a distância na volta, não o traçado |
 | Sessão | `Session` | Treino livre, classificação ou corrida de um fim de semana real |
 | Volta de referência | `ReferenceLap` | Volta real usada como professor e como comparação |
 | Manifesto de dados | `DataManifest` | Lista com origem, hash e data de cada dado baixado, que define a versão dos dados |

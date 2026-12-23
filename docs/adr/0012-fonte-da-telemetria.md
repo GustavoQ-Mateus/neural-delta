@@ -1,6 +1,6 @@
 # ADR 0012, fonte da telemetria e limite da posição pública
 
-Status: Proposta
+Status: Aceita
 Data: 2026-12-23
 Substitui em parte: ADR 0002, só a menção ao FastF1 como biblioteca de dados
 
@@ -26,7 +26,7 @@ A consulta de 2026-12-23 mostrou duas coisas que o roadmap não previa:
 
 ## Consequências
 - Qualquer pessoa reproduz o download sem conta.
-- O projeto não pode afirmar que comparou o traçado simulado com o real. O roadmap e a visão, que prometem isso no Marco 1, precisam mudar.
+- O projeto não pode afirmar que comparou o traçado simulado com o real. O roadmap e a visão, que prometiam isso no Marco 1, mudam no mesmo PR desta ADR.
 - O projeto depende de um serviço mantido por voluntários. O manifesto com hash garante a versão do dado já baixado, mas não que ele continue disponível.
 - A licença do OpenF1 é CC BY-NC-SA 4.0. Serve a este projeto, sem fins comerciais, com crédito. O dado não entra no repositório, que é MIT.
 

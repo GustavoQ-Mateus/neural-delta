@@ -1,6 +1,6 @@
 # Spec v0.3.0, Interlagos real
 
-Status: Draft
+Status: Aprovada
 Classificação: Agrupa, com a 0.4.0
 Data: 2026-12-23
 
@@ -61,7 +61,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 - Camadas bronze, prata e ouro com DuckDB e Polars. As voltas, os pneus e o clima das cinco sessões somam 1,9 MB, e a volta de referência tem menos de 100 KB. `data/raw/` com manifesto e NumPy bastam. A avaliação volta quando uma spec precisar consultar muitas sessões de uma vez, como na calibração do desgaste de pneu.
 
 ## Decisões
-- ADR 0012, proposta com esta spec: OpenF1 no lugar do FastF1, e posição usada só para a distância.
+- ADR 0012, aceita com esta spec: OpenF1 no lugar do FastF1, e posição usada só para a distância.
 - ADR 0001: a web lê arquivo com contrato, e o domínio não faz I/O.
 - ADR 0010: a volta de referência é o conjunto de avaliação fixo. Ela não pode entrar no treino da 0.5.0, que vai imitar outras voltas.
 - Identidade real não aparece na interface nem no contrato da web. O número do carro fica no código de download e no manifesto local.
@@ -88,6 +88,12 @@ Nenhuma. O download usa a biblioteca padrão, o alinhamento usa o SciPy, já pre
 |---|---|---|
 | racetrack-database, TU Munique | Pista e linha calculada | LGPL-3.0, com linhas centrais derivadas do OpenStreetMap, que é ODbL e pede crédito |
 | OpenF1 | Telemetria, voltas, pneus, clima e direção de prova | CC BY-NC-SA 4.0 |
+
+## Decisões da aprovação
+Tomadas pelo autor em 2026-12-23:
+- A velocidade e os pedais reais ao longo da pista entram no lugar do traçado real, o que muda a comparação do Marco 1.
+- OpenF1 como fonte, com teste do FastF1 a partir de março de 2027.
+- A volta de referência é a de 70,763 s do treino livre 2.
 
 ## Critérios de aceite
 Os critérios com dado real rodam na máquina do autor, com o resultado no changelog. O CI usa só dado sintético.
@@ -154,7 +160,6 @@ Nenhuma credencial nova.
 | `web`: página da pista | `feature/interlagos-web` | `.worktrees/interlagos-web` | O contrato na `main`. Começa com dado sintético, e o CA-13 espera a exportação da `sim` |
 
 ## Ações do autor
-- Aprovar esta spec e a ADR 0012.
 - Rodar o download e a exportação na própria máquina para o CA-13, ou autorizar a sessão a rodar.
 
 ## Changelog

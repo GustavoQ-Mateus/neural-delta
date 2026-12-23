@@ -1,6 +1,6 @@
 # ADR 0002, linguagem de cada parte
 
-Status: Aceita
+Status: Aceita, substituída em parte pela ADR 0012 na menção ao FastF1
 Data: 2026-12-08
 
 ## Contexto

@@ -29,8 +29,8 @@ A evolução é por marcos. Cada marco funciona sozinho e vira um post.
 ## MVP
 O MVP é o **Marco 1**. Ele está pronto quando:
 - um carro com massa, potência, aerodinâmica e pneu tirados de fonte pública, citada em `docs/referencias.md`, percorre os limites reais de uma pista;
-- uma rede neural aprende a pilotar esse carro, primeiro por imitação da telemetria e depois melhorando sozinha, com liberdade para achar uma linha diferente da real;
-- o tempo de volta e o traçado simulados aparecem no mesmo gráfico que a volta real, com o erro medido;
+- uma rede neural aprende a pilotar esse carro, primeiro por imitação da telemetria e depois melhorando sozinha, com liberdade para achar a própria linha;
+- o tempo de volta, os setores e a velocidade simulados aparecem no mesmo gráfico que a volta real, com o erro medido, e o traçado simulado aparece ao lado da linha de curvatura mínima, calculada, porque o traçado real não é público;
 - o experimento é reproduzível, com semente, versão do código, versão dos dados e hiperparâmetros registrados;
 - a volta pode ser vista no navegador.
 
@@ -38,7 +38,7 @@ O MVP é o **Marco 1**. Ele está pronto quando:
 - **Física antes de efeito.** Modelo físico novo entra com o teste que compara o simulado com o dado medido. Visual que não vem de cálculo é marcado como ilustração.
 - **A telemetria é o professor, não o trilho.** A rede aprende com o piloto real e pode encontrar outro traçado.
 - **Reproduzível.** Toda execução registra semente, versão do código, versão dos dados, edição do regulamento e versão do modelo físico.
-- **Dado real fica fora do repositório.** FastF1 e OpenF1 são baixados por script na máquina de quem roda.
+- **Dado real fica fora do repositório.** A telemetria do OpenF1 é baixada por script na máquina de quem roda.
 - **Nomes fictícios.** Pilotos, equipes e campeonato têm nomes próprios do projeto, ligados por dentro ao dado real. Nada de logo, nome ou identidade visual da Fórmula 1, da FIA ou das equipes.
 
 ## Fora do escopo por enquanto
