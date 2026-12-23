@@ -113,9 +113,11 @@ Somando como estimativa: cerca de 0,11 s em 380 m e 0,15 s em 2367 e 2777 m, com
 | CA-24 | Verificado | Dado real: maior erro nas divisas 0,083 s, contra o limite de 0,1. Volta sintética com frenagem de 45 m/s², 4 amostras por segundo, semente fixa e `date_start` errado em 0,2 s: maior erro 0,012 s, contra o limite de 0,05, e até 0,032 s em outras sete sementes |
 
 ## Verificação
-No código do commit `77dd097`, o mesmo de `f0de739`: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` sem erros e `pytest` com 487 aprovados e 1 aviso.
+No estado final da branch: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` sem erros e `pytest` com 487 aprovados e 1 aviso. Depois de `f0de739` só mudaram testes e este relatório.
 
 **Teste instável, corrigido.** `test_export_writes_the_web_file_in_the_repository_and_logs_the_quality` falhou uma vez numa rodada parcial. A causa, achada pela orquestradora: ele procurava o número do carro no evento de log inteiro, com o carimbo de hora, e os microssegundos contêm "77" em cerca de 1 a cada 22 execuções. O teste já estava assim na `main`. O teste da volta recusada tinha o mesmo defeito com "88". Os dois agora fixam um carimbo com os dois números, falharam com ele antes da correção e afirmam os campos e valores esperados sem o carimbo. Os outros testes de identidade só olham textos sem hora nem valor que mude entre execuções.
+
+**Falha sem causa conhecida.** `test_every_log_line_is_json_and_carries_the_run_id_during_the_run`, do comando `smoke`, falhou numa execução da suíte completa porque o processo terminou sem escrever o identificador. O teste e o código dele são iguais aos da `main`. Não se repetiu em seis execuções do arquivo nem na suíte completa seguinte. O teste não mostrava o código de saída nem o log, e agora mostra, para a próxima falha trazer a causa.
 
 ## Revisão antes do PR
 `/code-review medium` sobre `origin/main...HEAD`, com oito apontamentos.
