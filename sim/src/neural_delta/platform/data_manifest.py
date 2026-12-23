@@ -99,18 +99,25 @@ def add_file(
     url: str,
     license_name: str,
     downloaded_at: datetime,
+    season: int | None = None,
+    event: str | None = None,
+    session: str | None = None,
 ) -> ManifestEntry:
     if downloaded_at.tzinfo is None:
         raise ValueError("downloaded_at must be timezone aware")
     with file_path.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
-    entry = ManifestEntry(
-        path=file_path.resolve().relative_to(data_dir.resolve()).as_posix(),
-        source=source,
-        url=url,
-        downloaded_at=downloaded_at.astimezone(UTC).strftime(UTC_TIMESTAMP_FORMAT),
-        license=license_name,
-        sha256=digest,
+    occasion = {"season": season, "event": event, "session": session}
+    entry = ManifestEntry.model_validate(
+        {
+            "path": file_path.resolve().relative_to(data_dir.resolve()).as_posix(),
+            "source": source,
+            "url": url,
+            "downloaded_at": downloaded_at.astimezone(UTC).strftime(UTC_TIMESTAMP_FORMAT),
+            "license": license_name,
+            "sha256": digest,
+            **{name: value for name, value in occasion.items() if value is not None},
+        }
     )
     other_entries = tuple(existing for existing in load_manifest(data_dir).files if existing.path != entry.path)
     manifest = DataManifest(schema_version=SCHEMA_VERSION, files=(*other_entries, entry))
