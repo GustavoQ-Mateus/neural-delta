@@ -40,13 +40,6 @@ GAP_START = 20.0
 FIRST_SAMPLE = -PADDING_SECONDS
 
 
-@pytest.fixture(scope="session")
-def reference(tmp_path_factory: pytest.TempPathFactory) -> ReferenceLap:
-    directory = tmp_path_factory.mktemp("reference")
-    store_session(directory, SyntheticSession())
-    return load_reference_lap(directory, EVENT)
-
-
 def load(data_dir: Path, **changes: Any) -> ReferenceLap:
     store_session(data_dir, SyntheticSession(**changes))
     return load_reference_lap(data_dir, EVENT)

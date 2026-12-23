@@ -6,6 +6,7 @@ from numpy.typing import NDArray
 
 MINIMUM_POINT_COUNT = 3
 SAME_POINT_DISTANCE = 1e-6
+SNAPPED_ORIGIN_DISTANCE = 0.01
 
 type FloatArray = NDArray[np.float64]
 
@@ -106,7 +107,7 @@ class Track:
         origin %= self.length
         distance = self.distance
         following = int(np.searchsorted(distance, origin))
-        existing = np.flatnonzero(np.abs(_wrapped(distance - origin, self.length)) < SAME_POINT_DISTANCE)
+        existing = np.flatnonzero(np.abs(_wrapped(distance - origin, self.length)) < SNAPPED_ORIGIN_DISTANCE)
 
         def rolled(values: FloatArray) -> FloatArray:
             if existing.size:

@@ -96,6 +96,15 @@ def test_track_started_at_an_existing_point_does_not_repeat_it() -> None:
     assert np.all(np.diff(started.distance) > 0)
 
 
+def test_track_started_within_a_centimeter_of_a_point_uses_the_point() -> None:
+    track = circle_track()
+
+    started = track.started_at(float(track.distance[10]) + 0.005)
+
+    assert started.centerline[0] == pytest.approx(track.centerline[10])
+    assert len(started.centerline) == len(track.centerline)
+
+
 def test_circle_boundaries_do_not_cross() -> None:
     assert circle_track().boundary_crossings() == 0
 

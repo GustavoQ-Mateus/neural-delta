@@ -28,6 +28,11 @@ def git_dirty(directory: Path) -> bool | None:
     return None if output is None else bool(output.strip())
 
 
+def repository_root(directory: Path) -> Path | None:
+    output = _git(directory, "rev-parse", "--show-toplevel")
+    return Path(output.strip()) if output else None
+
+
 def environment_versions() -> dict[str, str]:
     packages = {name: metadata.version(name) for name in TRACKED_PACKAGES}
     return {"python": platform.python_version(), "os": platform.platform(), **packages}

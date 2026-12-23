@@ -2,7 +2,7 @@ import sys
 from datetime import UTC, datetime
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import structlog
 import typer
@@ -11,9 +11,13 @@ from neural_delta.cli.smoke import SAMPLE_COUNT, smoke_metrics
 from neural_delta.platform.config import InvalidSettingsError, LogLevel, Settings, load_settings
 from neural_delta.platform.data_manifest import InvalidManifestError, manifest_sha256
 from neural_delta.platform.logs import configure_logging
-from neural_delta.platform.provenance import environment_versions, git_commit, git_dirty
+from neural_delta.platform.provenance import environment_versions, git_commit, git_dirty, repository_root
+
+if TYPE_CHECKING:
+    from neural_delta.telemetry.reference_lap import ReferenceLap
 
 SMOKE_EXPERIMENT_NAME = "smoke"
+TRACK_FILE = Path("web") / "public" / "track" / "lap.json"
 
 
 class ExitCode(IntEnum):
@@ -40,6 +44,8 @@ aero_app = typer.Typer(no_args_is_help=True)
 app.add_typer(aero_app, name="aero")
 data_app = typer.Typer(no_args_is_help=True)
 app.add_typer(data_app, name="data")
+track_app = typer.Typer(no_args_is_help=True)
+app.add_typer(track_app, name="track")
 
 
 def main() -> None:
@@ -224,6 +230,110 @@ def fetch(dataset: Dataset, force: Annotated[bool, typer.Option("--force")] = Fa
         logger.error("manifest_invalid", problems=list(error.problems))
         raise typer.Exit(ExitCode.RUN_REJECTED) from None
     logger.info("data_ready", dataset=dataset.value, data_manifest_sha256=manifest_sha256(settings.data_dir))
+
+
+@track_app.command()
+def export(output: Annotated[Path | None, typer.Option(resolve_path=True)] = None) -> None:
+    settings = _load_settings_or_exit()
+
+    from neural_delta.telemetry.export import ExportError, track_lap_document, write_document
+
+    working_directory = Path.cwd()
+    commit = git_commit(working_directory)
+    if commit is None:
+        logger.error("run_rejected", missing_fields=["git_commit"])
+        raise typer.Exit(ExitCode.RUN_REJECTED)
+    if git_dirty(working_directory):
+        logger.warning("track_generated_from_a_dirty_tree", git_commit=commit)
+    target = output or _in_repository(working_directory, TRACK_FILE)
+    lap = _load_reference_lap_or_exit(settings.data_dir)
+    _log_reference_lap(lap)
+    try:
+        document = track_lap_document(
+            lap,
+            data_manifest_sha256=_hash_manifest_or_exit(settings.data_dir),
+            generator_commit=commit,
+            generated_at=datetime.now(UTC),
+        )
+        size = write_document(document, target)
+    except ExportError as error:
+        logger.error("track_export_refused", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    logger.info("track_exported", path=str(target), bytes=size, samples=len(document["lap"]["samples"]))
+    typer.echo(target)
+
+
+def _in_repository(working_directory: Path, relative: Path) -> Path:
+    root = repository_root(working_directory)
+    if root is None:
+        logger.error("run_rejected", missing_fields=["repository_root"])
+        raise typer.Exit(ExitCode.RUN_REJECTED)
+    return root / relative
+
+
+def _load_reference_lap_or_exit(data_dir: Path) -> ReferenceLap:
+    from neural_delta.telemetry import sources
+    from neural_delta.telemetry.fetch import AlteredFileError
+    from neural_delta.telemetry.openf1 import MalformedDataError
+    from neural_delta.telemetry.reference_lap import ReferenceLapError, load_reference_lap
+    from neural_delta.telemetry.selection import SelectionError
+
+    try:
+        return load_reference_lap(data_dir, sources.INTERLAGOS_2026)
+    except ReferenceLapError as error:
+        logger.error("reference_lap_refused", code=error.code, reason=error.reason)
+        code = ExitCode.RUN_REJECTED if error.code == "missing_data" else ExitCode.RESULT_INVALID
+        raise typer.Exit(code) from None
+    except SelectionError as error:
+        logger.error("reference_lap_refused", code="selection", reason=error.reason)
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except MalformedDataError as error:
+        logger.error("data_malformed", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RESULT_INVALID) from None
+    except AlteredFileError as error:
+        logger.error("file_altered", path=str(error.path), hint="restore the file or download again with --force")
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+    except InvalidManifestError as error:
+        logger.error("manifest_invalid", problems=list(error.problems))
+        raise typer.Exit(ExitCode.RUN_REJECTED) from None
+
+
+def _log_reference_lap(lap: ReferenceLap) -> None:
+    track, check, quality = lap.track, lap.distance_check, lap.alignment
+    logger.info(
+        "track_built",
+        length=round(track.length, 1),
+        largest_step=round(track.largest_step, 2),
+        boundary_crossings=track.boundary_crossings(),
+        narrowest=round(float(track.track_width.min()), 2),
+        widest=round(float(track.track_width.max()), 2),
+    )
+    logger.info(
+        "reference_lap_selected",
+        session=lap.session,
+        compound=lap.compound,
+        lap_time=lap.lap_time,
+        sector_times=list(lap.sector_times),
+    )
+    logger.info(
+        "lap_aligned",
+        median_offset=round(quality.median_offset, 2),
+        offset_percentile_95=round(quality.offset_percentile_95, 2),
+        outside_fraction=round(quality.outside_fraction, 3),
+    )
+    line_difference = check.integrated_speed / check.minimum_curvature_line - 1
+    logger.info(
+        "distance_checked",
+        integrated_speed=round(check.integrated_speed, 1),
+        centerline=round(check.centerline, 1),
+        difference_to_centerline_percent=round(100 * (check.integrated_speed / check.centerline - 1), 3),
+        minimum_curvature_line=round(check.minimum_curvature_line, 1),
+        difference_to_minimum_curvature_line_percent=round(100 * line_difference, 3),
+        closure_error=round(check.closure_error, 2),
+        time_lag_seconds=check.time_lag,
+        time_lag_residual=round(check.time_lag_residual, 2),
+        gaps=[[round(start), round(end)] for start, end in lap.gap_distances],
+    )
 
 
 def _load_settings_or_exit() -> Settings:
