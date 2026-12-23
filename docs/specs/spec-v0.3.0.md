@@ -19,7 +19,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 | Amostragem | Mediana de 0,24 s nos dados do carro, com falhas de até 0,88 s na volta escolhida. A 300 km/h, 0,88 s são 73 m |
 | Canais | Velocidade, acelerador, freio só ligado ou desligado, marcha e RPM. Não há esterçamento, e o `drs` vem vazio em 2026 |
 | Posição | Linha fixa igual para todos os pilotos. Não mostra o traçado, conforme a ADR 0012 |
-| Sessões | Classificação toda com pneu de chuva ou intermediário. Corrida com chuva em parte. Os três treinos foram secos |
+| Sessões | Classificação toda com pneu de chuva ou intermediário. Corrida com chuva em parte. Os três treinos foram secos. Melhor volta seca de cada sessão: 71,717 s no treino 1, 70,763 s no treino 2, 71,622 s no treino 3 e 72,689 s na corrida |
 
 **Consequência para o escopo.** O roadmap pedia o traçado real desenhado sobre a pista. Esse dado não existe em fonte pública. A spec entrega no lugar a velocidade e os pedais reais ao longo da pista, e mostra a linha de curvatura mínima com o rótulo de calculada.
 
@@ -27,7 +27,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 1. **Download**, por `neural-delta data fetch interlagos-2026`.
    - Pista e linha calculada do racetrack-database, presas ao commit `e59595d1f3573b30d1ded6a08984935b957688e0`.
    - Do OpenF1, para a sessão 11406: voltas, pneus, clima e mensagens da direção de prova. Da volta de referência: dados do carro e posição.
-   - Arquivos gravados como vieram, em `data/raw/`, cada um com entrada no manifesto, incluindo temporada, evento e sessão.
+   - Arquivos gravados como vieram, em `data/raw/`, cada um com entrada no manifesto, incluindo temporada, evento e sessão quando se aplicam. Os arquivos da pista não têm nenhum dos três.
    - Arquivo já baixado, com hash igual ao do manifesto, não é baixado de novo. Hash diferente recusa e explica. `--force` baixa de novo.
    - Falha de rede, resposta vazia, grande demais ou fora do formato encerra com código próprio, sem arquivo pela metade nem entrada no manifesto.
 2. **Pista no contexto `track`.** `Track` com linha central, bordas, largura, distância e curvatura, só com NumPy e sem I/O. A leitura do CSV fica no contexto `telemetry`.
@@ -35,15 +35,17 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
    - É a volta seca mais rápida do evento: treino livre 2, volta 13 do carro 12, 70,763 s, pneu macio. Não foi anulada pela direção de prova.
    - Combustível, modo de motor e vácuo são desconhecidos, e isso vai escrito onde a volta aparece.
    - A posição alinha a volta à pista por rotação e translação, com escala 1. A distância zero é a linha de chegada, dada pelo início da volta na cronometragem.
+   - `distance` é a posição ao longo da linha central, como no glossário. Cada amostra é projetada na linha central, e a posição bruta alinhada nunca sai do contexto `telemetry`.
    - Velocidade interpolada de forma linear na distância. Falha acima de 0,5 s é marcada como interpolada, e acima de 1,0 s a volta é recusada.
 4. **Diagnóstico da aerodinâmica**, por `neural-delta aero demand`. Só relata, não aprova nem reprova o carro.
    - Em cada curva: velocidade medida, aceleração lateral estimada pela curvatura da linha calculada, carga aerodinâmica do carro do projeto e o atrito que o pneu precisaria ter para acompanhar a volta real.
+   - Coeficientes e área de referência lidos de `web/public/aero/scene.json`, que está no repositório. O resultado bruto da CFD não está.
    - Na reta: potência de arrasto na velocidade máxima medida.
    - Densidade do ar pela pressão e temperatura da sessão. Massa pelo artigo C4.1, com a parte suposta declarada.
    - Resultado registrado no MLflow.
 5. **Exportação para a web**, por `neural-delta track export`, no contrato novo `docs/contratos/track-lap.schema.json`, em `web/public/track/lap.json`. O arquivo deriva de dado de terceiro, então fica fora do git.
 6. **Página `/[locale]/track/`.**
-   - Pista em escala, vista de cima, em SVG, com as bordas e a volta colorida pela velocidade.
+   - Pista em escala, vista de cima, em SVG, com as bordas e a linha central colorida pela velocidade medida em cada distância.
    - Gráfico de velocidade, acelerador e freio pela distância, ligado ao mapa: apontar um lugar mostra o mesmo ponto no outro, também pelo teclado.
    - Linha de curvatura mínima opcional, com o rótulo de calculada.
    - Estados de carregando, erro, sucesso e dado ausente, que explica qual comando rodar.
@@ -72,7 +74,7 @@ Entram neste mesmo PR, depois da aprovação do autor.
 | `docs/roadmap.md`, 0.4.0 | A validação segue a linha calculada, com a velocidade real. Acrescenta o benchmark do modelo físico na máquina atual do autor e a ADR sobre a carga aerodinâmica, decidida antes de qualquer treino |
 | `docs/roadmap.md`, 0.5.0 | A imitação não tem esterçamento medido nem pressão de freio, e não usa a volta de referência |
 | `docs/roadmap.md`, 0.6.0, e `docs/produto/visao.md` | O Marco 1 compara com o real o tempo de volta, os setores e a velocidade por distância. O traçado é comparado só com a linha calculada |
-| `docs/roadmap.md`, visual da cena | Linha de corrente que termina na roda traseira esquerda, no modo de curva |
+| `docs/roadmap.md`, visual da cena | Linhas de corrente que terminam nas duas rodas traseiras, no modo de curva, já no resultado bruto da CFD |
 | `docs/produto/glossario.md` | `MinimumCurvatureLine`, linha calculada que minimiza a curvatura. `Telemetry` sem DRS e com o limite da posição |
 | `docs/arquitetura/c4.md` | OpenF1 como fonte da telemetria |
 | `docs/referencias.md` | OpenF1, racetrack-database, OpenStreetMap e TracingInsights |
@@ -90,19 +92,19 @@ Os critérios com dado real rodam na máquina do autor, com o resultado no chang
 
 | Id | Critério | Como verificar |
 |---|---|---|
-| CA-01 | Numa pasta `data/` vazia, `data fetch interlagos-2026` baixa todos os arquivos sem conta, com fonte, URL, licença, data, hash, temporada, evento e sessão no manifesto, válido contra o contrato | Comando com dado real e teste com servidor falso |
+| CA-01 | Numa pasta `data/` vazia, `data fetch interlagos-2026` baixa todos os arquivos sem conta, com fonte, URL, licença, data e hash no manifesto, e com temporada, evento e sessão nos arquivos do OpenF1, válido contra o contrato | Comando com dado real e teste com servidor falso |
 | CA-02 | Rodar de novo não faz nenhuma requisição. Arquivo alterado é recusado com o caminho no erro | Teste do pytest |
 | CA-03 | Tempo esgotado, erro 429 ou 500, resposta vazia, grande demais ou malformada encerra com código próprio e não deixa arquivo nem entrada no manifesto | Teste do pytest, um caso por falha |
 | CA-04 | O `Track` de um círculo de raio conhecido devolve comprimento, curvatura e largura com erro de até 0,5% | Teste do pytest |
 | CA-05 | O `Track` de Interlagos tem de 4300 a 4310 m, fecha sem salto e mantém as bordas sem cruzamento | Comando com dado real, registrado no changelog |
-| CA-06 | A volta de referência é a seca mais rápida do evento entre as não anuladas, e a duração confere com a cronometragem | Conferência com as voltas, os pneus e as mensagens das cinco sessões, registrada no changelog |
+| CA-06 | A volta de referência é a mais rápida do treino livre 2 entre as não anuladas, com pneu de pista seca, e a duração confere com a cronometragem | Comando com dado real, registrado no changelog, e teste com volta anulada mais rápida |
 | CA-07 | No alinhamento, com escala 1, a posição fica a no máximo 3 m da linha central na mediana e 7 m no percentil 95. Uma rotação e translação conhecidas são recuperadas com erro de até 0,1 m | Comando com dado real e teste com volta sintética |
 | CA-08 | A distância pela integral da velocidade e a diferença para a linha central e para a linha calculada são relatadas. A diferença para a linha calculada é de no máximo 1% | Comando com dado real, registrado no changelog |
 | CA-09 | Falha acima de 0,5 s sai marcada como interpolada, e acima de 1,0 s a volta é recusada | Teste do pytest |
 | CA-10 | `aero demand` relata cada curva e a reta, com as suposições escritas, e grava a execução no MLflow | Comando com dado real, com a tabela no changelog, e teste com caso calculado à mão |
 | CA-11 | O arquivo da web passa no contrato e não tem nome, número, sigla nem equipe do piloto | Teste do pytest e do Vitest |
 | CA-12 | Nenhum arquivo em `data/` ou `web/public/track/` está rastreado pelo git | Teste do pytest |
-| CA-13 | A página mostra a pista em escala, a volta e o gráfico ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular |
+| CA-13 | A página mostra a pista em escala, a volta e o gráfico ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular. Print que for para `docs/midia/` leva os créditos visíveis e segue a licença das fontes, não a MIT |
 | CA-14 | Sem o arquivo, a página explica qual comando rodar. Com arquivo inválido, mostra erro. O build passa nos dois casos | Vitest, navegador e CI |
 | CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e a velocidade não depende só da cor. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
 | CA-16 | A linha calculada, a posição lateral ausente e os créditos aparecem escritos na página | Navegador e teste das chaves de tradução |
@@ -119,13 +121,13 @@ O carro atual tem CL·A de 0,39 m² no modo de curva. Carro de fórmula real de 
 | 250 km/h | 1040 N | 11934 N | 7848 N |
 | 300 km/h | 1497 N | 17185 N | 7848 N |
 
-- **Curvas: não serve ainda.** Para fazer a cerca de 240 km/h as curvas rápidas da volta real, o carro do projeto pediria do pneu um atrito de 3,6 a 4,1. Com a carga de referência, pediria de 1,7 a 1,9. É estimativa, porque usa a curvatura da linha calculada, e não o traçado do piloto.
+- **Curvas: não serve ainda.** Nas cinco curvas feitas entre 228 e 250 km/h na volta real, o carro do projeto pediria do pneu um atrito de 2,3 a 4,4. Com a carga de referência, pediria de 1,0 a 2,2. É estimativa, porque usa a curvatura da linha calculada, e não o traçado do piloto.
 - **Retas: plausível.** O arrasto pede cerca de 414 kW a 332 km/h, a velocidade máxima medida.
 
 O CA-10 refaz essa conta no código, com teste. A correção, por geometria nova com CFD ou por calibração, é decidida em ADR na 0.4.0. Nenhuma rede treina antes disso, porque aprenderia a pilotar um carro sem carga.
 
 ## Impacto em contrato e schema
-- Novo: `docs/contratos/track-lap.schema.json`, versão 1.0.0, escrito neste PR antes do código. Traz a proveniência, os créditos, as bordas, a linha calculada e, por ponto da volta, distância, posição na pista, velocidade, acelerador, freio, marcha e se foi interpolado. Distância em metros e velocidade em m/s.
+- Novo: `docs/contratos/track-lap.schema.json`, versão 1.0.0, escrito neste PR antes do código. Traz a proveniência, os créditos, as bordas, a linha central, a linha calculada e, por ponto da volta, distância, velocidade, acelerador, freio, marcha e se foi interpolado. Distância em metros e velocidade em m/s.
 - `data-manifest.schema.json` não muda. Já tem temporada, evento e sessão, e o código passa a preenchê-los.
 
 ## Impacto em segurança
