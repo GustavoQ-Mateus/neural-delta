@@ -24,10 +24,10 @@ from neural_delta.aero.mode import AeroMode
 from neural_delta.platform.experiments import NO_SEED, ExperimentRecord, RunKind, experiment_run
 from neural_delta.telemetry.reference_lap import (
     KELVIN_AT_ZERO_CELSIUS,
-    KMH_PER_METER_PER_SECOND,
     PASCALS_PER_MILLIBAR,
     ReferenceLap,
 )
+from neural_delta.telemetry.timed_lap import KMH_PER_METER_PER_SECOND
 
 AERO_DEMAND_EXPERIMENT_NAME = "aero-demand"
 REPORT_ARTIFACT_NAME = "aero_demand.txt"

@@ -331,12 +331,13 @@ def _load_reference_lap_or_exit(data_dir: Path) -> ReferenceLap:
     from neural_delta.telemetry import sources
     from neural_delta.telemetry.fetch import AlteredFileError
     from neural_delta.telemetry.openf1 import MalformedDataError
-    from neural_delta.telemetry.reference_lap import ReferenceLapError, load_reference_lap
+    from neural_delta.telemetry.reference_lap import load_reference_lap
     from neural_delta.telemetry.selection import SelectionError
+    from neural_delta.telemetry.timed_lap import LapRefusedError
 
     try:
         return load_reference_lap(data_dir, sources.INTERLAGOS_2026)
-    except ReferenceLapError as error:
+    except LapRefusedError as error:
         logger.error("reference_lap_refused", code=error.code, reason=error.reason)
         code = ExitCode.RUN_REJECTED if error.code == "missing_data" else ExitCode.RESULT_INVALID
         raise typer.Exit(code) from None

@@ -24,16 +24,15 @@ from telemetry_cases import (
     weather_row,
 )
 
-from neural_delta.telemetry.alignment import align_to_track
+from neural_delta.telemetry.alignment import RigidTransform, align_to_track
 from neural_delta.telemetry.racetrack import read_track
 from neural_delta.telemetry.reference_lap import (
-    LapSeries,
+    REFUSED_GAP_SECONDS,
     ReferenceLap,
-    ReferenceLapError,
     load_reference_lap,
-    marked_gaps,
 )
 from neural_delta.telemetry.selection import SelectionError
+from neural_delta.telemetry.timed_lap import LapRefusedError, LapSeries, Timeline, marked_gaps
 
 MAXIMUM_DISPLACEMENT = 0.1
 GAP_START = 20.0
@@ -116,6 +115,8 @@ def test_resampled_lap_has_a_constant_step_of_at_most_ten_meters(reference: Refe
 
 
 def test_reference_lap_carries_no_position_of_the_car() -> None:
+    assert [field.name for field in fields(Timeline)] == ["times", "distance"]
+    assert [field.name for field in fields(RigidTransform)] == ["rotation", "translation"]
     assert [field.name for field in fields(LapSeries)] == [
         "distance",
         "speed",
@@ -137,6 +138,8 @@ def test_reference_lap_carries_no_position_of_the_car() -> None:
         "gap_distances",
         "air_pressure",
         "air_temperature",
+        "transform",
+        "timeline",
         "alignment",
         "distance_check",
     ]
@@ -154,19 +157,19 @@ def test_position_reported_late_is_measured_as_a_positive_time_lag(data_dir: Pat
 
 @pytest.mark.parametrize("gap", [0.5, 0.2])
 def test_gap_of_up_to_half_a_second_is_not_marked(gap: float) -> None:
-    assert marked_gaps(series_times(gap), 0.6 + gap, "car data") == []
+    assert marked_gaps(series_times(gap), 0.6 + gap, "car data", REFUSED_GAP_SECONDS) == []
 
 
 @pytest.mark.parametrize("gap", [0.51, 1.0])
 def test_gap_above_half_a_second_and_up_to_one_is_marked(gap: float) -> None:
-    ((start, end),) = marked_gaps(series_times(gap), 0.6 + gap, "position")
+    ((start, end),) = marked_gaps(series_times(gap), 0.6 + gap, "position", REFUSED_GAP_SECONDS)
 
     assert (start, end) == pytest.approx((0.3, 0.3 + gap))
 
 
 def test_gap_above_one_second_is_refused() -> None:
-    with pytest.raises(ReferenceLapError, match="gap of 1.01 s") as raised:
-        marked_gaps(series_times(1.01), 1.61, "car data")
+    with pytest.raises(LapRefusedError, match="gap of 1.01 s") as raised:
+        marked_gaps(series_times(1.01), 1.61, "car data", REFUSED_GAP_SECONDS)
 
     assert raised.value.code == "telemetry_gap"
 
@@ -174,7 +177,7 @@ def test_gap_above_one_second_is_refused() -> None:
 def test_gap_outside_the_lap_is_not_looked_at() -> None:
     before_and_after = np.concatenate(([-5.0, -3.0, -0.2], np.arange(0.0, 60.01, 0.4), [60.2, 63.0]))
 
-    assert marked_gaps(before_and_after, 60.0, "car data") == []
+    assert marked_gaps(before_and_after, 60.0, "car data", REFUSED_GAP_SECONDS) == []
 
 
 @pytest.mark.parametrize(
@@ -201,14 +204,14 @@ def test_gap_in_either_channel_is_marked_on_the_samples_inside_it(
 def test_lap_with_a_gap_above_one_second_in_either_channel_is_refused(
     channel: str, rows: Any, first: float, data_dir: Path
 ) -> None:
-    with pytest.raises(ReferenceLapError) as raised:
+    with pytest.raises(LapRefusedError) as raised:
         load(data_dir, **{channel: rows(times_with_gap(first, GAP_START, 1.2))})
 
     assert raised.value.code == "telemetry_gap"
 
 
 def test_samples_that_start_after_the_lap_started_are_refused(data_dir: Path) -> None:
-    with pytest.raises(ReferenceLapError) as raised:
+    with pytest.raises(LapRefusedError) as raised:
         load(data_dir, car_data=car_data_rows(sample_times(0.5)))
 
     assert raised.value.code == "lap_not_covered"
@@ -218,7 +221,7 @@ def test_position_that_does_not_advance_is_refused_and_counted(data_dir: Path) -
     rows = location_rows()
     rows[100] = rows[100] | {"x": rows[99]["x"], "y": rows[99]["y"]}
 
-    with pytest.raises(ReferenceLapError, match="1 position samples do not advance") as raised:
+    with pytest.raises(LapRefusedError, match="1 position samples do not advance") as raised:
         load(data_dir, location=rows)
 
     assert raised.value.code == "distance_not_increasing"
@@ -234,7 +237,7 @@ def test_lap_other_than_the_expected_one_is_refused_when_loading(data_dir: Path)
 
 
 def test_data_that_was_not_fetched_is_reported_with_the_command_to_run(data_dir: Path) -> None:
-    with pytest.raises(ReferenceLapError, match="data fetch") as raised:
+    with pytest.raises(LapRefusedError, match="data fetch") as raised:
         load_reference_lap(data_dir, EVENT)
 
     assert raised.value.code == "missing_data"
