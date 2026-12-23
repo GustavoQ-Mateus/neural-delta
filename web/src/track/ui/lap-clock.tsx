@@ -1,9 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { formatClock, formatLapTime } from "../model/formats";
-import type { LapModel, Race } from "../model/lap-model";
-import { useStoreValue } from "./use-store-value";
+import { formatLapTime } from "../model/formats";
+import type { LapModel } from "../model/lap-model";
+import { ElapsedTime } from "./elapsed-time";
 
 export function LapClock({ model: { race, lapTime } }: { model: LapModel }) {
   const t = useTranslations("Track");
@@ -12,17 +12,17 @@ export function LapClock({ model: { race, lapTime } }: { model: LapModel }) {
 
   return (
     <p className="track-clock">
-      {race ? <Elapsed race={race} lapTime={lapTime} /> : <span className="track-sr">{t("lapTime")}</span>}
-      {race ? <span>{t("clockTotal", { total })}</span> : <b>{total}</b>}
+      {race ? (
+        <>
+          <ElapsedTime playback={race.playback} lapTime={lapTime} />
+          <span>{t("clockTotal", { total })}</span>
+        </>
+      ) : (
+        <>
+          <span className="track-sr">{t("lapTime")}</span>
+          <b>{total}</b>
+        </>
+      )}
     </p>
   );
-}
-
-function Elapsed({ race: { playback }, lapTime }: { race: Race; lapTime: number }) {
-  const locale = useLocale();
-  const elapsed = useStoreValue(playback.subscribe, () =>
-    playback.get() < lapTime ? formatClock(playback.get(), locale) : formatLapTime(lapTime, locale),
-  );
-
-  return <b>{elapsed}</b>;
 }

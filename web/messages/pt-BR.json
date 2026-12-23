@@ -144,9 +144,9 @@
     "driver": "Piloto {id}",
     "views": {
       "label": "Vistas",
-      "pista": "Pista",
-      "tempos": "Tempos",
-      "dados": "Dados"
+      "track": "Pista",
+      "times": "Tempos",
+      "data": "Dados"
     },
     "map": {
       "label": "Mapa de {track} visto de cima, com o ponto da volta",
@@ -201,11 +201,12 @@
     },
     "sessionProblem": {
       "command": "Para gerar o arquivo, rode:",
-      "detail": "Sem ele a página mostra só a volta de referência, sem tabela, comparação, carros, clima nem volta rodando.",
+      "detail": "Sem eles a página mostra só a volta de referência, sem tabela, comparação, carros, clima nem volta rodando.",
       "missing": "Faltam os tempos da sessão",
       "unreachable": "Não foi possível baixar os tempos da sessão",
       "invalid": "Os tempos da sessão não puderam ser lidos",
-      "foreign": "Os tempos da sessão são de outro download"
+      "foreign": "Os tempos da sessão são de outro download",
+      "reload": "Confira a conexão e recarregue a página."
     },
     "notes": {
       "colors": "Roxo é o setor mais rápido da sessão, e leva ★. Amarelo é setor em que outro carro foi mais rápido.",
@@ -213,12 +214,13 @@
       "measured": "Velocidade, marcha e pedais são medidos. A fonte não informa combustível, modo de motor nem vácuo.",
       "gaps": "A diferença no meio da volta e a distância entre os carros são calculadas, como se todos começassem a volta juntos.",
       "estimatedSectors": "Sem os tempos da sessão, a divisa dos setores é estimada pela velocidade.",
-      "approximate": "Aerodinâmica ativa e ultrapassagem têm posição aproximada, conforme a imprensa.",
+      "approximate": "Os limites dos trechos, a aerodinâmica ativa e a ultrapassagem têm posição aproximada, conforme a imprensa.",
       "lateral": "Os carros andam pelo meio da pista, porque a posição lateral não é pública.",
       "calculated": "A linha calculada é a de curvatura mínima, e não o traçado de um piloto.",
       "credits": "Dados:",
       "credit": "{name} ({license})",
-      "unofficial": "Projeto não oficial."
+      "unofficial": "Projeto não oficial.",
+      "measuredBoundaries": "A divisa dos setores é aproximada, porque sai do tempo medido em cada distância."
     },
     "clockTotal": "/{total}"
   }

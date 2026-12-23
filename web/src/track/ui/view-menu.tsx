@@ -4,9 +4,9 @@ import { ChartLine, ListOrdered, Map as MapIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 const VIEWS = [
-  { key: "pista", Icon: MapIcon, built: true },
-  { key: "tempos", Icon: ListOrdered, built: false },
-  { key: "dados", Icon: ChartLine, built: false },
+  { key: "track", Icon: MapIcon, built: true },
+  { key: "times", Icon: ListOrdered, built: false },
+  { key: "data", Icon: ChartLine, built: false },
 ] as const;
 
 export function ViewMenu() {

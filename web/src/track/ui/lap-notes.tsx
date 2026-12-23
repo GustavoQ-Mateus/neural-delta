@@ -7,7 +7,7 @@ import type { LapModel } from "../model/lap-model";
 export function LapNotes({ model: { race }, credits }: { model: LapModel; credits: Credit[] }) {
   const t = useTranslations("Track.notes");
   const sentences = race
-    ? (["colors", "measuredSession", "gaps", "approximate", "lateral", "calculated"] as const)
+    ? (["colors", "measuredSession", "gaps", "measuredBoundaries", "approximate", "lateral", "calculated"] as const)
     : (["measured", "estimatedSectors", "approximate", "lateral", "calculated"] as const);
   const sources = new Map([...credits, ...(race?.session.credits ?? [])].map((credit) => [credit.url, credit]));
 

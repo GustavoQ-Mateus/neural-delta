@@ -1,8 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-
-const COMMANDS = ["neural-delta data fetch interlagos-2026", "neural-delta track export"];
+import { EXPORT_COMMANDS } from "./export-commands";
 
 export function MissingLap() {
   const t = useTranslations("Track.missing");
@@ -13,7 +12,7 @@ export function MissingLap() {
       <p>{t("detail")}</p>
       <p>{t("commands")}</p>
       <pre className="track-commands">
-        <code>{COMMANDS.join("\n")}</code>
+        <code>{EXPORT_COMMANDS}</code>
       </pre>
     </div>
   );

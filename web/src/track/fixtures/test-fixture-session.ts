@@ -6,6 +6,7 @@ import type { Driver, DriverId, SessionLaps, SessionSample, Stint } from "../dat
 
 type DriverPlan = { id: DriverId; sectorDeltas: number[]; stints: Stint[]; gapAt: number | null };
 
+const MARK = "TEST FIXTURE, synthetic session, not real times, tyres or weather";
 const SAMPLE_STEP = 8;
 const REFERENCE_STEP = 1;
 const SECTORS = 3;
@@ -45,7 +46,7 @@ export function buildTestFixtureSession(trackLap: TrackLap, driverCount = PLANS.
   return {
     schema_version: "1.0.0",
     provenance: trackLap.provenance,
-    credits: trackLap.credits,
+    credits: [{ name: MARK, url: "https://example.com/test-fixture-session", license: "MIT" }],
     session: {
       season: trackLap.lap.season,
       date: trackLap.lap.date,

@@ -51,7 +51,7 @@ export function LapScreen({ data, links }: { data: TrackData; links: ReactNode }
       </TrackHeader>
       <div className="track-screen">
         <ViewMenu />
-        <section className="track-view" aria-label={t("views.pista")}>
+        <section className="track-view" aria-label={t("views.track")}>
           <TrackMap track={track} model={model} layers={layers} best={best} rival={rival} />
           <LivePanel model={model} best={best} rival={rival} />
           <div className="track-side">
