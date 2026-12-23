@@ -1,0 +1,73 @@
+from typing import Any
+
+import pytest
+from telemetry_cases import lap_row, race_control_row, stint_row
+
+from neural_delta.telemetry.openf1 import LapRow, RaceControlRow, StintRow
+from neural_delta.telemetry.selection import SelectionError, deleted_laps, select_reference_lap
+
+DELETED_WITH_TIME = "CAR 30 (SYN) TIME 1:34.481 DELETED - TRACK LIMITS AT TURN 1 LAP 6 16:07:36"
+DELETED_WITHOUT_TIME = "CAR 11 (SYN) LAP DELETED - TRACK LIMITS AT TURN 1 LAP 11 16:15:02 (PIT)"
+REINSTATED = "CAR 30 (SYN) TIME 1:34.481 REINSTATED - TRACK LIMITS AT TURN 1 LAP 6 16:07:36"
+
+
+def messages(*texts: str) -> list[RaceControlRow]:
+    return [RaceControlRow.model_validate(race_control_row(text)) for text in texts]
+
+
+def selection(
+    laps: list[dict[str, Any]],
+    stints: list[dict[str, Any]],
+    texts: tuple[str, ...] = (),
+) -> tuple[int, int]:
+    chosen = select_reference_lap(
+        [LapRow.model_validate(row) for row in laps],
+        [StintRow.model_validate(row) for row in stints],
+        messages(*texts),
+    )
+    return chosen.driver_number, chosen.lap_number
+
+
+def test_both_forms_of_deletion_message_are_read() -> None:
+    assert deleted_laps(messages(DELETED_WITH_TIME, DELETED_WITHOUT_TIME)) == {(30, 6), (11, 11)}
+
+
+def test_reinstated_lap_counts_again() -> None:
+    assert deleted_laps(messages(DELETED_WITH_TIME, REINSTATED)) == frozenset()
+
+
+@pytest.mark.parametrize("text", ["LAP DELETED - TRACK LIMITS", "CAR 30 (SYN) LAP DELETED - TRACK LIMITS"])
+def test_deletion_message_that_cannot_be_read_stops_the_selection(text: str) -> None:
+    with pytest.raises(SelectionError, match="race control"):
+        deleted_laps(messages(text))
+
+
+def test_fastest_deleted_lap_loses_to_the_next_one() -> None:
+    laps = [lap_row(6, 30, 70.0), lap_row(7, 30, 71.0)]
+
+    assert selection(laps, [stint_row(30, "SOFT")], (DELETED_WITH_TIME,)) == (30, 7)
+
+
+@pytest.mark.parametrize("compound", ["INTERMEDIATE", "WET", "UNKNOWN"])
+def test_lap_on_tyres_that_are_not_dry_is_not_chosen(compound: str) -> None:
+    laps = [lap_row(3, 30, 70.0), lap_row(3, 40, 71.0)]
+
+    assert selection(laps, [stint_row(30, compound), stint_row(40, "HARD")]) == (40, 3)
+
+
+def test_out_lap_and_lap_without_time_are_not_chosen() -> None:
+    laps = [lap_row(1, 30, 60.0, is_pit_out_lap=True), lap_row(2, 30, None), lap_row(3, 30, 72.0)]
+
+    assert selection(laps, [stint_row(30, "SOFT")]) == (30, 3)
+
+
+def test_fastest_lap_without_sector_times_is_refused() -> None:
+    laps = [lap_row(3, 30, 70.0, duration_sector_2=None)]
+
+    with pytest.raises(SelectionError, match="sector"):
+        selection(laps, [stint_row(30, "SOFT")])
+
+
+def test_session_without_a_usable_lap_is_refused() -> None:
+    with pytest.raises(SelectionError, match="no timed lap"):
+        selection([lap_row(3, 30, 70.0)], [stint_row(30, "WET")])

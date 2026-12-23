@@ -38,6 +38,10 @@ logger: structlog.typing.FilteringBoundLogger = structlog.get_logger()
 class RunKind(StrEnum):
     SEEDED = "seeded"
     CFD = "cfd"
+    ANALYSIS = "analysis"
+
+
+UNSEEDED_KINDS = frozenset({RunKind.CFD, RunKind.ANALYSIS})
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +91,9 @@ class ActiveRun:
     def log_metric(self, name: str, value: float) -> None:
         self.client.log_metric(self.run_id, name, value)
 
+    def log_text(self, file_name: str, text: str) -> None:
+        self.client.log_text(self.run_id, text, file_name)
+
 
 def ensure_complete(record: ExperimentRecord) -> None:
     missing_fields = tuple(
@@ -96,7 +103,7 @@ def ensure_complete(record: ExperimentRecord) -> None:
     )
     if missing_fields:
         raise IncompleteRecordError(missing_fields)
-    if record.seed == NO_SEED and record.kind is not RunKind.CFD:
+    if record.seed == NO_SEED and record.kind not in UNSEEDED_KINDS:
         raise SeedNotAllowedError(record.kind)
     reserved = tuple(
         name for name in record.extra_tags if name in RESERVED_TAGS or name.startswith(ENVIRONMENT_TAG_PREFIX)
