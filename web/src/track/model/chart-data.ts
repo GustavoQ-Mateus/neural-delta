@@ -45,6 +45,12 @@ export function brakeRuns(samples: Sample[], length: number): Run[] {
   return runsOf(samples, (index) => samples[index].brake, length);
 }
 
+export function brakingAt(runs: Run[], distance: number, length: number): boolean {
+  const onLap = distance % length;
+
+  return runs.some(([from, to]) => onLap >= from && onLap < to);
+}
+
 export function interpolatedRuns(laps: Sample[][], length: number): Run[] {
   return runsOf(laps[0], (index) => laps.some((samples) => samples[index].interpolated), length);
 }

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildTestFixtureLap } from "../fixtures/test-fixture-lap";
 import { buildTestFixtureSession } from "../fixtures/test-fixture-session";
-import { brakeRuns, chartRows, gapLimit, interpolatedRuns, speedScale, traceOf } from "./chart-data";
+import {
+  brakeRuns,
+  brakingAt,
+  chartRows,
+  gapLimit,
+  interpolatedRuns,
+  speedScale,
+  traceOf,
+  type Run,
+} from "./chart-data";
 import { gapAt, timingOf } from "./lap-timing";
 
 const trackLap = buildTestFixtureLap();
@@ -102,5 +111,21 @@ describe("chart scales", () => {
     expect(trace.xOf(1000)).toBe(552);
     expect(trace.distanceAt(302)).toBe(500);
     expect([trace.distanceAt(0), trace.distanceAt(9999)]).toEqual([0, 1000]);
+  });
+});
+
+describe("braking at a point of the lap", () => {
+  it.each([
+    [0, true],
+    [50, false],
+    [120, true],
+    [200, true],
+  ])("tells at %d m whether the brake is on", (distance, on) => {
+    const runs: Run[] = [
+      [0, 40],
+      [100, 150],
+    ];
+
+    expect(brakingAt(runs, distance, 200)).toBe(on);
   });
 });

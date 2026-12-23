@@ -1,16 +1,26 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { DRIVER_IDS, type DriverId } from "../data/session-types";
-import { brakeRuns, chartRows, gapLimit, interpolatedRuns, speedScale, type ChartRow } from "../model/chart-data";
+import {
+  brakeRuns,
+  brakingAt,
+  chartRows,
+  gapLimit,
+  interpolatedRuns,
+  PLOT_LEFT,
+  PLOT_RIGHT,
+  speedScale,
+  type ChartRow,
+} from "../model/chart-data";
 import { formatGap, formatGapTick } from "../model/formats";
 import type { LapModel } from "../model/lap-model";
 import { BrakeLanes } from "./brake-lanes";
 import type { DistanceAxis, LineChartSpec, SeriesKey } from "./chart-series";
 import { ChartSummary } from "./chart-summary";
 import { DataLegend } from "./data-legend";
-import { LinePlot } from "./line-plot";
+import { AXIS_HEIGHT, LinePlot, PLOT_TOP } from "./line-plot";
 import { SeekPlot } from "./seek-plot";
 
 const AXIS_TICKS = [
@@ -36,6 +46,12 @@ export type DataPanelProps = {
   model: LapModel;
   rival: number;
 };
+const PLOT_OFFSETS = {
+  "--plot-top": `${PLOT_TOP}px`,
+  "--plot-right": `${PLOT_RIGHT}px`,
+  "--plot-bottom": `${AXIS_HEIGHT}px`,
+  "--plot-left": `${PLOT_LEFT}px`,
+} as CSSProperties;
 
 export function DataPanel({ model, rival }: DataPanelProps) {
   const t = useTranslations("Track");
@@ -128,7 +144,7 @@ export function DataPanel({ model, rival }: DataPanelProps) {
       data.lanes.map(({ runs }) => {
         const { distance } = data.rows[stop];
 
-        return t(runs.some(([from, to]) => distance >= from && distance < to) ? "live.brakeOn" : "live.brakeOff");
+        return t(brakingAt(runs, distance, axis.length) ? "live.brakeOn" : "live.brakeOff");
       }),
     );
 
@@ -148,7 +164,7 @@ export function DataPanel({ model, rival }: DataPanelProps) {
   return (
     <>
       <DataLegend drivers={race ? drivers : []} interpolated={data.bands.length > 0} />
-      <div className="track-charts" data-rival={rivalId !== null}>
+      <div className="track-charts" data-rival={rivalId !== null} style={PLOT_OFFSETS}>
         {lineCard("speed", t("data.speedDetail"))}
         {rivalId && lineCard("gap", t("data.gapDetail", { first: DRIVER_IDS[0], rival: rivalId }))}
         {lineCard("throttle", t("data.throttleDetail"))}
