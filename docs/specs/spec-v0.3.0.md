@@ -62,6 +62,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 
 ### Direção visual
 - Fundo `#000000` com texto `#FFFFFF` no tema escuro, e o inverso no claro. Cinzas neutros, sem tom azulado. Nada de verde.
+- O sistema é só preto, branco e cinza: botões, menu, seleção, controles, velocímetro e barras. Não há cor de destaque. Cor aparece só em dado: piloto, pneu, setor e zonas da pista.
 - Sem painel com fundo próprio: as partes se separam por linhas finas. Borda de 8 px no que precisar dela.
 - Fonte Saira, na largura normal, com licença OFL.
 - Sem logo, nome, fonte nem identidade visual da Fórmula 1. A tela de dados da transmissão serve só de referência de organização.
