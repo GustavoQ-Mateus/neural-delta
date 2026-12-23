@@ -32,7 +32,23 @@ Estado: parcial. As três vistas estão prontas, e o CA-13 espera o `session.jso
 
 ## Verificação final
 - `npm ci`, `npx eslint .`, `npx prettier --check .`, `npx tsc --noEmit` e `npx next build` sem erro.
-- `npx vitest run` com o `lap.json`: 36 arquivos, 324 testes. Sem ele, 2 arquivos e 11 testes são pulados.
+- `npx vitest run` com o `lap.json`: 36 arquivos, 335 testes. Sem ele, 2 arquivos e 11 testes são pulados.
+
+## `/code-review` em nível medium
+Sobre `origin/main...HEAD`. Nenhum achado de segurança, 10 achados no total.
+
+| Achado | Destino |
+|---|---|
+| O mapa não encolhia quando a janela diminuía, e o botão Rodar saía da tela | Corrigido. Reproduzido no navegador antes: 698 px de mapa em vez de 466 |
+| Um `session.json` que nunca responde deixava a página em "Carregando" | Corrigido: cada download desiste em 15 s, e a volta de referência aparece |
+| Com fonte maior, o gráfico de freio e o cursor saíam de posição entre si | Corrigido: os recuos vêm das mesmas constantes, em px |
+| No último ponto, o resumo falado do freio dizia sempre "Solto" | Corrigido |
+| Letras de carros muito atrás saíam pela esquerda da faixa | Corrigido. Na conferência apareceu outro defeito, não apontado pela revisão: com o texto em 200% as letras se sobrepunham, também corrigido |
+| O relógio podia passar do tempo oficial e voltar no último quadro | Corrigido |
+| Fator 100 repetido sem nome | Corrigido |
+| A página manda rodar `track export`, que nesta branch não gera o `session.json` | Descartado aqui: a exportação é da `sim`, na `feature/interlagos-voltas`. O PR da web precisa entrar depois dela, senão o comando mostrado não cria o arquivo |
+| Depois de arrastar o controle até o fim, Rodar não recomeça do zero | Descartado: é o que a spec descreve, o relógio para no tempo do primeiro e a volta segue até o oitavo, e o botão vira "De novo". Recomeçar direto é uma mudança pequena, se o autor preferir |
+| Os tipos do cliente são escritos à mão, e o `AGENTS.md` pede gerados do contrato | Descartado: os testes de contrato comparam as propriedades e as enumerações, um gerador seria dependência nova fora da spec, e a `aero` faz o mesmo. Fica registrado como exceção para a orquestradora aceitar ou não |
 
 ## Desempenho
 Tamanho do que o navegador baixa:
@@ -120,6 +136,5 @@ Corrigido:
 
 ## Pendências para o autor ou para a orquestradora
 - Para o CA-13 e os prints em `docs/midia/`: depois do merge do código de exportação da `sim` na `main`, trazer `origin/main` e gerar o `lap.json` e o `session.json` nesta worktree, com `data fetch` e `track export`. Os arquivos não entram no repositório (CA-12).
-- Rodar o `/code-review` sobre o diff da branch antes do PR. Ainda não foi rodado.
 - Levar ao README que os prints com dado real seguem a licença das fontes, não a MIT: OpenF1 (CC BY-NC-SA 4.0), racetrack-database (LGPL-3.0) e OpenStreetMap (ODbL 1.0).
 - Testar a página num celular.
