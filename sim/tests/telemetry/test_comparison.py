@@ -1,4 +1,5 @@
 from dataclasses import fields, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -186,6 +187,30 @@ def test_gap_above_one_and_a_half_seconds_refuses_only_the_comparison_lap(data_d
 
     with pytest.raises(LapRefusedError, match="lap B: .*gap of 1.51 s") as raised:
         load_comparison_laps(data_dir, EVENT, reference)
+
+    assert raised.value.code == "telemetry_gap"
+
+
+def stamped_late(rows: list[dict[str, Any]], seconds: float) -> list[dict[str, Any]]:
+    shift = timedelta(seconds=seconds)
+    return [row | {"date": (datetime.fromisoformat(row["date"]) + shift).isoformat()} for row in rows]
+
+
+@pytest.mark.parametrize(
+    ("gap_start", "start_error"),
+    [(-1.7, -START_ERROR_SECONDS), (RIVAL_LAP_TIME - 0.2, START_ERROR_SECONDS)],
+    ids=["first_crossing", "last_crossing"],
+)
+def test_position_gap_above_the_limit_where_the_car_crosses_the_line_refuses_the_lap(
+    data_dir: Path,
+    gap_start: float,
+    start_error: float,
+) -> None:
+    location = stamped_late(rival_location_rows(times_with_gap(gap_start, 1.9)), start_error)
+    car_data = stamped_late(rival_car_data_rows(), start_error)
+
+    with pytest.raises(LapRefusedError, match="lap B: .*crosses the line") as raised:
+        load(data_dir, rival_location=location, rival_car_data=car_data)
 
     assert raised.value.code == "telemetry_gap"
 

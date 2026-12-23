@@ -10,6 +10,7 @@ from neural_delta.telemetry.reference_lap import ReferenceLap
 from neural_delta.telemetry.selection import SelectedLap, select_fastest_laps
 from neural_delta.telemetry.sources import Event, comparison_files, session_files
 from neural_delta.telemetry.timed_lap import (
+    GAP_DECIMALS,
     KMH_PER_METER_PER_SECOND,
     AlignmentQuality,
     LapRefusedError,
@@ -125,8 +126,18 @@ def _start_of_the_lap(along: Timeline, length: float, duration: float) -> tuple[
     if along.distance[0] > 0 or along.distance[-1] < length:
         raise LapRefusedError("lap_not_covered", "the position samples do not cross the line at both ends of the lap")
     first, last = along.time_at(np.array([0.0, length]))
+    for crossing in (first, last):
+        _refuse_a_gap_at_the_line(along.times, float(crossing))
     from_the_finish = float(last) - duration
     return (float(first) + from_the_finish) / 2, abs(from_the_finish - float(first))
+
+
+def _refuse_a_gap_at_the_line(times: FloatArray, crossing: float) -> None:
+    following = max(int(np.searchsorted(times, crossing)), 1)
+    gap = round(float(times[following] - times[following - 1]), GAP_DECIMALS)
+    if gap > COMPARISON_REFUSED_GAP_SECONDS:
+        where = f"a gap of {gap} s where the car crosses the line"
+        raise LapRefusedError("telemetry_gap", f"the position has {where}, above {COMPARISON_REFUSED_GAP_SECONDS} s")
 
 
 def _require_stored(paths: tuple[str, ...], stored: frozenset[str]) -> None:
