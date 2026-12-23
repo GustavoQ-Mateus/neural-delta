@@ -15,9 +15,11 @@ from telemetry_cases import (
     LAP_TIME,
     RIVAL_NUMBER,
     SyntheticSession,
+    as_json,
     lap_row,
     race_control_row,
     stint_row,
+    weather_row,
 )
 
 from neural_delta.platform.config import LogLevel
@@ -208,7 +210,7 @@ FAILURES: dict[str, tuple[Reply, str, int]] = {
     "not json": (Reply(body=b"<html></html>"), "malformed_response", 1),
     "missing field": (Reply(body=b'[{"date": "2026-11-06T19:00:00+00:00"}]'), "malformed_response", 1),
     "value out of range": (
-        Reply(body=b'[{"date": "2026-11-06T19:00:00+00:00", "pressure": 12, "air_temperature": 20}]'),
+        Reply(body=as_json([weather_row(pressure=12)])),
         "malformed_response",
         1,
     ),

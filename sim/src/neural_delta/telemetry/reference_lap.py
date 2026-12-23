@@ -58,6 +58,7 @@ class ReferenceLap:
     season: int
     local_date: date
     session: str
+    lap_number: int
     compound: str
     lap_time: float
     sector_times: tuple[float, float, float]
@@ -151,6 +152,7 @@ def build_reference_lap(
         season=event.season,
         local_date=selected.start.astimezone(event.local_time).date(),
         session=event.session,
+        lap_number=selected.lap_number,
         compound=selected.compound,
         lap_time=duration,
         sector_times=selected.sectors,

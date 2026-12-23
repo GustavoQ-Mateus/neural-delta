@@ -11,6 +11,8 @@ MAXIMUM_SPEED_KMH = 400
 MAXIMUM_PERCENT = 100
 MAXIMUM_GEAR = 8
 MAXIMUM_DECIMETERS = 1_000_000
+MAXIMUM_TYRE_AGE_LAPS = 1000
+MAXIMUM_WIND_METERS_PER_SECOND = 100
 
 Seconds = Annotated[float, Field(gt=0, le=MAXIMUM_LAP_SECONDS)]
 Decimeters = Annotated[float, Field(ge=-MAXIMUM_DECIMETERS, le=MAXIMUM_DECIMETERS)]
@@ -37,12 +39,16 @@ class StintRow(Row):
     lap_start: LapCount
     lap_end: LapCount
     compound: str | None
+    tyre_age_at_start: Annotated[int, Field(ge=0, le=MAXIMUM_TYRE_AGE_LAPS)] | None
 
 
 class WeatherRow(Row):
     date: AwareDatetime
     pressure: Annotated[float, Field(ge=800, le=1100)]
     air_temperature: Annotated[float, Field(ge=-20, le=60)]
+    track_temperature: Annotated[float, Field(ge=-20, le=90)]
+    humidity: Annotated[float, Field(ge=0, le=MAXIMUM_PERCENT)]
+    wind_speed: Annotated[float, Field(ge=0, le=MAXIMUM_WIND_METERS_PER_SECOND)]
 
 
 class RaceControlRow(Row):

@@ -129,6 +129,7 @@ def test_reference_lap_carries_no_position_of_the_car() -> None:
         "season",
         "local_date",
         "session",
+        "lap_number",
         "compound",
         "lap_time",
         "sector_times",
