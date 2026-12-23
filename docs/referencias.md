@@ -16,7 +16,11 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | NumPy | ADR 0003 e 0004 | https://numpy.org/doc/stable/ | BSD-3-Clause | 2026-12-08 |
 | Hypothesis | ADR 0003, testes por propriedade | https://hypothesis.readthedocs.io/ | MPL-2.0 | 2026-12-08 |
 | Gymnasium | ADR 0002 e 0004 | https://gymnasium.farama.org/ | MIT | 2026-12-08 |
-| FastF1 | ADR 0002, telemetria | https://docs.fastf1.dev/ | MIT, a conferir na spec que baixar dados | 2026-12-08 |
+| FastF1 | ADR 0002 e 0012. Exige assinatura F1TV desde a 3.9.0. Teste previsto para março de 2027 | https://docs.fastf1.dev/ e https://github.com/theOehrly/Fast-F1/releases/tag/v3.9.0 | MIT | 2026-12-23 |
+| OpenF1, API histórica | ADR 0012 e spec 0.3.0, telemetria, voltas, pneus, clima e direção de prova | https://openf1.org/ | CC BY-NC-SA 4.0 | 2026-12-23 |
+| racetrack-database, TU Munique, commit `e59595d` | Spec 0.3.0, linha central, larguras e linha de curvatura mínima de Interlagos | https://github.com/TUMFTM/racetrack-database | LGPL-3.0 | 2026-12-23 |
+| OpenStreetMap | Spec 0.3.0, origem das linhas centrais do racetrack-database | https://www.openstreetmap.org/copyright | ODbL, com crédito | 2026-12-23 |
+| TracingInsights, telemetria de 2026 | ADR 0012, conferência da posição processada pelo FastF1. Só consulta | https://github.com/TracingInsights/2026 | Apache-2.0 | 2026-12-23 |
 | three.js | ADR 0005 | https://threejs.org/docs/ | MIT | 2026-12-08 |
 | Next.js 16.5.1, exportação estática | ADR 0005, `web/` | https://nextjs.org/docs/app/guides/static-exports | MIT | 2026-12-08 |
 | GitHub Pages | ADR 0005, hospedagem | https://docs.github.com/pages | Termos do GitHub | 2026-12-08 |

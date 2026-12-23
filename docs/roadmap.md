@@ -8,13 +8,17 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 |---|---|---|---|
 | 0.1.0 | Alicerce | Estrutura conforme a ADR 0001, ambiente com um comando, configuração validada, logs estruturados, lint, tipos e testes, teste de arquitetura, CI de Python e TypeScript, CodeQL, registro de experimentos e manifesto de dados | Interno |
 | 0.2.0 | Simulação aerodinâmica | Carro próprio dentro do regulamento de 2026, CFD no OpenFOAM na AWS nos modos de curva e de reta, modelo de forças e cena 3D no navegador com o ar, as forças e os conceitos | Post, idealização |
-| 0.3.0 | Interlagos real | Script que baixa as bordas da pista do racetrack-database e a telemetria do GP de 2026 pelo FastF1, com manifesto. Pista no contexto `track`, volta real de referência e o traçado real desenhado sobre a pista | Agrupa com a 0.4.0 |
-| 0.4.0 | O carro anda | Modelo físico versão 1, conforme a ADR 0003, com massa e potência do regulamento e o modelo de forças da 0.2.0. Validação seguindo o traçado e os comandos da volta real, comparando a velocidade simulada com a medida | Agrupa, bastidor com o gráfico de velocidade |
-| 0.5.0 | Aprende por imitação | Ambiente Gymnasium, observação, ação e recompensa, e um piloto virtual que aprende a completar a volta copiando a telemetria | Agrupa com a 0.6.0 |
-| 0.6.0 | Volta rápida, Marco 1 | O piloto melhora sozinho, por neuroevolução ou reforço, decidido na spec. Traçado e tempo comparados com a volta real no mesmo gráfico, meta de erro dos requisitos não funcionais e a volta vista no navegador | Post, Marco 1 |
+| 0.3.0 | Interlagos real | Script que baixa as bordas da pista do racetrack-database e a telemetria do GP de 2026 pelo OpenF1, com manifesto, conforme a ADR 0012. Pista no contexto `track`, volta real de referência, velocidade e pedais reais ao longo da pista e o diagnóstico da carga aerodinâmica contra a volta real | Agrupa com a 0.4.0 |
+| 0.4.0 | O carro anda | Modelo físico versão 1, conforme a ADR 0003, com massa e potência do regulamento e o modelo de forças da 0.2.0. Validação seguindo a linha de curvatura mínima, comparando a velocidade simulada com a medida. ADR sobre a carga aerodinâmica do carro e benchmark do modelo físico na máquina do autor | Agrupa, bastidor com o gráfico de velocidade |
+| 0.5.0 | Aprende por imitação | Ambiente Gymnasium, observação, ação e recompensa, e um piloto virtual que aprende a completar a volta copiando a velocidade e os pedais da telemetria | Agrupa com a 0.6.0 |
+| 0.6.0 | Volta rápida, Marco 1 | O piloto melhora sozinho, por neuroevolução ou reforço, decidido na spec. Tempo, setores e velocidade comparados com a volta real no mesmo gráfico, traçado comparado com a linha calculada, meta de erro dos requisitos não funcionais e a volta vista no navegador | Post, Marco 1 |
 
 ## Riscos conhecidos para as próximas specs
 - **Validação física da aerodinâmica, na 0.4.0.** A CFD da 0.2.0 dá, no modo de curva, Cd 0,741 e Cl -0,287, ou seja, cerca de 0,39 N de carga para cada N de arrasto, bem abaixo de um carro de fórmula real. A 0.4.0 testa os coeficientes contra a telemetria: a velocidade máxima nas retas mede o arrasto, e a velocidade nas curvas mede a carga. A spec traz critério de aceite para as duas comparações, separadas, e o resultado é registrado mesmo se reprovar. Se o carro ficar lento nas curvas, a decisão entre melhorar a geometria, com nova CFD, ou calibrar os coeficientes pela telemetria vem numa ADR, e o README diz qual foi feita.
+- **Carga aerodinâmica antes do treino.** A prévia da 0.3.0 indica que o carro não acompanha a volta real nas curvas rápidas, por falta de carga. A ADR da 0.4.0 resolve isso antes de qualquer rede treinar, senão ela aprende a pilotar um carro sem carga.
+- **Pista plana.** A posição pública varia cerca de 43 m na vertical em Interlagos, e a ADR 0003 usa pista plana. A 0.4.0 mede o quanto isso pesa na velocidade.
+- **Limites da telemetria, na 0.5.0.** Não há esterçamento medido, o freio é só ligado ou desligado e a posição não mostra o traçado, conforme a ADR 0012. A volta de referência é o conjunto de avaliação e fica fora do treino, que imita outras voltas.
+- **Máquina do autor.** Trocada em dezembro de 2026 por um Intel Core i9-14900HX, com 24 núcleos, 32 GB de RAM e RTX 4060 de 8 GB. O treino continua começando nela, conforme a ADR 0009, e o benchmark da 0.4.0 diz se ela basta.
 - **Correção da CFD.** As specs 0.2.0 e 0.2.1 foram entregues com quatro critérios aceitos pelo autor sem passar. A próxima spec que rodar CFD resolve cada um, com execução nova:
   - **CA-05, convergência.** A `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078. Rever o teste de estacionariedade e o número de iterações a partir desses dados.
   - **CA-06, dependência de malha.** Entre a `standard` e a `fine` da curva, o Cd mudou 3,83% e passou, e o Cl mudou o equivalente a 5,95% do Cd, contra 5%. Rever a malha e, se preciso, o critério com uma terceira malha.
@@ -28,6 +32,8 @@ Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi e
 - **Regulamento de 2027.** Spec própria com ADR que substitui a 0008, listando o que muda e refazendo a validação com a telemetria de 2027.
 - **Ar sujo e vácuo**, se a corrida precisar, com CFD de dois carros.
 - **Visual da cena aerodinâmica.** Pressão em escala de cor contínua e perceptualmente uniforme em toda a superfície, linhas de corrente contínuas coloridas pela velocidade do ar, linhas semeadas nas rodas e nas pontas das asas para mostrar os vórtices, e acabamento visual do carro que não altere a geometria da CFD. Tudo vindo do resultado calculado, dentro do teto de tamanho da cena, com um sinal além da cor para acessibilidade. Para posts e README, renders estáticos e vídeo feitos com o ParaView a partir do mesmo resultado. Os ajustes de interface que o autor listar entram aqui.
+- **Linhas de corrente nas rodas traseiras.** No modo de curva, uma linha termina em cada roda traseira, entrando poucos milímetros nela, já no resultado bruto da CFD. A próxima spec que mexer na cena acha a causa e corrige ou explica na tela.
+- **Teste do FastF1.** A partir de março de 2027, com a assinatura F1TV do autor, comparando a mesma volta com a do OpenF1, conforme a ADR 0012.
 - **Modelo substituto da CFD.** Uma rede neural treinada com os resultados da CFD do projeto, que prevê os coeficientes de uma geometria nova em segundos, sem rodar a CFD de novo. Entra com spec própria, com o erro medido contra a CFD num conjunto de avaliação fixo e com as referências públicas do método.
 
 ## Cobertura prevista
@@ -35,7 +41,7 @@ Marco em que cada tecnologia está prevista para entrar. É previsão, não comp
 
 | Item | Entra em | Condição |
 |---|---|---|
-| Camadas bronze, prata e ouro com DuckDB e Polars | Spec 0.3.0, com os primeiros dados reais | Spec própria |
+| Camadas bronze, prata e ouro com DuckDB e Polars | Quando uma spec consultar muitas sessões de uma vez, como na calibração do desgaste de pneu | Spec própria. Avaliado na 0.3.0 e adiado, com cerca de 2 MB de dados |
 | ONNX para rodar o piloto virtual no navegador | Marco 1, spec 0.6.0 | Spec própria, conforme a ADR 0004 |
 | Ray | Marco 3 | Medição que mostre a máquina local insuficiente, conforme a ADR 0009 |
 | Comentarista com LangGraph | Depois do Marco 3 | Spec própria |
