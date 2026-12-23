@@ -7,7 +7,7 @@ import { labelPositions } from "../model/strip-labels";
 import { useElementSize } from "./use-element-size";
 
 const WINDOW_METERS = 100;
-const LABEL_GAP = 16;
+const LABEL_GAP_SHARE = 0.8;
 
 export function CarStrip({ race, rival }: { race: Race; rival: number }) {
   const t = useTranslations("Track.playback");
@@ -17,6 +17,7 @@ export function CarStrip({ race, rival }: { race: Race; rival: number }) {
   const { ref, size } = useElementSize<HTMLDivElement>();
 
   useEffect(() => {
+    const labelGap = (cars.current[0]?.querySelector("b")?.offsetWidth ?? 0) * LABEL_GAP_SHARE;
     const update = () => {
       const distances = drivers.map((_, index) => race.distanceOf(index));
       const lead = Math.max(...distances);
@@ -25,7 +26,7 @@ export function CarStrip({ race, rival }: { race: Race; rival: number }) {
         .sort((ahead, behind) => behind.at - ahead.at);
       const labels = labelPositions(
         ordered.map(({ at }) => at),
-        LABEL_GAP,
+        labelGap,
       );
       ordered.forEach(({ at, index }, rank) => {
         const car = cars.current[index];
