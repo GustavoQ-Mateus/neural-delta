@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 
 @dataclass(frozen=True)
@@ -34,8 +34,12 @@ class FakeServer:
         return waiting.pop(0) if len(waiting) > 1 else waiting[0]
 
 
-def reply_name(path: str) -> str:
-    last = path.rsplit("/", 1)[-1]
+def reply_name(target: str, replies: dict[str, list[Reply]]) -> str:
+    parts = urlsplit(target)
+    path, last = parts.path, parts.path.rsplit("/", 1)[-1]
+    of_car = f"{last}:{parse_qs(parts.query).get('driver_number', [''])[0]}"
+    if of_car in replies:
+        return of_car
     if path.startswith("/track/tracks/"):
         return "centerline"
     if path.startswith("/track/racelines/"):
@@ -48,7 +52,7 @@ def _handler(server: FakeServer) -> type[BaseHTTPRequestHandler]:
         def do_GET(self) -> None:
             server.requests.append(self.path)
             server.user_agents.append(self.headers.get("User-Agent", ""))
-            reply = server.next_reply(reply_name(urlsplit(self.path).path))
+            reply = server.next_reply(reply_name(self.path, server.replies))
             time.sleep(reply.delay_seconds)
             try:
                 self.send_response(reply.status)

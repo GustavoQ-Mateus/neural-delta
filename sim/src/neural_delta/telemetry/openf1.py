@@ -51,6 +51,7 @@ class RaceControlRow(Row):
 
 
 class CarDataRow(Row):
+    driver_number: int
     date: AwareDatetime
     speed: Annotated[float, Field(ge=0, le=MAXIMUM_SPEED_KMH)]
     throttle: Annotated[float, Field(ge=0, le=MAXIMUM_PERCENT)]
@@ -59,6 +60,7 @@ class CarDataRow(Row):
 
 
 class LocationRow(Row):
+    driver_number: int
     date: AwareDatetime
     x: Decimeters
     y: Decimeters

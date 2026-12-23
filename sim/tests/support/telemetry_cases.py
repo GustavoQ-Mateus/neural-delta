@@ -8,7 +8,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from neural_delta.platform.data_manifest import add_file
-from neural_delta.telemetry.sources import Event, session_files, track_files
+from neural_delta.telemetry.sources import Event, comparison_files, session_files, track_files
 
 DRIVER_NUMBER = 77
 RIVAL_NUMBER = 88
@@ -96,9 +96,9 @@ def sample_times(first: float) -> FloatArray:
     return np.arange(first, LAP_TIME + PADDING_SECONDS, SAMPLE_SECONDS)
 
 
-def car_data_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+def car_data_rows(times: FloatArray | None = None, pace: float = 1.0) -> list[dict[str, Any]]:
     times = sample_times(-PADDING_SECONDS) if times is None else times
-    speeds = speed_at(np.interp(times, TIMES, DISTANCES)) * 3.6
+    speeds = speed_at(np.interp(times * pace, TIMES, DISTANCES)) * 3.6 * pace
     return [
         {
             "date": stamp(float(time)),
@@ -115,9 +115,9 @@ def car_data_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
     ]
 
 
-def location_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+def location_rows(times: FloatArray | None = None, pace: float = 1.0) -> list[dict[str, Any]]:
     times = sample_times(-PADDING_SECONDS + LOCATION_LAG_SECONDS) if times is None else times
-    along = FINISH_LINE + np.interp(times, TIMES, DISTANCES)
+    along = FINISH_LINE + np.interp(times * pace, TIMES, DISTANCES)
     decimeters = np.round(car_position(position_at(along)) * 10).astype(int)
     return [
         {
@@ -130,6 +130,28 @@ def location_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
         }
         for time, (x, y) in zip(times, decimeters, strict=True)
     ]
+
+
+RIVAL_LAP_TIME = round(LAP_TIME + 1, 3)
+RIVAL_PACE = LAP_TIME / RIVAL_LAP_TIME
+
+
+def rival_times(first: float) -> FloatArray:
+    return np.arange(first, RIVAL_LAP_TIME + PADDING_SECONDS, SAMPLE_SECONDS)
+
+
+def of_rival(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [row | {"driver_number": RIVAL_NUMBER} for row in rows]
+
+
+def rival_car_data_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+    times = rival_times(-PADDING_SECONDS) if times is None else times
+    return of_rival(car_data_rows(times, RIVAL_PACE))
+
+
+def rival_location_rows(times: FloatArray | None = None) -> list[dict[str, Any]]:
+    times = rival_times(-PADDING_SECONDS + LOCATION_LAG_SECONDS) if times is None else times
+    return of_rival(location_rows(times, RIVAL_PACE))
 
 
 def lap_row(number: int, driver: int, duration: float | None, **changes: Any) -> dict[str, Any]:
@@ -199,7 +221,7 @@ class SyntheticSession:
         default_factory=lambda: [
             lap_row(3, DRIVER_NUMBER, LAP_TIME + 2),
             lap_row(LAP_NUMBER, DRIVER_NUMBER, LAP_TIME),
-            lap_row(5, RIVAL_NUMBER, LAP_TIME + 1),
+            lap_row(5, RIVAL_NUMBER, RIVAL_LAP_TIME),
         ]
     )
     stints: list[dict[str, Any]] = field(
@@ -211,6 +233,8 @@ class SyntheticSession:
     weather: list[dict[str, Any]] = field(default_factory=lambda: [weather_row()])
     car_data: list[dict[str, Any]] = field(default_factory=car_data_rows)
     location: list[dict[str, Any]] = field(default_factory=location_rows)
+    rival_car_data: list[dict[str, Any]] = field(default_factory=rival_car_data_rows)
+    rival_location: list[dict[str, Any]] = field(default_factory=rival_location_rows)
 
     def files(self) -> dict[str, bytes]:
         return {
@@ -222,12 +246,15 @@ class SyntheticSession:
             "race_control": as_json(self.race_control),
             "car_data": as_json(self.car_data),
             "location": as_json(self.location),
+            "car_data_rank_2": as_json(self.rival_car_data),
+            "location_rank_2": as_json(self.rival_location),
         }
 
 
 def store_session(data_dir: Path, session: SyntheticSession) -> None:
     track, files = track_files(EVENT), session_files(EVENT)
     content = session.files()
+    rival = comparison_files(EVENT)[0]
     paths = {
         "centerline": track.centerline,
         "raceline": track.raceline,
@@ -237,6 +264,8 @@ def store_session(data_dir: Path, session: SyntheticSession) -> None:
         "race_control": files.race_control,
         "car_data": files.car_data,
         "location": files.location,
+        "car_data_rank_2": rival.car_data,
+        "location_rank_2": rival.location,
     }
     for name, path in paths.items():
         target = data_dir / path

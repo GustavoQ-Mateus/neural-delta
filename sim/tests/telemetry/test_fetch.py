@@ -13,6 +13,7 @@ from telemetry_cases import (
     DRIVER_NUMBER,
     EVENT,
     LAP_TIME,
+    RIVAL_NUMBER,
     SyntheticSession,
     lap_row,
     race_control_row,
@@ -24,10 +25,13 @@ from neural_delta.platform.logs import configure_logging
 from neural_delta.telemetry.download import Downloader, DownloadError, DownloadPolicy
 from neural_delta.telemetry.fetch import AlteredFileError, fetch_event
 from neural_delta.telemetry.selection import SelectionError
-from neural_delta.telemetry.sources import Endpoints
+from neural_delta.telemetry.sources import Endpoints, Event
 
 SCHEMA_PATH = Path(__file__).parents[3] / "docs" / "contratos" / "data-manifest.schema.json"
-NAMES = ("centerline", "raceline", "laps", "stints", "weather", "race_control", "car_data", "location")
+SESSION_NAMES = ("laps", "stints", "weather", "race_control")
+LAP_NAMES = ("car_data", "location", "car_data_rank_2", "location_rank_2")
+NAMES = ("centerline", "raceline", *SESSION_NAMES, *LAP_NAMES)
+RIVAL_KEYS = {"car_data_rank_2": f"car_data:{RIVAL_NUMBER}", "location_rank_2": f"location:{RIVAL_NUMBER}"}
 
 
 @pytest.fixture
@@ -40,7 +44,14 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeServer]:
 
 def serve_session(server: FakeServer, session: SyntheticSession) -> None:
     for name, content in session.files().items():
-        server.serve(name, Reply(body=content))
+        server.serve(RIVAL_KEYS.get(name, name), Reply(body=content))
+
+
+def lap_requests(server: FakeServer) -> list[tuple[str, str]]:
+    queries = [(urlsplit(path), dict(parse_qsl(urlsplit(path).query))) for path in server.requests]
+    return [
+        (parts.path.rsplit("/", 1)[-1], query["driver_number"]) for parts, query in queries if "driver_number" in query
+    ]
 
 
 class FakeClock:
@@ -68,10 +79,22 @@ def run_fetch(
     clock: FakeClock | None = None,
     **changes: Any,
 ) -> None:
+    run_fetch_of(EVENT, server, data_dir, force=force, clock=clock, **changes)
+
+
+def run_fetch_of(
+    event: Event,
+    server: FakeServer,
+    data_dir: Path,
+    *,
+    force: bool = False,
+    clock: FakeClock | None = None,
+    **changes: Any,
+) -> None:
     clock = clock or FakeClock()
     fetch_event(
         data_dir,
-        EVENT,
+        event,
         endpoints=Endpoints(racetrack=f"{server.url}/track", openf1=f"{server.url}/v1"),
         downloader=Downloader(policy_for(server, **changes), clock=clock, sleep=clock.sleep, jitter=lambda: 0.0),
         force=force,
@@ -116,11 +139,12 @@ def test_every_file_is_stored_as_it_came_with_its_origin_in_the_manifest(server:
 def test_lap_is_requested_with_five_seconds_on_each_side(server: FakeServer, data_dir: Path) -> None:
     run_fetch(server, data_dir)
 
-    query = dict(parse_qsl(urlsplit(server.requests[-1]).query))
+    of_reference = next(path for path in server.requests if urlsplit(path).path == "/v1/car_data")
+    query = dict(parse_qsl(urlsplit(of_reference).query))
     assert query["driver_number"] == str(DRIVER_NUMBER)
     assert query["date>"] == "2026-11-06T19:26:44.306000+00:00"
-    assert unquote(server.requests[-1]).count("+00:00") == 2
-    assert "%2B00" in server.requests[-1]
+    assert unquote(of_reference).count("+00:00") == 2
+    assert "%2B00" in of_reference
     assert set(server.user_agents) == {"data-fetch/1.0"}
 
 
@@ -305,7 +329,12 @@ def test_faster_deleted_lap_and_faster_wet_lap_are_not_chosen(server: FakeServer
 
     run_fetch(server, data_dir)
 
-    assert f"driver_number={DRIVER_NUMBER}&" in server.requests[-1]
+    assert lap_requests(server) == [
+        ("car_data", str(DRIVER_NUMBER)),
+        ("location", str(DRIVER_NUMBER)),
+        ("car_data", str(RIVAL_NUMBER)),
+        ("location", str(RIVAL_NUMBER)),
+    ]
 
 
 def test_lap_other_than_the_one_named_in_the_spec_is_refused(server: FakeServer, data_dir: Path) -> None:
@@ -316,4 +345,38 @@ def test_lap_other_than_the_one_named_in_the_spec_is_refused(server: FakeServer,
     with pytest.raises(SelectionError, match="lap 9"):
         run_fetch(server, data_dir)
 
-    assert stored_files(data_dir) == set(NAMES) - {"car_data", "location"}
+    assert stored_files(data_dir) == set(NAMES) - set(LAP_NAMES)
+
+
+def test_upgrade_requests_only_the_files_of_the_other_cars(server: FakeServer, data_dir: Path) -> None:
+    run_fetch(server, data_dir)
+    for name in ("car_data_rank_2", "location_rank_2"):
+        (data_dir / manifest_entries(data_dir)[name]["path"]).unlink()
+    server.requests.clear()
+
+    run_fetch(server, data_dir)
+
+    assert lap_requests(server) == [("car_data", str(RIVAL_NUMBER)), ("location", str(RIVAL_NUMBER))]
+    assert len(server.requests) == 2
+
+
+def test_only_the_best_lap_of_each_of_the_fastest_cars_is_requested(server: FakeServer, data_dir: Path) -> None:
+    session = SyntheticSession()
+    session.laps += [lap_row(8, RIVAL_NUMBER, LAP_TIME + 4), lap_row(2, 55, LAP_TIME + 6)]
+    session.stints += [stint_row(55, "HARD")]
+    serve_session(server, session)
+
+    run_fetch_of(replace(EVENT, compared_cars=2), server, data_dir)
+
+    assert [car for _, car in lap_requests(server)] == [str(DRIVER_NUMBER)] * 2 + [str(RIVAL_NUMBER)] * 2
+
+
+def test_rows_of_another_car_are_refused_without_naming_it(server: FakeServer, data_dir: Path) -> None:
+    server.serve(f"location:{RIVAL_NUMBER}", Reply(body=SyntheticSession().files()["location"]))
+
+    with pytest.raises(DownloadError) as raised:
+        run_fetch(server, data_dir)
+
+    assert raised.value.code == "malformed_response"
+    assert str(DRIVER_NUMBER) not in str(raised.value) and str(RIVAL_NUMBER) not in str(raised.value)
+    assert stored_files(data_dir) == set(NAMES) - {"location_rank_2"}
