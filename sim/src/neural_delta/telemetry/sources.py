@@ -26,6 +26,7 @@ class Event:
     track_file: str
     expected_lap_number: int
     expected_lap_time: float
+    compared_cars: int = 8
 
     @property
     def directory(self) -> str:
@@ -65,6 +66,22 @@ class SessionFiles:
     race_control: str
     car_data: str
     location: str
+
+
+@dataclass(frozen=True, slots=True)
+class LapFiles:
+    car_data: str
+    location: str
+
+
+def comparison_files(event: Event) -> tuple[LapFiles, ...]:
+    return tuple(
+        LapFiles(
+            car_data=f"{event.directory}/car_data_rank_{rank}.json",
+            location=f"{event.directory}/location_rank_{rank}.json",
+        )
+        for rank in range(2, event.compared_cars + 1)
+    )
 
 
 def track_files(event: Event) -> TrackFiles:

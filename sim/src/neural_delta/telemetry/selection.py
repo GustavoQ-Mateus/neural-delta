@@ -1,5 +1,5 @@
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -63,6 +63,38 @@ def select_reference_lap(
     stints: Sequence[StintRow],
     messages: Sequence[RaceControlRow],
 ) -> SelectedLap:
+    for lap, compound in _timed_dry_laps(laps, stints, messages):
+        return _complete(lap, compound)
+    raise SelectionError("the session has no timed lap on dry tyres that was not deleted")
+
+
+def select_fastest_laps(
+    event: Event,
+    laps: Sequence[LapRow],
+    stints: Sequence[StintRow],
+    messages: Sequence[RaceControlRow],
+) -> tuple[SelectedLap, ...]:
+    reference = select_expected_lap(event, laps, stints, messages)
+    best: dict[int, tuple[LapRow, str]] = {}
+    for lap, compound in _timed_dry_laps(laps, stints, messages):
+        best.setdefault(lap.driver_number, (lap, compound))
+    others = [found for car, found in best.items() if car != reference.driver_number]
+    compared = enumerate(others[: event.compared_cars - 1], start=2)
+    return (reference, *(_compared(position, *found) for position, found in compared))
+
+
+def _compared(position: int, lap: LapRow, compound: str) -> SelectedLap:
+    try:
+        return _complete(lap, compound)
+    except SelectionError as error:
+        raise SelectionError(f"position {position} in the order: {error.reason}") from None
+
+
+def _timed_dry_laps(
+    laps: Sequence[LapRow],
+    stints: Sequence[StintRow],
+    messages: Sequence[RaceControlRow],
+) -> Iterator[tuple[LapRow, str]]:
     deleted = deleted_laps(messages)
     candidates = sorted(
         (lap for lap in laps if lap.lap_duration is not None and not lap.is_pit_out_lap),
@@ -70,10 +102,9 @@ def select_reference_lap(
     )
     for lap in candidates:
         compound = _compound(lap, stints)
-        if (lap.driver_number, lap.lap_number) in deleted or compound not in DRY_COMPOUNDS:
+        if (lap.driver_number, lap.lap_number) in deleted or compound is None or compound not in DRY_COMPOUNDS:
             continue
-        return _complete(lap, compound)
-    raise SelectionError("the session has no timed lap on dry tyres that was not deleted")
+        yield lap, compound
 
 
 def _compound(lap: LapRow, stints: Sequence[StintRow]) -> str | None:
@@ -87,7 +118,7 @@ def _complete(lap: LapRow, compound: str) -> SelectedLap:
     sectors = (lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3)
     first, second, third = sectors
     if lap.date_start is None or lap.lap_duration is None or first is None or second is None or third is None:
-        raise SelectionError("the fastest dry lap has no start time or no sector times")
+        raise SelectionError("a chosen dry lap has no start time or no sector times")
     return SelectedLap(
         driver_number=lap.driver_number,
         lap_number=lap.lap_number,
