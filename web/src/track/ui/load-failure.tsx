@@ -1,10 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { LapProblem } from "../data/load-lap";
+import type { LoadProblem } from "../data/fetch-json";
 
 type LoadFailureProps = {
-  problem: Exclude<LapProblem, "missing">;
+  problem: Exclude<LoadProblem, "missing">;
   onRetry: () => void;
 };
 

@@ -8,7 +8,7 @@ type Loop = { points: Point[]; distances: number[]; length: number };
 
 const MARK = "TEST FIXTURE, synthetic data, not a real track or lap";
 const ZERO_HASH = "0".repeat(64);
-const SHAPE_RADIUS = 420;
+const SHAPE_RADIUS = 516;
 const SHAPE_STRETCH = 1.25;
 const SHAPE_POINTS = 4000;
 const CENTERLINE_STEP = 5;
