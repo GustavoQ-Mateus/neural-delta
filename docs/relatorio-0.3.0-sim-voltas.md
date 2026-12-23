@@ -115,7 +115,7 @@ Somando como estimativa: cerca de 0,11 s em 380 m e 0,15 s em 2367 e 2777 m, com
 ## Verificação
 No código do commit `77dd097`, o mesmo de `f0de739`: `uv sync --locked`, `ruff check`, `ruff format --check`, `pyright` sem erros e `pytest` com 487 aprovados e 1 aviso.
 
-Um teste, `test_export_writes_the_web_file_in_the_repository_and_logs_the_quality`, falhou uma vez numa rodada parcial. Não se repetiu em seis execuções do arquivo dele, na mesma rodada parcial refeita nem na suíte completa. A saída daquela vez não foi guardada, então a causa não é conhecida. Uma causa possível, não confirmada: a consulta ao `git` em `platform/provenance.py` tem tempo limite, e quando ele estoura o comando recusa a exportação.
+**Teste instável, corrigido.** `test_export_writes_the_web_file_in_the_repository_and_logs_the_quality` falhou uma vez numa rodada parcial. A causa, achada pela orquestradora: ele procurava o número do carro no evento de log inteiro, com o carimbo de hora, e os microssegundos contêm "77" em cerca de 1 a cada 22 execuções. O teste já estava assim na `main`. O teste da volta recusada tinha o mesmo defeito com "88". Os dois agora fixam um carimbo com os dois números, falharam com ele antes da correção e afirmam os campos e valores esperados sem o carimbo. Os outros testes de identidade só olham textos sem hora nem valor que mude entre execuções.
 
 ## Revisão antes do PR
 `/code-review medium` sobre `origin/main...HEAD`, com oito apontamentos.
@@ -129,7 +129,7 @@ Um teste, `test_export_writes_the_web_file_in_the_repository_and_logs_the_qualit
 | Volta incompleta de um carro de comparação saía no log como volta de referência | Corrigido: o log é `lap_selection_refused` e diz a posição na ordem |
 | Relatório descrevia o método antigo | Corrigido neste documento |
 | `session.json` antigo apagado antes de o `lap.json` ser escrito | Descartado: a ordem garante que ele nunca fique ao lado de um `lap.json` novo, mesmo com o processo interrompido, e o arquivo se recria com o comando |
-| Uma amostra de posição que salta para a frente desloca o instante de partida sem recusar a volta | **Aberto**, depende de decisão. Ver as pendências |
+| Uma amostra de posição que salta para a frente desloca o instante de partida sem recusar a volta | Não corrigido, por decisão da orquestradora. Ver os limites conhecidos |
 
 ## Linhas para `docs/referencias.md`
 | Item | Onde | Link | Licença | Consulta |
@@ -145,5 +145,6 @@ Um teste, `test_export_writes_the_web_file_in_the_repository_and_logs_the_qualit
 - CI no Linux e imagem Docker, porque não houve push.
 - A tela da `web` com o `session.json` real.
 
-## Pendências para a orquestradora
-- **Salto de posição para a frente.** As amostras boas seguintes são descartadas como se não avançassem, e uma passagem pela linha pode ser interpolada até o ponto errado. Só o log mostra. Proposta: recusar a volta quando as duas estimativas do instante de partida discordarem mais de 0,25 s. No dado real a maior discordância é de 0,116 s. É uma regra de recusa que a spec não tem, por isso não foi criada. Não afeta o `session.json` gerado: de B a G não há amostra descartada, e a única de H está em 59 s, longe das duas passagens pela linha.
+## Limites conhecidos
+- **Salto de posição para a frente.** As amostras boas seguintes são descartadas como se não avançassem, e uma passagem pela linha pode ser interpolada até o ponto errado. O comando não recusa a volta. O log mostra a discordância entre as duas estimativas do instante de partida e a contagem de amostras descartadas. Não afeta o `session.json` gerado: de B a G não há amostra descartada, e a única de H está em 59 s, longe das duas passagens pela linha.
+- Proposta para quando entrar outra sessão: recusar a volta quando as duas estimativas discordarem mais de 0,25 s. No dado atual a maior discordância é de 0,116 s. A regra não foi criada porque há um conjunto de dados só e as oito voltas foram conferidas.
