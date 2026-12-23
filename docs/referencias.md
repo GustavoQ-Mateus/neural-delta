@@ -22,8 +22,11 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | OpenStreetMap | Spec 0.3.0, origem das linhas centrais do racetrack-database | https://www.openstreetmap.org/copyright | ODbL, com crédito | 2026-12-23 |
 | TracingInsights, telemetria de 2026 | ADR 0012, conferência da posição processada pelo FastF1. Só consulta | https://github.com/TracingInsights/2026 | Apache-2.0 | 2026-12-23 |
 | Recharts 3.11.3 | Spec 0.3.0, gráficos da página da pista | https://recharts.github.io/ | MIT | 2026-12-23 |
-| Radix Primitives, `@radix-ui/react-slider` 1.7.1 e `@radix-ui/react-checkbox` 1.4.6 | Spec 0.3.0, controles da página da pista | https://www.radix-ui.com/primitives | MIT | 2026-12-23 |
+| Radix Primitives, `@radix-ui/react-slider` 1.7.1 e `@radix-ui/react-switch` 1.4.6 | Spec 0.3.0, controles da página da pista | https://www.radix-ui.com/primitives | MIT | 2026-12-23 |
 | Lucide, `lucide-react` 1.96.0 | Spec 0.3.0, ícones da página da pista | https://lucide.dev/ | ISC | 2026-12-23 |
+| Saira 5.3.1, por `@fontsource-variable/saira` | Spec 0.3.0, fonte da página da pista | https://github.com/Omnibus-Type/Saira | OFL-1.1 | 2026-12-23 |
+| PlanetF1, zonas de Interlagos em 2026 | Spec 0.3.0 e roadmap, zonas de aerodinâmica ativa e pontos da ultrapassagem, aproximados | https://www.planetf1.com/news/fia-brazilian-grand-prix-2026-interlagos | Matéria publicada, só citação | 2026-12-23 |
+| Sportscape Magazine, mapa de Interlagos em 2026 | Mesmo uso, segunda fonte | https://www.sportscapemagazine.com/blog/2026-sao-paulo-gp-track-map-reveals-two-straight-mode-zones-at-interlagos | Matéria publicada, só citação | 2026-12-23 |
 | three.js | ADR 0005 | https://threejs.org/docs/ | MIT | 2026-12-08 |
 | Next.js 16.5.1, exportação estática | ADR 0005, `web/` | https://nextjs.org/docs/app/guides/static-exports | MIT | 2026-12-08 |
 | GitHub Pages | ADR 0005, hospedagem | https://docs.github.com/pages | Termos do GitHub | 2026-12-08 |
