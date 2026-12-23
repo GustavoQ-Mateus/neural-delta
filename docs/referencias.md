@@ -4,8 +4,8 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 
 | Item | Onde é usado | Referência pública | Licença | Consultado em |
 |---|---|---|---|---|
-| FIA 2026 F1 Regulations, Section C [Technical], Issue 21, 19/10/2026 | ADR 0007 e 0008. Art. C2.1, C2.3, C3.5, C3.10, C3.10.10, C3.11, C3.11.6, C4.1, C4.2, C10.7 e Apêndice C2, itens 1.6, 22 e 30 | https://www.fia.com/regulation/category/110 | Direitos reservados da FIA. Só citação, PDF fora do repositório | 2026-12-08 |
-| FIA 2026 F1 Regulations, Section B [Sporting], Issue 09, 01/10/2026 | ADR 0008, marcos de corrida | https://www.fia.com/regulation/category/110 | Direitos reservados da FIA. Só citação | 2026-12-08 |
+| FIA 2026 F1 Regulations, Section C [Technical], Issue 21, 19/10/2026 | ADR 0007 e 0008. Art. C2.1, C2.3, C3.5, C3.10, C3.10.10, C3.11, C3.11.6, C4.1, C4.2, C5.2, C10.7 e Apêndice C2, itens 1.6, 22 e 30 | https://www.fia.com/regulation/category/110 | Direitos reservados da FIA. Só citação, PDF fora do repositório | 2026-12-08 |
+| FIA 2026 F1 Regulations, Section B [Sporting], Issue 09, 01/10/2026 | ADR 0008, marcos de corrida. Roadmap, art. B7.1 e B7.2, asas ajustáveis e `Overtake` | https://www.fia.com/regulation/category/110 | Direitos reservados da FIA. Só citação | 2026-12-08 |
 | FIA 2027 F1 Regulations, Section C [Technical], Issue 04, 19/10/2026 | ADR 0008, só consulta. Art. C5.2, limite do ERS-K | https://www.fia.com/regulation/category/110 | Direitos reservados da FIA. Só citação | 2026-12-08 |
 | Arquitetura hexagonal, Alistair Cockburn | ADR 0001 | https://alistair.cockburn.us/hexagonal-architecture/ | Artigo público | 2026-12-08 |
 | JSON Schema | ADR 0001, contratos de arquivo | https://json-schema.org/ | Especificação aberta | 2026-12-08 |
@@ -21,6 +21,9 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | racetrack-database, TU Munique, commit `e59595d` | Spec 0.3.0, linha central, larguras e linha de curvatura mínima de Interlagos | https://github.com/TUMFTM/racetrack-database | LGPL-3.0 | 2026-12-23 |
 | OpenStreetMap | Spec 0.3.0, origem das linhas centrais do racetrack-database | https://www.openstreetmap.org/copyright | ODbL, com crédito | 2026-12-23 |
 | TracingInsights, telemetria de 2026 | ADR 0012, conferência da posição processada pelo FastF1. Só consulta | https://github.com/TracingInsights/2026 | Apache-2.0 | 2026-12-23 |
+| Recharts 3.11.3 | Spec 0.3.0, gráficos da página da pista | https://recharts.github.io/ | MIT | 2026-12-23 |
+| Radix Primitives, `@radix-ui/react-slider` 1.7.1 e `@radix-ui/react-checkbox` 1.4.6 | Spec 0.3.0, controles da página da pista | https://www.radix-ui.com/primitives | MIT | 2026-12-23 |
+| Lucide, `lucide-react` 1.96.0 | Spec 0.3.0, ícones da página da pista | https://lucide.dev/ | ISC | 2026-12-23 |
 | three.js | ADR 0005 | https://threejs.org/docs/ | MIT | 2026-12-08 |
 | Next.js 16.5.1, exportação estática | ADR 0005, `web/` | https://nextjs.org/docs/app/guides/static-exports | MIT | 2026-12-08 |
 | GitHub Pages | ADR 0005, hospedagem | https://docs.github.com/pages | Termos do GitHub | 2026-12-08 |

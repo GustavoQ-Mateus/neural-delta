@@ -1,7 +1,7 @@
 # Spec v0.3.0, Interlagos real
 
 Status: Aprovada
-Classificação: Agrupa, com a 0.4.0
+Classificação: Agrupa, com a 0.5.0
 Data: 2026-12-23
 
 ## Objetivo
@@ -33,7 +33,7 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
 2. **Pista no contexto `track`.** `Track` com linha central, bordas, largura, distância e curvatura, só com NumPy e sem I/O. A leitura do CSV fica no contexto `telemetry`.
 3. **Volta de referência**, `ReferenceLap`, no contexto `telemetry`.
    - É a volta seca mais rápida do evento: treino livre 2, volta 13 do carro 12, 70,763 s, pneu macio. Não foi anulada pela direção de prova.
-   - Combustível, modo de motor e vácuo são desconhecidos, e isso vai escrito onde a volta aparece.
+   - A fonte não informa combustível, modo de motor nem vácuo. A página diz numa frase o que é medido e o que não é, sem seção própria. A simulação deles fica para as próximas specs, conforme o roadmap.
    - A posição alinha a volta à pista por rotação e translação, com escala 1. A distância zero é a linha de chegada, dada pelo início da volta na cronometragem.
    - `distance` é a posição ao longo da linha central, como no glossário. Cada amostra é projetada na linha central, e a posição bruta alinhada nunca sai do contexto `telemetry`.
    - Velocidade interpolada de forma linear na distância. Falha acima de 0,5 s é marcada como interpolada, e acima de 1,0 s a volta é recusada.
@@ -45,7 +45,9 @@ Consulta de 2026-12-23, com os dados baixados só numa pasta temporária.
    - Resultado registrado no MLflow.
 5. **Exportação para a web**, por `neural-delta track export`, no contrato novo `docs/contratos/track-lap.schema.json`, em `web/public/track/lap.json`. O arquivo deriva de dado de terceiro, então fica fora do git.
 6. **Página `/[locale]/track/`.**
-   - Pista em escala, vista de cima, em SVG, com as bordas e a linha central colorida pela velocidade medida em cada distância.
+   - Pista em escala, vista de cima, em SVG, com as bordas e a linha central colorida pela velocidade medida em cada distância, em escala de calor: verde na mais lenta, amarelo no meio e vermelho na mais rápida.
+   - Os três setores aparecem como linhas finas ao lado da pista, com S1, S2 e S3 escritos. A fonte dá só o tempo de cada setor, então a posição da divisa é calculada pelo tempo acumulado a partir da velocidade, e a página diz que ela é aproximada.
+   - Gráficos, controle deslizante, caixa de seleção e ícones vêm de bibliotecas de componentes, conforme as dependências novas. O mapa continua em SVG próprio, porque a forma da pista não é um gráfico pronto.
    - Gráfico de velocidade, acelerador e freio pela distância, ligado ao mapa: apontar um lugar mostra o mesmo ponto no outro, também pelo teclado.
    - Linha de curvatura mínima opcional, com o rótulo de calculada.
    - Estados de carregando, erro, sucesso e dado ausente, que explica qual comando rodar.
@@ -82,7 +84,18 @@ Entram neste mesmo PR, depois da aprovação do autor.
 | `docs/referencias.md` | OpenF1, racetrack-database, OpenStreetMap e TracingInsights |
 
 ## Dependências novas
-Nenhuma. O download usa a biblioteca padrão, o alinhamento usa o SciPy, já presente e permitido fora do domínio, e o mapa e o gráfico são SVG.
+Na `sim`, nenhuma. O download usa a biblioteca padrão, e o alinhamento usa o SciPy, já presente e permitido fora do domínio.
+
+Na `web`, por decisão do autor em 2026-12-23, para não manter gráfico e controle próprios:
+
+| Biblioteca | Para quê | Licença |
+|---|---|---|
+| `recharts` 3.11.3 | Gráficos de velocidade, acelerador e freio, com o cursor ligado ao mapa | MIT |
+| `@radix-ui/react-slider` 1.7.1 | Controle do ponto da volta | MIT |
+| `@radix-ui/react-checkbox` 1.4.6 | Mostrar a linha calculada | MIT |
+| `lucide-react` 1.96.0 | Ícones | ISC |
+
+As quatro aceitam o React 19. Elas acrescentam JavaScript à página, então entram só na rota da pista, e o relatório traz o tamanho dela depois do build.
 
 | Fonte de dados | Para quê | Licença |
 |---|---|---|
@@ -94,6 +107,13 @@ Tomadas pelo autor em 2026-12-23:
 - A velocidade e os pedais reais ao longo da pista entram no lugar do traçado real, o que muda a comparação do Marco 1.
 - OpenF1 como fonte, com teste do FastF1 a partir de março de 2027.
 - A volta de referência é a de 70,763 s do treino livre 2.
+
+Acrescentadas pelo autor em 2026-12-23, depois do protótipo da página:
+- Sem post próprio. Sai no post da 0.5.0, junto com a 0.4.0.
+- Bibliotecas de componentes para gráficos, controles e ícones.
+- Escala de calor, de verde a vermelho, no lugar da azul.
+- Setores marcados no mapa por linhas finas ao lado da pista.
+- Combustível, energia, ultrapassagem e posição lateral serão simulados a partir da 0.4.0.
 
 ## Critérios de aceite
 Os critérios com dado real rodam na máquina do autor, com o resultado no changelog. O CI usa só dado sintético.
@@ -114,9 +134,10 @@ Os critérios com dado real rodam na máquina do autor, com o resultado no chang
 | CA-12 | Nenhum arquivo em `data/` ou `web/public/track/` está rastreado pelo git | Teste do pytest |
 | CA-13 | A página mostra a pista em escala, a volta e o gráfico ligados, em português e inglês, claro e escuro, com o dado real | Prints no navegador, em desktop e celular. Print que for para `docs/midia/` leva os créditos visíveis e segue a licença das fontes, não a MIT |
 | CA-14 | Sem o arquivo, a página explica qual comando rodar. Com arquivo inválido, mostra erro. O build passa nos dois casos | Vitest, navegador e CI |
-| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e a velocidade não depende só da cor. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
+| CA-15 | O ponto selecionado se move pelo teclado, com valor lido por leitor de tela, e a velocidade não depende só da cor: o mapa traz os valores em km/h, porque verde e vermelho se confundem no daltonismo. Sem violação na auditoria automática WCAG 2.2 AA | Auditoria e revisão manual |
 | CA-16 | A linha calculada, a posição lateral ausente e os créditos aparecem escritos na página | Navegador e teste das chaves de tradução |
 | CA-17 | `track` não importa I/O, rede nem SciPy | Teste de arquitetura |
+| CA-18 | O mapa marca os três setores. Numa volta sintética, a divisa calculada fica a no máximo 20 m da divisa conhecida | Vitest e navegador |
 
 A prévia desta spec já mediu, com roteiro descartável: alinhamento de 2,6 m na mediana e 6,5 m no percentil 95, e 4232,9 m pela integral da velocidade. Os limites do CA-07 e do CA-08 partem daí, e a implementação precisa repetir a medida.
 

@@ -32,10 +32,13 @@ Este handoff completa a spec e não a substitui. Se os dois divergirem, ou se al
 - O eixo Y do contrato aponta para cima, e o do SVG, para baixo.
 - Trecho com `interpolated` verdadeiro tem aparência própria no gráfico, explicada na legenda.
 - Velocidade em km/h na tela. O contrato traz m/s.
-- A volta é identificada por pista, sessão, data, pneu e tempo. Combustível, modo de motor e vácuo aparecem como desconhecidos. Nada de nome, equipe ou marca da Fórmula 1.
-- Sem dependência nova.
+- A volta é identificada por pista, sessão, data, pneu e tempo. Uma frase diz que velocidade, marcha e pedais são medidos e que a fonte não informa combustível, modo de motor, vácuo nem posição lateral. Sem seção própria para isso. Nada de nome, equipe ou marca da Fórmula 1.
+- Dependências novas: só as quatro da spec, com versão fixa e lockfile. Confira a API na documentação da versão antes de usar.
+- Cor da velocidade em escala de calor, verde na mais lenta e vermelho na mais rápida, com contorno que separe o amarelo do fundo claro e os valores em km/h no mapa. A linha calculada usa uma cor fora dessa escala.
+- Sem lupa.
+- Divisas dos setores: some o tempo de cada trecho pela velocidade, ajuste a soma ao tempo de volta e ache a distância em que cada tempo de setor se completa. As linhas dos setores são neutras, fora da escala de velocidade.
 
 ## Verificação
 - Em `web/`: `npm ci`, `npx eslint .`, `npx prettier --check .`, `npx tsc --noEmit`, `npx vitest run` e `npx next build`.
-- Critérios deste escopo: CA-11 na parte do Vitest e CA-13 a CA-16.
+- Critérios deste escopo: CA-11 na parte do Vitest e CA-13 a CA-16 e CA-18.
 - Print que for para `docs/midia/` leva os créditos visíveis. O material segue a licença das fontes, e isso vai escrito no relatório para a orquestradora levar ao README.
