@@ -121,7 +121,7 @@ O carro atual tem CL·A de 0,39 m² no modo de curva. Carro de fórmula real de 
 | 250 km/h | 1040 N | 11934 N | 7848 N |
 | 300 km/h | 1497 N | 17185 N | 7848 N |
 
-- **Curvas: não serve ainda.** Nas cinco curvas feitas entre 228 e 250 km/h na volta real, o carro do projeto pediria do pneu um atrito de 2,3 a 4,4. Com a carga de referência, pediria de 1,0 a 2,2. É estimativa, porque usa a curvatura da linha calculada, e não o traçado do piloto.
+- **Curvas: não serve ainda.** Nas quatro curvas feitas entre 228 e 250 km/h na volta real, o carro do projeto pediria do pneu um atrito de 2,3 a 4,4. Com a carga de referência, pediria de 1,0 a 2,2. É estimativa, porque usa a curvatura da linha calculada, e não o traçado do piloto.
 - **Retas: plausível.** O arrasto pede cerca de 414 kW a 332 km/h, a velocidade máxima medida.
 
 O CA-10 refaz essa conta no código, com teste. A correção, por geometria nova com CFD ou por calibração, é decidida em ADR na 0.4.0. Nenhuma rede treina antes disso, porque aprenderia a pilotar um carro sem carga.
