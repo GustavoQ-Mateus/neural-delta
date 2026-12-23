@@ -26,4 +26,8 @@ describe("translation files", () => {
 
     expect(missing).toEqual([]);
   });
+
+  it.each([english, portuguese])("keeps the seconds unit of the charts on the line of its value", (messages) => {
+    expect(messages.Track.data.seconds).toBe("{value}\u00a0s");
+  });
 });
