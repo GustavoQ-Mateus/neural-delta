@@ -5,7 +5,7 @@
 A racing simulator where neural networks drive cars with real physics, learn their own racing line and simulate the next race to predict its result.
 
 ## Status
-Specs 0.2.0 and 0.2.1 delivered the aerodynamic simulation: an own formula car built inside the 2026 regulation limits, CFD on AWS in two active aero modes, a force model for the physics and a 3D scene in the browser. There is no neural network, track or race yet. The plan is in [`docs/roadmap.md`](docs/roadmap.md).
+Specs 0.2.0 and 0.2.1 delivered the aerodynamic simulation: an own formula car built inside the 2026 regulation limits, CFD on AWS in two active aero modes, a force model for the physics and a 3D scene in the browser. Spec 0.3.0 brought Interlagos and real 2026 laps, with a page that shows and compares them. There is no neural network, car driving on the track or race yet. The plan is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Why it exists
 Race predictions usually come from statistics about who starts in front. Neural Delta tries the opposite: simulate the whole weekend with physics calibrated by real telemetry and virtual drivers that learned each real driver's style, then check the prediction against the real race.
@@ -45,6 +45,34 @@ There are no official absolute numbers for 2026. The public targets only give a 
 - **Build the geometry:** `docker compose run --rm sim geometry build`. The official geometry is the one generated in the container, because the files differ between Windows and Linux.
 - **Run the CFD on AWS:** follow the runbook [`docs/operacao/cfd-na-aws.md`](docs/operacao/cfd-na-aws.md). `nd_cloud up` shows the price, estimated time and cost and a ceiling before anything is created, and `nd_cloud leftovers` checks that nothing is left after `destroy`. The three official runs cost about US$ 12 before credits.
 - **Post-process and export the scene:** `neural-delta aero postprocess --bucket-url <url> <folder>...` checks convergence and records each run in MLflow, and `neural-delta aero scene --output <folder> <mode folder>...` writes the scene for the site.
+
+## Interlagos with real laps
+![Interlagos map with the sectors, the lap panel and the table of the eight fastest cars of the session, in the Portuguese version of the page](docs/midia/track-map-pt-BR-dark-desktop.png)
+
+The project downloads the track and the public telemetry of a 2026 practice session, aligns the laps to the track and shows in the browser the fastest dry lap of the weekend, 1:10.763, next to the best laps of the other seven fastest cars of the same session. Drivers appear as Driver A to Driver H.
+
+The page has three views: the **track**, with the map to scale, the sectors and the lap playing, the **times**, with the classification and the tyres used, and the **data**, with speed, time gap, throttle, brake and gear over distance. The interface is provisional, a prototype, and its look will be rethought.
+
+### What is measured and what is computed
+- **Measured:** lap and sector times, speed, throttle, brake on or off, gear, tyres and weather.
+- **Computed:** the time gap in the middle of the lap comes from the measured speed. It is exact at the finish line. At the two sector boundaries the largest error against the official time was 0.083 s, and in slow corners a gap below 0.2 s may not be real.
+- **Approximate:** the sector boundaries on the map and the active aero and overtake zones, which the press describes without giving the metres.
+- **Not in any public source:** the lateral position of the car on the track. That is why the car runs along the middle of the track, and the optional line on the map is the minimum curvature line, which is computed and is not a driver's racing line ([ADR 0012](docs/adr/0012-fonte-da-telemetria.md)).
+
+### Would the project's car keep up with this lap?
+Not yet. In the corner stretches whose most demanding point was taken above 220 km/h, the project's car would need a tyre friction of 2.46 to 4.46, against 0.97 to 2.23 with the downforce of a real formula car. It is an estimate on the high side, because it uses the curvature of the computed line and an assumed mass of 800 kg. On the straight, at 332 km/h, drag takes 414 kW, which is plausible. How to fix the downforce is decided in spec 0.4.0, before any network trains.
+
+### Running it
+The data does not come with the repository. With Python 3.14, uv and `.env` in place, from the repository root:
+
+```
+uv run --project sim neural-delta data fetch interlagos-2026
+uv run --project sim neural-delta track export
+```
+
+The first command downloads 22 files from OpenF1 and the racetrack-database, with no account, and records each one in the manifest with its hash. The second writes `lap.json` and `session.json` to `web/public/track/`, outside git. Then start the site and open http://localhost:3000/en/track. Without these files, the page says which command to run.
+
+The aerodynamic diagnosis runs with `uv run --project sim neural-delta aero demand` and is recorded in MLflow.
 
 ## Repository layout
 | Folder | Content |
@@ -90,7 +118,11 @@ From the repository root, with `.env` in place, the command line runs as `uv run
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Disclaimer
-Unofficial and non-commercial. Drivers, teams and championship use fictional names. Not affiliated with Formula 1, the FIA or any team. Public telemetry is downloaded by script on the user's machine and is never stored in this repository.
+Unofficial and non-commercial. Drivers, teams and championship use fictional names. Not affiliated with Formula 1, the FIA or any team. Public telemetry is downloaded by script on the user's machine and is never stored in this repository. The screenshots of the track page show that data and follow the licences of the sources, described below.
 
 ## License
-MIT, except the CFD case in `cfd/case/`, which is derived from the OpenFOAM motorBike tutorial and is licensed under GPL-3.0-or-later. The CFD runs on an OpenFOAM v2606 release candidate package. Made by Gustavo Queiroz Mateus, [LinkedIn](https://www.linkedin.com/in/gustavo-queiroz-mateus-935255283/).
+MIT, except the CFD case in `cfd/case/`, which is derived from the OpenFOAM motorBike tutorial and is licensed under GPL-3.0-or-later. The CFD runs on an OpenFOAM v2606 release candidate package.
+
+The screenshots `docs/midia/track-*.png` are not MIT either. They show data from [OpenF1](https://openf1.org/) (CC BY-NC-SA 4.0), the [racetrack-database](https://github.com/TUMFTM/racetrack-database) by TU Munich (LGPL-3.0) and [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL 1.0), and follow those licences.
+
+Made by Gustavo Queiroz Mateus, [LinkedIn](https://www.linkedin.com/in/gustavo-queiroz-mateus-935255283/).

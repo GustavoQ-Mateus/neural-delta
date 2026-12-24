@@ -1,6 +1,6 @@
 # Spec v0.3.0, Interlagos real
 
-Status: Aprovada
+Status: Entregue em 2026-12-23
 Classificação: Agrupa, com a 0.5.0
 Data: 2026-12-23
 
@@ -223,3 +223,79 @@ Nenhuma credencial nova.
 - Rodar o download e a exportação na própria máquina para o CA-13, ou autorizar a sessão a rodar.
 
 ## Changelog
+
+Entregue em cinco PRs: #11 e #13 com o código da `sim`, #14 com a página, e #10 e #12 com as mudanças desta spec aprovadas pelo autor durante a implementação. Verificação completa em `docs/relatorio-0.3.0-sim.md`, `docs/relatorio-0.3.0-sim-voltas.md` e `docs/relatorio-0.3.0-web.md`.
+
+**A interface é provisória.** O autor viu a página com o dado real em 2026-12-23 e a aprovou só como protótipo, porque ela parece um painel de monitoramento. O visual vai ser repensado antes da 0.5.0, conforme o roadmap.
+
+### Resultado de cada critério
+Todos passam. Dado real rodado na máquina do autor em 2026-12-23.
+
+| Id | Resultado | Evidência |
+|---|---|---|
+| CA-01 | Passa | 22 arquivos baixados numa pasta vazia, sem conta, com o manifesto válido no contrato. Teste com servidor falso |
+| CA-02 | Passa | A segunda execução manteve os 22 arquivos sem nenhuma requisição. Teste de arquivo alterado recusado com o caminho |
+| CA-03 | Passa | Um teste por falha, com código de saída 7, sem arquivo nem entrada no manifesto |
+| CA-04 | Passa | Círculo de raio 100 m nos dois sentidos, com comprimento, curvatura e largura dentro de 0,5% |
+| CA-05 | Passa | 4304,6 m, maior passo de 5,22 m contando o fechamento, nenhum cruzamento de borda, largura de 8,93 a 17,89 m |
+| CA-06 | Passa | Volta 13 do treino livre 2, 70,763 s, pneu macio, não anulada. Setores de 18,315, 36,460 e 15,988 s, que somam 70,763. Teste com volta anulada mais rápida |
+| CA-07 | Passa | Mediana de 2,58 m e percentil 95 de 6,58 m, com escala 1. Transformação conhecida recuperada com até 0,1 m |
+| CA-08 | Passa | Integral da velocidade de 4232,9 m. Diferença de -1,665% para a linha central, de 4304,6 m, e de -0,004% para a linha calculada, de 4233,1 m |
+| CA-09 | Passa | Testes nos dois canais. No dado real, as maiores falhas são de 0,88 s nos dados do carro e 0,82 s na posição |
+| CA-10 | Passa | Execução `aee2dd543a5b4d6cb92947db9f0e44c3` no MLflow local, com a tabela abaixo. Teste com caso calculado à mão |
+| CA-11 | Passa | `lap.json` real válido no contrato, sem nome, número, sigla nem equipe, no pytest e no Vitest |
+| CA-12 | Passa | Teste do pytest e `git ls-files` vazio nas duas pastas depois da exportação real |
+| CA-13 | Passa, com o celular emulado | Três vistas com o dado real, em português e inglês, claro e escuro, desktop e 390 px. Prints em `docs/midia/track-*.png`, com os créditos visíveis |
+| CA-14 | Passa | Vitest, navegador com arquivo ausente e inválido, e build com e sem o arquivo |
+| CA-15 | Passa, sem leitor de tela real | Teclado com `aria-valuetext`, marca escrita no setor mais rápido e segundo piloto tracejado. Auditoria automática WCAG 2.2 AA sem violação em 30 combinações. O contraste da faixa de trecho interpolado, que a auditoria não mede, está nos limites conhecidos |
+| CA-16 | Passa | Navegador e teste das chaves de tradução |
+| CA-17 | Passa | `import-linter`, com casos que quebram o contrato ao importar I/O, rede e SciPy |
+| CA-18 | Passa | Três setores no mapa e divisa a no máximo 20 m na volta sintética |
+| CA-19 | Passa | Oito voltas reais baixadas e exportadas. Testes da marcação acima de 0,5 s e da recusa acima de 1,5 s, sem afetar a referência |
+| CA-20 | Passa | `session.json` real válido no contrato, sem identidade. Melhores setores de 18,205, 36,460 e 15,988 s, iguais aos dos 21 carros do dado bruto |
+| CA-21 | Passa | Oito em ordem, com os setores destacados. No fim da volta, a diferença bate em milésimos com a oficial: +0,253, +0,259, +0,273, +0,321, +0,450, +0,720 e +1,017 s. A mudança no mapa ao trocar de piloto foi conferida com a sessão sintética |
+| CA-22 | Passa | Só roda com clique, pausa e termina em 1:10,763. Maior diferença entre o relógio e o tempo decorrido de 0,043 s |
+| CA-23 | Passa | Vitest e navegador sem sessão, com sessão inválida, de outro manifesto e com erro do servidor |
+| CA-24 | Passa | Erro de até 0,083 s nas divisas, contra 0,1 s. Na volta sintética, até 0,012 s, contra 0,05 s |
+
+Testes: 487 na `sim` e 345 na `web`. No CI, 14 dos 345 são pulados, porque leem o dado real que não está no git.
+
+### Diagnóstico da aerodinâmica, CA-10
+Suposições: massa de 800 kg, sendo 724 kg do artigo C4.1 e 76 kg supostos para pneus e combustível, ar seco a 925,5 mbar e 20,0 °C, com 1,0998 kg/m³, CL·A de 0,392 m² no modo de curva e de 4,5 m² no carro de referência, de Katz (2006). A curvatura é a da linha calculada, com média móvel de 21 m, em pista plana. Curva é um trecho de um só lado com pelo menos 2 g laterais por pelo menos 20 m, e a numeração não é a oficial do circuito.
+
+`Atrito` é o que o pneu precisaria ter no pico do trecho, com a carga do carro do projeto e com a de referência. As duas últimas colunas são o ponto mais lento do trecho, com o carro do projeto.
+
+| # | Trecho, m | km/h | Raio, m | g | Carga, N | Atrito | Carga de referência, N | Atrito de referência | km/h no mais lento | Atrito no mais lento |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 268 a 384 | 190 | 113 | 2,50 | 599 | 2,32 | 6875 | 1,33 | 2,01 | 1,60 |
+| 2 | 434 a 493 | 159 | 48 | 4,16 | 421 | 3,94 | 4831 | 2,57 | 1,98 | 1,36 |
+| 3 | 533 a 760 | 245 | 113 | 4,17 | 996 | 3,70 | 11421 | 1,70 | 1,89 | 1,03 |
+| 4 | 1353 a 1485 | 173 | 60 | 3,91 | 497 | 3,68 | 5696 | 2,26 | 2,31 | 1,49 |
+| 5 | 1527 a 1673 | 237 | 157 | 2,82 | 936 | 2,52 | 10733 | 1,19 | 1,84 | 0,97 |
+| 6 | 1956 a 2221 | 223 | 80 | 4,93 | 831 | 4,46 | 9532 | 2,23 | 2,83 | 1,50 |
+| 7 | 2283 a 2345 | 113 | 35 | 2,82 | 211 | 2,75 | 2425 | 2,15 | 2,01 | 1,67 |
+| 8 | 2421 a 2499 | 116 | 31 | 3,38 | 225 | 3,28 | 2582 | 2,54 | 2,56 | 2,02 |
+| 9 | 2651 a 2686 | 203 | 134 | 2,42 | 685 | 2,22 | 7855 | 1,21 | 1,89 | 1,18 |
+| 10 | 2697 a 2779 | 111 | 34 | 2,82 | 204 | 2,75 | 2338 | 2,17 | 1,97 | 1,69 |
+| 11 | 2890 a 3085 | 240 | 97 | 4,69 | 959 | 4,18 | 10999 | 1,95 | 1,90 | 1,08 |
+| 12 | 3216 a 3281 | 127 | 48 | 2,62 | 268 | 2,53 | 3074 | 1,88 | 1,95 | 1,51 |
+| 13 | 3580 a 3733 | 286 | 223 | 2,89 | 1366 | 2,46 | 15664 | 0,97 | 1,73 | 0,71 |
+
+Na reta, a 332 km/h, o arrasto é de 4486 N e pede 414 kW.
+
+- **Curvas rápidas: o carro ainda não serve.** Nos trechos com pico acima de 220 km/h, os de número 3, 5, 6, 11 e 13, ele pediria um atrito de 2,46 a 4,46, contra 0,97 a 2,23 com a carga de referência.
+- **Reta: plausível.**
+- **O pico é uma estimativa pelo lado de cima.** A linha calculada não é o traçado do piloto. Isso aparece no atrito de referência acima de 2 em curvas que o carro real fez. A sensibilidade à suavização e à posição está no relatório da `sim`.
+
+### Exceção aceita pela orquestradora na revisão
+- Os tipos do cliente da `web` são escritos à mão, e o `AGENTS.md` pede tipos gerados do contrato. Testes comparam as propriedades e as enumerações com os contratos. Um gerador seria dependência nova fora desta spec, e a página da aerodinâmica já fazia o mesmo.
+
+### Limites conhecidos
+- A diferença de tempo no meio da volta é aproximada. Nas curvas lentas a incerteza estimada é de 0,11 a 0,15 s, perto de 0,2 s em carros isolados, e a página diz isso.
+- Uma amostra de posição que salta para a frente desloca o instante de partida sem recusar a volta. As oito voltas exportadas foram conferidas e não têm o problema. A regra de recusa fica para a spec que trouxer outra sessão.
+- A faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro, abaixo dos 3:1 da WCAG 1.4.11. Fica para o redesenho.
+
+### Não verificado
+- Celular de verdade, leitor de tela, Safari e Firefox.
+- Os comandos novos pelo Docker Compose. Eles rodaram com dado real pelo `uv`, no Windows, e a imagem da `sim` foi construída e verificada no CI.
+- A causa de uma falha isolada do teste do log do `smoke`, que não se repetiu. O teste agora mostra o código de saída e o log, para a próxima falha trazer a causa.
