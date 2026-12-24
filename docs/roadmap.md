@@ -2,7 +2,9 @@
 
 Status: Aprovada
 
-Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi entregue, e o escopo de cada uma é fechado quando ela é escrita. A classificação de divulgação segue a seção 2 do `AGENTS.md`, e os posts seguem a regra do projeto grande, com um post principal por marco. Antes do Marco 1 há um post a mais, na 0.5.0, que conta juntas a 0.3.0, a 0.4.0 e a 0.5.0, por decisão do autor em 2026-12-23.
+Specs da 0.1.0 até o Marco 1. Cada spec só começa depois que a anterior foi entregue, e o escopo de cada uma é fechado quando ela é escrita. A classificação de divulgação segue a seção 2 do `AGENTS.md`, e os posts seguem a regra do projeto grande, com um post principal por marco. Antes do Marco 1 há um post a mais, na 0.5.0, que conta juntas a 0.3.0, a 0.4.0 e a 0.5.0, por decisão do autor em 2026-12-23. Além desses, saem mini posts de tecnologia ao longo das specs.
+
+Entregues: 0.1.0, 0.2.0, com a 0.2.1, e 0.3.0. A próxima é a 0.4.0.
 
 | Spec | Nome | Entrega | Classificação |
 |---|---|---|---|
@@ -31,9 +33,11 @@ O regulamento manda a FIA informar às equipes, para cada circuito, as zonas de 
 ## Riscos conhecidos para as próximas specs
 - **Tamanho da 0.4.0.** A simulação de combustível e energia aumenta a spec. Se ela ficar grande demais ao ser escrita, a energia elétrica vira uma spec própria antes da 0.5.0.
 - **Validação física da aerodinâmica, na 0.4.0.** A CFD da 0.2.0 dá, no modo de curva, Cd 0,741 e Cl -0,287, ou seja, cerca de 0,39 N de carga para cada N de arrasto, bem abaixo de um carro de fórmula real. A 0.4.0 testa os coeficientes contra a telemetria: a velocidade máxima nas retas mede o arrasto, e a velocidade nas curvas mede a carga. A spec traz critério de aceite para as duas comparações, separadas, e o resultado é registrado mesmo se reprovar. Se o carro ficar lento nas curvas, a decisão entre melhorar a geometria, com nova CFD, ou calibrar os coeficientes pela telemetria vem numa ADR, e o README diz qual foi feita.
-- **Carga aerodinâmica antes do treino.** A prévia da 0.3.0 indica que o carro não acompanha a volta real nas curvas rápidas, por falta de carga. A ADR da 0.4.0 resolve isso antes de qualquer rede treinar, senão ela aprende a pilotar um carro sem carga.
+- **Carga aerodinâmica antes do treino.** O diagnóstico da 0.3.0 indica que o carro não acompanha a volta real nas curvas rápidas, por falta de carga. A tabela por curva está no changelog da spec 0.3.0. A ADR da 0.4.0 resolve isso antes de qualquer rede treinar, senão ela aprende a pilotar um carro sem carga.
 - **Pista plana.** A posição pública varia cerca de 43 m na vertical em Interlagos, e a ADR 0003 usa pista plana. A 0.4.0 mede o quanto isso pesa na velocidade.
 - **Limites da telemetria, na 0.5.0.** Não há esterçamento medido, o freio é só ligado ou desligado e a posição não mostra o traçado, conforme a ADR 0012. A volta de referência é o conjunto de avaliação e fica fora do treino, que imita outras voltas.
+- **Interface da 0.3.0 é provisória.** O autor aprovou a página da pista em 2026-12-23 só como protótipo, porque ela parece um painel de monitoramento. Antes de desenhar a 0.5.0, a orquestradora pergunta ao autor como a tela deve ser. O redesenho também resolve o que ficou aberto: a faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro, abaixo dos 3:1 da WCAG 1.4.11, o texto de notas passa de 15 linhas no celular, e nada indica que o mapa e as linhas da tabela são clicáveis. A lista completa está em `docs/relatorio-0.3.0-web.md`.
+- **Nova sessão de telemetria.** Uma amostra de posição que salta para a frente desloca o instante de partida da volta de comparação sem recusar a volta. As oito voltas da 0.3.0 foram conferidas e não têm o problema. A spec que trouxer outra sessão define uma regra de recusa, a partir da proposta em `docs/relatorio-0.3.0-sim-voltas.md`.
 - **Máquina do autor.** Trocada em dezembro de 2026 por um Intel Core i9-14900HX, com 24 núcleos, 32 GB de RAM e RTX 4060 de 8 GB. O treino continua começando nela, conforme a ADR 0009, e o benchmark da 0.4.0 diz se ela basta.
 - **Correção da CFD.** As specs 0.2.0 e 0.2.1 foram entregues com quatro critérios aceitos pelo autor sem passar. A próxima spec que rodar CFD resolve cada um, com execução nova:
   - **CA-05, convergência.** A `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078. Rever o teste de estacionariedade e o número de iterações a partir desses dados.

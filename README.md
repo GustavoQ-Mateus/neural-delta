@@ -5,7 +5,7 @@
 Simulador de corrida em que redes neurais pilotam carros com física real, aprendem o próprio traçado e simulam a próxima corrida para prever o resultado.
 
 ## Status
-As specs 0.2.0 e 0.2.1 entregaram a simulação aerodinâmica: um carro de fórmula próprio construído dentro dos limites do regulamento de 2026, CFD na AWS nos dois modos da aerodinâmica ativa, um modelo de forças para a física e uma cena 3D no navegador. Ainda não há rede neural, pista nem corrida. O plano está em [`docs/roadmap.md`](docs/roadmap.md).
+As specs 0.2.0 e 0.2.1 entregaram a simulação aerodinâmica: um carro de fórmula próprio construído dentro dos limites do regulamento de 2026, CFD na AWS nos dois modos da aerodinâmica ativa, um modelo de forças para a física e uma cena 3D no navegador. A spec 0.3.0 trouxe Interlagos e voltas reais de 2026, com uma página que mostra e compara essas voltas. Ainda não há rede neural, carro andando na pista nem corrida. O plano está em [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Por que existe
 Previsão de corrida costuma vir de estatística sobre quem larga na frente. O Neural Delta tenta o contrário: simular o fim de semana inteiro com física calibrada pela telemetria real e pilotos virtuais que aprenderam o estilo de cada piloto real, e depois conferir a previsão com a corrida de verdade.
@@ -45,6 +45,34 @@ Não há números absolutos oficiais de 2026. As metas públicas só dão a dire
 - **Gerar a geometria:** `docker compose run --rm sim geometry build`. A geometria oficial é a gerada no contêiner, porque os arquivos diferem entre Windows e Linux.
 - **Rodar a CFD na AWS:** siga o runbook [`docs/operacao/cfd-na-aws.md`](docs/operacao/cfd-na-aws.md). O `nd_cloud up` mostra o preço, a duração e o custo estimados e um teto antes de criar qualquer coisa, e o `nd_cloud leftovers` confere que nada ficou depois do `destroy`. As três execuções oficiais custaram cerca de US$ 12 antes dos créditos.
 - **Pós-processar e exportar a cena:** `neural-delta aero postprocess --bucket-url <url> <pasta>...` confere a convergência e registra cada execução no MLflow, e `neural-delta aero scene --output <pasta> <pasta-do-modo>...` grava a cena do site.
+
+## Interlagos com voltas reais
+![Mapa de Interlagos com os setores, o painel da volta e a tabela dos oito carros mais rápidos da sessão](docs/midia/track-map-pt-BR-dark-desktop.png)
+
+O projeto baixa a pista e a telemetria pública de um treino de 2026, alinha as voltas à pista e mostra no navegador a volta mais rápida em pista seca do fim de semana, de 1:10,763, ao lado das melhores voltas dos outros sete carros mais rápidos da mesma sessão. Os pilotos aparecem como Piloto A a Piloto H.
+
+A página tem três vistas: **Pista**, com o mapa em escala, os setores e a volta rodando, **Tempos**, com a classificação e os pneus usados, e **Dados**, com velocidade, diferença de tempo, acelerador, freio e marcha pela distância. A interface é provisória, um protótipo, e o visual vai ser repensado.
+
+### O que é medido e o que é calculado
+- **Medido:** tempos de volta e de setor, velocidade, acelerador, freio ligado ou desligado, marcha, pneus e clima.
+- **Calculado:** a diferença de tempo no meio da volta vem da velocidade medida. Ela é exata na chegada. Nas duas divisas de setor o maior erro contra o tempo oficial foi de 0,083 s, e nas curvas lentas uma diferença menor que 0,2 s pode não ser real.
+- **Aproximado:** a divisa dos setores no mapa e as zonas de aerodinâmica ativa e de ultrapassagem, que a imprensa descreve sem dar os metros.
+- **Não existe em fonte pública:** a posição lateral do carro na pista. Por isso o carro anda pelo meio da pista, e a linha opcional do mapa é a de curvatura mínima, calculada, e não o traçado de um piloto ([ADR 0012](docs/adr/0012-fonte-da-telemetria.md)).
+
+### O carro do projeto acompanharia essa volta?
+Ainda não. Nos trechos de curva em que o ponto mais exigente foi feito acima de 220 km/h, o carro do projeto pediria do pneu um atrito de 2,46 a 4,46, contra 0,97 a 2,23 com a carga de um carro de fórmula real. É uma estimativa pelo lado de cima, porque usa a curvatura da linha calculada e uma massa suposta de 800 kg. Na reta, a 332 km/h, o arrasto pede 414 kW, o que é plausível. A correção da carga é decidida na spec 0.4.0, antes de qualquer rede treinar.
+
+### Como rodar
+Os dados não vêm no repositório. Com Python 3.14, uv e o `.env` no lugar, a partir da raiz:
+
+```
+uv run --project sim neural-delta data fetch interlagos-2026
+uv run --project sim neural-delta track export
+```
+
+O primeiro comando baixa 22 arquivos do OpenF1 e do racetrack-database, sem conta, e grava cada um no manifesto com o hash. O segundo escreve `lap.json` e `session.json` em `web/public/track/`, fora do git. Depois, suba o site e abra http://localhost:3000/pt-BR/track. Sem esses arquivos, a página diz qual comando rodar.
+
+O diagnóstico da aerodinâmica roda com `uv run --project sim neural-delta aero demand` e fica registrado no MLflow.
 
 ## Estrutura do repositório
 | Pasta | Conteúdo |
@@ -90,7 +118,11 @@ Na raiz do repositório, com o `.env` no lugar, a linha de comando roda como `uv
 Veja o [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md), ambos em inglês. Vulnerabilidades são relatadas em privado, como descreve o [SECURITY.md](SECURITY.md).
 
 ## Aviso
-Projeto não oficial e sem fins comerciais. Pilotos, equipes e campeonato usam nomes fictícios. Sem vínculo com a Fórmula 1, a FIA ou qualquer equipe. A telemetria pública é baixada por script na máquina de quem roda e nunca fica guardada neste repositório.
+Projeto não oficial e sem fins comerciais. Pilotos, equipes e campeonato usam nomes fictícios. Sem vínculo com a Fórmula 1, a FIA ou qualquer equipe. A telemetria pública é baixada por script na máquina de quem roda e nunca fica guardada neste repositório. Os prints da página da pista mostram esse dado e seguem a licença das fontes, descrita abaixo.
 
 ## Licença
-MIT, exceto o caso de CFD em `cfd/case/`, derivado do tutorial motorBike do OpenFOAM e licenciado sob GPL-3.0-or-later. A CFD roda num pacote release candidate do OpenFOAM v2606. Feito por Gustavo Queiroz Mateus, [LinkedIn](https://www.linkedin.com/in/gustavo-queiroz-mateus-935255283/).
+MIT, exceto o caso de CFD em `cfd/case/`, derivado do tutorial motorBike do OpenFOAM e licenciado sob GPL-3.0-or-later. A CFD roda num pacote release candidate do OpenFOAM v2606.
+
+Os prints `docs/midia/track-*.png` também não são MIT. Eles mostram dados do [OpenF1](https://openf1.org/) (CC BY-NC-SA 4.0), do [racetrack-database](https://github.com/TUMFTM/racetrack-database) da TU Munique (LGPL-3.0) e do [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL 1.0), e seguem essas licenças.
+
+Feito por Gustavo Queiroz Mateus, [LinkedIn](https://www.linkedin.com/in/gustavo-queiroz-mateus-935255283/).
