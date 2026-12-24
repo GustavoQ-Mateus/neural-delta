@@ -287,7 +287,7 @@ Na reta, a 332 km/h, o arrasto é de 4486 N e pede 414 kW.
 - **Reta: plausível.**
 - **O pico é uma estimativa pelo lado de cima.** A linha calculada não é o traçado do piloto. Isso aparece no atrito de referência acima de 2 em curvas que o carro real fez. A sensibilidade à suavização e à posição está no relatório da `sim`.
 
-### Exceção aceita
+### Exceção aceita pela orquestradora na revisão
 - Os tipos do cliente da `web` são escritos à mão, e o `AGENTS.md` pede tipos gerados do contrato. Testes comparam as propriedades e as enumerações com os contratos. Um gerador seria dependência nova fora desta spec, e a página da aerodinâmica já fazia o mesmo.
 
 ### Limites conhecidos
