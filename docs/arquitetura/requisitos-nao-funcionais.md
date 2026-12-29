@@ -22,8 +22,8 @@ Cada número aqui é uma meta. Ele só vira afirmação no README depois de medi
 ## CFD
 | Requisito | Meta | Como verificar |
 |---|---|---|
-| Convergência | Resíduos abaixo de 1e-4 e coeficientes de força variando menos de 1% nas últimas 500 iterações | Log do OpenFOAM processado pela linha de comando |
-| Independência de malha | Coeficientes com diferença de no máximo 5% entre a malha usada e uma malha mais fina | Duas execuções registradas na spec 0.2.0 |
+| Convergência | Coeficientes estacionários e com incerteza dentro do limite do CA-05 da spec 0.2.1. Os resíduos são relatados e não reprovam | Relatório do pós-processamento |
+| Independência de malha | Diferença do Cd e do Cl de no máximo 5% do Cd da malha mais fina, conforme o CA-06 da spec 0.2.1 | Duas execuções registradas na spec que rodar a CFD |
 | Tempo de uma execução | Até 2 horas por configuração na instância escolhida | Medido e registrado na spec 0.2.0 |
 | Custo | Estimado antes de cada `apply` e conferido depois. Alerta de orçamento na conta | Estimativa e custo real registrados na spec |
 | Interrupção do spot | A execução retoma do último checkpoint, perdendo no máximo 15 minutos de cálculo | Teste de retomada descrito no runbook |
