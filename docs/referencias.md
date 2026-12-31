@@ -132,3 +132,4 @@ Origem de cada tecnologia, técnica, algoritmo, modelo, dataset e mídia de terc
 | Hypothesis 6.179.0 | Spec 0.4.0, testes por propriedade do modelo físico | https://hypothesis.readthedocs.io/ | MPL-2.0 | 2026-12-29 |
 | gpuSimpleFoam | ADR 0014, só como alternativa descartada, sem uso no projeto | https://github.com/Kev96Xiao/gpuSimpleFoam | GPL-3.0 | 2026-12-31 |
 | Python, `dataclasses` congeladas | ADR 0015 e spec 0.4.0, objetos do domínio | https://docs.python.org/3/library/dataclasses.html | PSF-2.0 | 2026-12-31 |
+| GitHub Actions, executores hospedados | Spec 0.4.1, geometria oficial, `surfaceCheck` e ensaio de malha | https://docs.github.com/en/actions/reference/runners/github-hosted-runners | Serviço do GitHub, sem custo em repositório público | 2026-12-31 |

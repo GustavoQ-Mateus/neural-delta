@@ -1,6 +1,6 @@
 # Spec v0.4.1, redesenho do carro
 
-Status: Draft
+Status: Aprovada em 2026-12-31
 Classificação: Agrupa, com a 0.7.0
 Data: 2026-12-31
 
@@ -47,7 +47,7 @@ A spec tem quatro entregas. **Nenhuma execução paga acontece antes da entrega 
 2. **Iterações como opção do `up`**, com 2000 no ajuste e 7000 na prova.
    - O número segue do `up` até o caso, o `case-meta.json` e a estimativa.
    - Ele entra na chave de configuração do caso, que hoje só cobre os arquivos-fonte.
-   - Ajuste e prova da mesma geometria ficam em caminhos separados, no bucket e no download.
+   - Ajuste e prova da mesma geometria ficam em caminhos separados, no bucket e no download: `results/<versão>/<modo>/<malha>-<iterações>/`.
 3. **Controle do gasto.**
    - O `up` guarda cada execução num registro no bucket de estado, em `cfd/spend.json`, que sobrevive ao `destroy`. O papel do projeto já tem acesso a essa pasta.
    - Antes de confirmar, ele mostra o gasto acumulado, a estimativa da próxima e o saldo.
@@ -147,7 +147,7 @@ A spec tem quatro entregas. **Nenhuma execução paga acontece antes da entrega 
 - ADR 0014: sob demanda, 5 ajustes, 3 provas e teto de US$ 25.
 - ADR 0007: geometria própria dentro do regulamento, com versão nova.
 
-A aprovar com esta spec:
+Aprovadas com esta spec:
 - **A `standard` decide a meta e alimenta o carro da corrida, nos dois modos.** É a única malha com os dois modos, e é a dos ajustes. A `fine` mostra a incerteza. Se a `standard` passar de 3,4 m² e a `fine` não, o texto público traz os dois números.
 - **Ensaio de malha no GitHub Actions**, sem calcular escoamento. O repositório é público, e os executores padrão não têm custo.
 - **Número 0.4.1**, como exceção explicada acima.
