@@ -1,69 +1,76 @@
-# ADR 0013, origem da carga aerodinâmica na simulação
+# ADR 0013, origem do carro simulado
 
 Status: Proposta
-Data: 2026-12-29
-Substitui em parte: ADR 0006, só a origem dos coeficientes usados pela corrida, e ADR 0009, só o lugar das próximas execuções de CFD
+Data: 2026-12-31
+Substitui em parte: ADR 0006, só a origem dos coeficientes usados pela corrida enquanto o carro próprio não fica pronto
 
 ## Contexto
-A rede vai aprender a pilotar o carro que a física descreve. Se o carro não tem carga, ela aprende a pilotar um carro errado.
+O projeto simula uma corrida, não copia a corrida real. A rede aprende a pilotar o carro que a física descreve, e esse carro precisa vir de física e de fonte pública. Ajustar os números dele até a volta simulada bater com a telemetria daria um acerto que não vem do modelo.
 
-A geometria 1.0.2 foi desenhada na 0.2.0 para mostrar o ar passando por um carro dentro do regulamento. Nenhum critério exigia uma carga mínima nem equilíbrio entre os eixos. O resultado da CFD, no modo de curva:
+A geometria 1.0.2 foi desenhada na 0.2.0 para mostrar o ar passando por um carro dentro do regulamento. Nenhum critério exigia carga mínima nem equilíbrio entre os eixos. No modo de curva:
 
-| Medida | Carro do projeto | Referência pública |
+| Medida | Carro do projeto, pela CFD | Referência pública |
 |---|---|---|
-| Carga total, CL·A | 0,39 m² | 4,88 m², carro de Fórmula 1 do `laptime-simulation`, da TU Munique, anterior a 2026 |
-| Arrasto, CD·A | 1,01 m² na curva e 0,96 m² na reta | 1,56 m², mesma fonte |
-| Coeficiente de sustentação por eixo | -0,324 na frente e +0,037 atrás | 45% da carga na frente e 55% atrás, mesma fonte |
+| Carga, CL·A | 0,39 m² | 4,88 m², carro de Fórmula 1 do `laptime-simulation`, da TU Munique, anterior a 2026 |
+| Arrasto, CD·A | 1,01 m² | 1,56 m², mesma fonte |
+| Divisão da carga | Toda na frente, com leve sustentação atrás | 45% na frente, mesma fonte |
 
-O eixo traseiro tem leve sustentação. Mesmo com o total corrigido, essa divisão tende a deixar o carro instável em alta velocidade.
-
-Uma prévia descartável, com modelo de ponto de massa e as sete voltas de comparação da 0.3.0, mostrou mais três coisas. São estimativas, e a spec 0.4.0 refaz a conta no código.
-
-1. **A telemetria não separa carga de atrito do pneu.** Com atrito constante de 1,5, 1,8 e 2,1, o melhor CL·A foi 6,3, 4,4 e 3,1 m², com erro quase igual. Um dos dois precisa vir de fora.
-2. **A telemetria também não separa arrasto de potência elétrica.** A correlação entre os dois no ajuste foi de 0,96.
-3. **Com um pneu publicado, a carga ajustada fica plausível.** O pneu da TU Munique leva a cerca de 3,5 m². Tirar do carro da mesma fonte os 15 a 30% anunciados para 2026 dá de 3,4 a 4,1 m². O pneu de Limebeer, Perantoni e Rao, com menos aderência, leva a cerca de 5,5 m².
+Com 0,39 m², a prévia dá uma volta de cerca de 79 s, contra a média de 71,4 s das sete voltas de comparação, e o carro fica desequilibrado em alta velocidade.
 
 ## Decisão
-**A corrida usa carga calibrada pela telemetria, com o pneu fixado por fonte pública. A CFD continua sendo a origem da cena 3D e o ponto de partida do arrasto.**
+**O carro da corrida nunca é ajustado pela telemetria. Até o carro próprio ficar pronto, a corrida usa um carro provisório, com valores de fonte pública. O redesenho do carro é obrigatório e corre em paralelo.**
 
-| Parâmetro | Origem |
+### Uso da telemetria
+| Uso | Permitido |
 |---|---|
-| Atrito do pneu e queda com a carga vertical | `laptime-simulation`, da TU Munique, fixo durante a calibração. O pneu de Limebeer, Perantoni e Rao mede a incerteza |
-| CL·A no modo de curva | Calibrado nas sete voltas de comparação |
-| CL·A no modo de reta | O calibrado vezes 0,57, a razão entre os dois modos na CFD. Suposição declarada |
-| Divisão entre os eixos | 45% na frente, da TU Munique. Suposição declarada, porque a telemetria não tem esterçamento. O carro precisa passar no teste de estabilidade |
-| CD·A | O da CFD, por modo. Só é calibrado se o critério de reta reprovar na calibração, conforme a regra da spec |
+| Conferir o resultado contra a volta de referência | Sim |
+| Ensinar a rede no começo do treino, com voltas que não são a de referência | Sim |
+| Ajustar qualquer parâmetro do carro | Não |
 
-Regras:
-- **A volta de referência nunca entra na calibração.** As voltas de comparação, que a spec 0.3.0 trazia só para a tela, passam a ser o conjunto de calibração.
-- **Os limites de aceite são escritos antes da execução.** O resultado contra a volta de referência é registrado mesmo se reprovar, e não volta para o ajuste.
-- **Os parâmetros ficam num arquivo só, com versão e a origem de cada valor.** Trocar a origem da carga é trocar esse arquivo, sem mudar o modelo físico.
-- **Todo CL·A calibrado sai com a faixa**, dada pelos dois pneus publicados. O texto diz "calibrado", nunca "medido" nem "calculado".
-- **README e cena dizem a diferença.** O carro desenhado tem 0,39 m² de carga na CFD, e o simulado usa um valor calibrado.
+### Carro provisório
+| Parâmetro | Valor | Origem |
+|---|---|---|
+| CL·A no modo de curva | 3,78 m² | 4,88 m² da TU Munique menos 22,5%, o meio da redução de 15 a 30% anunciada para 2026 |
+| CD·A no modo de curva | 1,25 m² | 1,56 m² da TU Munique menos 20%, o meio da redução anunciada de até 40% |
+| CL·A e CD·A no modo de reta | 57% e 95% dos valores de curva | Razão entre os dois modos na CFD do projeto. Suposição declarada |
+| Divisão da carga | 45% na frente | TU Munique. Suposição declarada |
+| Pneu | Atrito e queda com a carga | TU Munique. O pneu de Limebeer, Perantoni e Rao mede a incerteza |
+| Uso da parte elétrica | Fração em que a volta gasta 8,5 MJ | Recarga máxima por volta do artigo C5.2. Suposição declarada |
 
-### Geometria nova
-Fica opcional e só é avaliada depois do Marco 1.
-- Roda na máquina do autor, sem custo de nuvem. Antes de desenhar, uma execução mede o tempo. Se for inviável, a geometria não é feita.
-- Nasce com meta: a carga e a divisão entre os eixos calibradas aqui. As asas são testadas separadas antes do carro inteiro.
-- Só substitui a calibração se passar nos mesmos critérios de aceite.
-- CFD paga exige decisão nova do autor, com teto de gasto escrito antes.
+- O arrasto da CFD não serve aqui, porque é de um carro quase sem carga.
+- A faixa publicada, de 3,42 a 4,15 m², acompanha o resultado como incerteza. Ela não é usada para escolher o valor que mais agrada.
+- Os parâmetros ficam num arquivo só, com versão e a origem de cada valor. Trocar de carro é trocar o arquivo, sem mudar o modelo físico.
+- README, cena e resultado dizem que o carro é provisório.
+
+### Carro próprio
+- Tem spec própria, em paralelo com a 0.4.0 e a 0.5.0. O Marco 1 só fecha com ele.
+- **Meta:** CL·A de 3,8 m² no modo de curva, com 45% na frente. Vale como atingida a partir de 3,4 m², o começo da faixa publicada, com 40 a 50% na frente.
+- A conta de carga por parte vem antes do desenho. Primeira versão, só com a pressão da malha `fine` e supondo rodas e carroceria iguais:
+
+| Parte | Hoje | Necessário |
+|---|---|---|
+| Asa dianteira | 0,60 m² | 1,0 m² |
+| Asa traseira | 0,17 m² | 1,1 m² |
+| Assoalho e fundo | 0,32 m², com o centro a 1,05 m do eixo dianteiro | 2,5 m², com o centro a cerca de 2,0 m |
+| Rodas e carroceria | -0,76 m² | -0,76 m² |
+
+- Se o limite de execuções da ADR 0014 acabar antes da meta, fica o melhor carro, com o número real dele. Nada é completado com telemetria nem com fator.
+- Com o carro próprio, a rede treina de novo e a comparação da 0.4.0 é refeita.
 
 ## Alternativas descartadas
-- **Geometria nova com CFD agora.** A carga sairia da forma do carro, e o carro mostrado seria o simulado. Mas faltam cerca de 9 vezes de carga, o Cl ainda muda com a malha, e o atrito do pneu continuaria sem medida. Com os custos da 0.2.0, de 10 a 30 tentativas sairiam por cerca de US$ 50 a 115 sob demanda, sem garantia de resultado. O autor recusou esse custo em 2026-12-29.
-- **Manter os coeficientes da CFD.** Tudo sairia do próprio cálculo, mas a prévia dá uma volta de cerca de 85 s com atrito 1,7, contra cerca de 71 s das voltas reais.
+- **Calibrar a carga e o uso elétrico pela telemetria.** Aproxima o carro da volta real, mas o acerto passa a vir do ajuste. A prévia também mostrou que a telemetria não separa carga de atrito do pneu, nem arrasto de potência elétrica. Recusada pelo autor em 2026-12-31.
+- **Esperar o carro próprio para começar a física e a rede.** A rede treinaria uma vez só, mas tudo pararia por um desenho sem prazo certo.
+- **Correr com os coeficientes da CFD atual.** Tudo sairia do cálculo do projeto, mas a rede aprenderia num carro sem carga e desequilibrado.
 - **Multiplicar a CFD por um fator.** Acertaria o total e manteria a divisão errada entre os eixos.
-- **Calibrar carga e atrito juntos.** Não exigiria fonte externa, mas o resultado seria arbitrário, porque pares muito diferentes erram quase igual.
-- **Usar o CL·A da fonte sem calibrar.** Não teria ajuste nenhum, mas descreve um carro de outro regulamento.
 
 ## Consequências
-- A rede pode treinar sem gasto de nuvem até o Marco 1.
-- O carro 3D e o carro simulado deixam de ter a mesma carga, e isso precisa estar escrito onde os dois aparecem.
-- A calibração usa a mesma pista e a mesma sessão da volta de referência. É uma validação fraca: mostra que o carro serve para Interlagos, não que serve para outra pista.
-- Trocar a carga depois muda a versão do modelo e pede novo treino da rede.
-- O pneu de referência é de um carro anterior a 2026, com pneus mais largos. Essa diferença fica absorvida no CL·A calibrado.
+- O erro contra a volta real pode ser maior que com calibração, e não há número para mexer e escondê-lo.
+- A comparação vale mais, porque nenhuma volta real entrou na escolha dos parâmetros. As sete voltas de comparação já tinham sido vistas na prévia de 2026-12-29, e por isso a regra do meio da faixa foi fixada para todos os valores.
+- Até o carro próprio, o carro desenhado e o carro simulado são diferentes, e isso fica escrito onde os dois aparecem.
+- O carro próprio pode ficar abaixo da meta e ser bem mais lento que o real. O Marco 1 avalia se a rede pilota bem o carro do projeto, e a diferença para a volta real é mostrada sem reprovar o marco.
 
 ## Referências
 - TU Munique, `laptime-simulation`, `laptimesim/input/vehicles/F1_Shanghai.ini`, commit `afa0aa7`, https://github.com/TUMFTM/laptime-simulation
 - Limebeer, Perantoni e Rao, Optimal control of Formula One car energy recovery systems, 2014, apêndice B, https://ora.ox.ac.uk/objects/uuid:db0437cc-0b4f-495d-96d5-524ea4bfda5e
-- Formula 1, atualização sobre as metas de carga e arrasto de 2026, conforme `docs/referencias.md`
-- OpenF1, https://openf1.org/
+- Formula 1, atualização sobre o regulamento de 2026, https://corp.formula1.com/f1-2026-regulations-terminology-update/
+- FIA, regulamento técnico de 2026, artigo C5.2, conforme `docs/referencias.md`

@@ -1,6 +1,6 @@
 # ADR 0006, CFD e modelo de forças aerodinâmicas
 
-Status: Aceita, com substituição parcial proposta na ADR 0013, na origem dos coeficientes usados pela corrida
+Status: Aceita, com substituição parcial proposta na ADR 0013, na origem dos coeficientes usados pela corrida até o carro próprio
 Data: 2026-12-08
 
 ## Contexto

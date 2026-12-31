@@ -1,6 +1,6 @@
 # ADR 0001, estilo de arquitetura
 
-Status: Aceita
+Status: Aceita, com substituição parcial proposta na ADR 0015, na lista de contextos e nos tipos de `telemetry`
 Data: 2026-12-08
 
 ## Contexto
