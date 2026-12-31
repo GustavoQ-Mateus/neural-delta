@@ -4,7 +4,7 @@ Simulador de corrida em que redes neurais pilotam carros com física real, apren
 
 Este arquivo vale para qualquer agente de IA e para qualquer pessoa que contribua. Ele é a base comum dos projetos do autor. Cada projeto preenche os campos entre `< >`, apaga as seções de linguagem que não usa e acrescenta só o que for próprio dele.
 
-Versão do padrão de projetos: `1.5.0`
+Versão do padrão de projetos: `1.6.0`
 
 Fontes da verdade, nesta ordem:
 1. Critérios de aceite da spec aprovada em `docs/specs/`.
@@ -34,8 +34,9 @@ Estrutura de `docs/`:
 
 | Caminho | Conteúdo |
 |---|---|
-| `docs/produto/` | Visão, problema, público, escopo do MVP e o que fica fora, histórias com critérios de aceite, glossário do domínio |
+| `docs/produto/` | Visão curta, com o que o sistema faz, o núcleo e o que fica fora, e o glossário do domínio |
 | `docs/arquitetura/` | C4 de contexto, contêineres e componentes, modelo de dados, requisitos não funcionais com números, fluxos e sequências |
+| `docs/roadmap.md` | Ordem das specs, com o núcleo primeiro, o que cada uma faz funcionar e a maior dúvida de cada uma |
 | `docs/adr/` | `NNNN-titulo.md`, com contexto, decisão, alternativas descartadas e consequências |
 | `docs/specs/` | `spec-vX.Y.Z.md`, uma por versão |
 | `docs/contratos/` | OpenAPI para HTTP, AsyncAPI para eventos e `.proto` para gRPC |
@@ -43,13 +44,13 @@ Estrutura de `docs/`:
 | `docs/operacao/` | Runbook, SLOs e procedimento de subir e derrubar a nuvem |
 | `docs/vitrine.md` | Ficha de divulgação do projeto, atualizada a cada spec entregue, base dos posts e do currículo |
 | `docs/midia/` | Prints, GIFs e vídeos curtos usados no README e nos posts, cada um com no máximo 10 MB. Material bruto fica em `docs/midia/bruto/`, fora do git |
-| `docs/modelos/` | Modelos de spec, ADR, handoff e relatório |
+| `docs/modelos/` | Guia de planejamento e modelos de roadmap, spec, ADR, handoff e relatório |
 | `docs/referencias.md` | Origem pública de cada tecnologia, técnica, modelo, dataset e mídia de terceiros, conforme a seção 17 |
 
 Regras:
 - Fluxo da spec: `Status: Draft`, o autor aprova e passa para `Aprovada`, vem o código, e ela fecha como `Entregue` com o changelog e o resultado da verificação de cada critério. O changelog é a seção `Changelog` da própria spec, e o projeto não tem `CHANGELOG.md` separado.
-- Spec, ADR, handoff e relatório seguem os modelos de `docs/modelos/`. Seção que não se aplica sai, em vez de ficar vazia.
-- A spec 0.1.0 é sempre o alicerce, classificada como `Interno`: estrutura, ambiente que sobe com um comando, configuração, logs, testes de exemplo e de arquitetura, CI completo e a documentação de base. Funcionalidade de produto começa na 0.2.0.
+- Roadmap, spec, ADR, handoff e relatório seguem os modelos de `docs/modelos/`. Seção que não se aplica sai, em vez de ficar vazia.
+- A spec 0.1.0 é sempre o alicerce, classificada como `Interno`: estrutura, ambiente que sobe com um comando, configuração, logs, testes de exemplo e de arquitetura, CI completo e a documentação de base. A estrutura é a da ADR 0001, com o teste que reprova quem quebra as dependências. Parte sem uso ainda fica prevista na ADR, e não vira pasta vazia. Funcionalidade de produto começa na 0.2.0.
 - SemVer: MAJOR quebra contrato ou arquitetura, MINOR adiciona escopo compatível, PATCH corrige detalhe. Cada versão é um arquivo novo. Spec entregue nunca é reescrita.
 - Critérios de aceite são dominantes. Código que diverge da spec é corrigido, ou a spec ganha versão nova antes. Nunca o contrário em silêncio.
 - Toda spec traz, na medida do que ela toca: critérios de aceite testáveis, impacto em contrato e schema, impacto em segurança, o que observar em produção e como verificar.
@@ -62,8 +63,32 @@ Regras:
   - Mídias novas salvas em `docs/midia/`, nunca soltas na raiz.
 - README e vitrine só afirmam o que existe no código. Número só entra se foi medido em teste, benchmark ou documento do repositório.
 
+### Planejamento, antes da 0.1.0
+Projeto novo passa por estes passos, nesta ordem, e o autor aprova cada um antes do próximo. O que cada passo responde está em `docs/modelos/planejamento.md`. O centro do planejamento é a arquitetura, que é o alicerce do sistema. O projeto é pessoal, para estudo, portfólio e uso próprio. Não passa por análise de mercado, público-alvo, concorrência nem modelo de negócio, a não ser que o autor peça.
+1. **O que o sistema faz.** Uma visão curta, com o núcleo em uma frase, que é o que precisa funcionar para o sistema existir, e o que fica fora.
+2. **Exigências técnicas.** Os números que pesam na arquitetura, como carga, tempo de resposta, volume de dados e custo, mais segurança e os limites da máquina.
+3. **Domínio.** Contextos, o que cada um faz, quem depende de quem e o glossário.
+4. **Arquitetura.** Opções comparadas pelos números do passo 2, com a escolhida na ADR 0001, conforme a seção 3.
+5. **Desenho.** C4, modelo de dados, comunicação entre as partes, estrutura de pastas e modelo de ameaças.
+6. **Roadmap.** Em `docs/roadmap.md`, com as regras abaixo.
+
+Sem os seis aprovados, a 0.1.0 não começa. Prompt de planejamento acrescenta o que é próprio do projeto e nunca troca nem pula um passo.
+
+### Roadmap
+- O núcleo vem primeiro. A 0.2.0 é a primeira fatia: algo pequeno do núcleo funcionando de ponta a ponta e passando pelas partes principais da arquitetura, com interface só para conferir o resultado. O que ainda não existe entra na forma mais simples que não finja resultado.
+- Entre as partes do núcleo, vem antes a que ninguém sabe ainda se funciona. Dúvida que pode derrubar o núcleo ganha um teste curto antes da spec que depende dela.
+- Aprofundar uma parte, como treinar modelo, somar variações ou dar acabamento visual, só depois de o núcleo funcionar inteiro, e a medição diz qual parte vem primeiro.
+- Cada linha diz o que do núcleo a spec faz funcionar. A que não mexe no núcleo vem depois de ele funcionar inteiro.
+- O post segue a spec, e o cronograma de divulgação nunca define a ordem.
+- Escopo novo no meio da spec só entra se o autor aprovar sabendo o que atrasa. Sem isso, vira linha do roadmap.
+- No fechamento de toda spec, a orquestradora compara o roadmap com o núcleo e com os resultados medidos, e mostra ao autor o que do núcleo já funciona, o que falta e o que muda na ordem. Teste que reprovou muda, no mesmo PR, todo item que dependia dele. A próxima spec só é escrita depois dessa revisão.
+
 ## 3. Arquitetura
-- O estilo do projeto está na ADR 0001, decidida no planejamento.
+- O estilo do projeto está na ADR 0001: monolito modular com portas e adaptadores, mais uma web estática que só lê arquivos com contrato.
+- O estilo é escolhido no planejamento, a partir das exigências técnicas e do domínio, nunca por costume. Praticar um estilo ou uma tecnologia é motivo válido, desde que a ADR diga isso e mostre o que a escolha custa. A ADR compara pelo menos duas opções, uma delas a mais simples que atende.
+- O ponto de partida é o monolito modular. Separar em outra aplicação pede um motivo escrito, como escala, linguagem, hardware, segurança ou entrega independente, ou o aprendizado declarado na ADR.
+- A ADR 0001 é sempre a do estilo e traz os contextos, as regras de dependência, como as partes conversam, quem é dono de cada dado, a estrutura de pastas e o que fica para depois, com o sinal que faria rever a escolha. Projeto que já existe sem essa ADR ganha uma com o próximo número.
+- Arquitetura é provada rodando. Comunicação entre aplicações que o núcleo precisa é exercitada na primeira fatia ou, se ela não couber ali, na primeira spec seguinte, antes de aprofundar qualquer um dos lados.
 - Regra de dependência: o domínio não conhece framework, banco, fila, HTTP nem nuvem. Quem conhece tecnologia é a borda, por meio de portas e adaptadores.
 - DDD tático só onde há regra de negócio de verdade. Agregados protegem invariantes, entidades têm identidade, objetos de valor são imutáveis e eventos de domínio contam o que aconteceu. Módulo que é só cadastro fica simples, sem cerimônia.
 - CQRS, Event Sourcing, Saga e mensageria entram quando o problema pede e uma ADR justifica. Padrão sem necessidade é o canhão para matar formiga.
@@ -71,6 +96,20 @@ Regras:
 - Contexto conversa com contexto por evento ou por interface pública. Nunca lendo a tabela do outro.
 - Estrutura de pastas por funcionalidade ou contexto, não por tipo técnico.
 - As regras de dependência são verificadas por teste de arquitetura no CI.
+
+### Desenho do sistema, perguntado ao autor
+No planejamento, a sessão pergunta cada item abaixo ao autor, com recomendação, motivo e custo. A resposta vale por contexto e fica na ADR 0001. Item sem resposta não é decidido em silêncio, e "não se aplica" também é resposta, com o motivo.
+1. **Divisão.** Monolito modular, serviços por contexto, orientado a eventos ou pipeline.
+2. **Organização interna.** Hexagonal, Clean Architecture, fatias verticais ou camadas simples.
+3. **Domínio.** DDD tático, com agregados e objetos de valor, funções puras de cálculo ou cadastro simples.
+4. **Leitura e escrita.** Um modelo só, CQRS ou Event Sourcing.
+5. **Comunicação.** Chamada direta, HTTP, gRPC, fila ou evento, e o que espera resposta e o que não espera.
+6. **Dados.** Banco, dono de cada dado, limite da transação e consistência, com outbox ou Saga se a operação passa de um serviço.
+7. **Falha e concorrência.** O que acontece quando cada parte cai, demora, repete ou recebe duas ordens ao mesmo tempo.
+8. **Escala.** O que satura primeiro, como cresce e onde o cache compensa.
+9. **Testes.** Onde entra TDD, onde entra integração real e onde entra teste de contrato.
+
+Toda spec com código traz a seção `Desenho`, aprovada junto com ela: módulos tocados, objetos do domínio e as regras que protegem, portas, fluxo com o caminho de falha e o que é feito em TDD. A implementadora segue o desenho. Se o código pedir outro, ela para e pergunta.
 
 ## 4. Código
 - KISS e YAGNI acima de tudo. Resolva o problema atual, nunca o hipotético.
@@ -137,7 +176,7 @@ Regras:
 ## 8. Testes
 - Mudança de comportamento vem com teste. Bug corrigido vem com o teste que o reproduz.
 - Pirâmide: muitos testes de unidade no domínio, integração com Testcontainers contra o banco e a fila reais, poucos testes ponta a ponta no fluxo crítico.
-- TDD no domínio.
+- TDD em toda regra, cálculo ou decisão do domínio: o teste falha primeiro, vem o código mínimo que o faz passar e depois a refatoração. O relatório mostra o teste falhando antes e passando depois. Interface, infraestrutura e treino de modelo têm a verificação própria deles.
 - Nome do teste no formato cenário e resultado, um comportamento por teste, com preparação, ação e verificação separadas por linha em branco.
 - Não use mock no que não é seu. Integração com terceiro é testada pela porta, com um falso controlado.
 - Testes de contrato entre serviços.
@@ -187,7 +226,7 @@ O mesmo rigor vale para projeto público e privado.
 - Ciclo de uma spec com várias sessões:
   1. A orquestradora cria a worktree `.worktrees/docs-<nome-curto>` do repositório, na branch `docs/<nome-curto>`, e escreve nela a spec, as ADRs e os handoffs. Aprovados pelo autor, eles entram na `main` por PR antes de qualquer código, porque é da `main` que as implementadoras partem.
   2. Com a spec na `main`, ela roda `git fetch` e cria uma worktree por implementadora, a partir de `origin/main`. O handoff informa a branch e a pasta, e o autor abre a sessão dentro dessa pasta.
-  3. A implementadora faz commits na branch dela e escreve o relatório com a branch e a pasta. A orquestradora revisa sem trocar de branch, com `git diff origin/main...feature/<nome-curto>`. Cada implementadora tem o próprio PR.
+  3. A implementadora faz commits na branch dela e escreve o relatório com a branch e a pasta. A orquestradora revisa sem trocar de branch, com `git diff origin/main...feature/<nome-curto>`. Ela confere o código contra o `Desenho` da spec: dependências no sentido certo, regra no domínio e não na borda, falha tratada e teste que reprova quando a regra é quebrada. Para provar o último, ela pede à implementadora a quebra proposital de pelo menos uma regra central, com a saída do teste reprovando. Desvio volta para a implementadora. Cada implementadora tem o próprio PR.
   4. Com todos os PRs na `main` e os critérios de aceite verificados, a orquestradora fecha a spec como `Entregue` num último PR de documentação.
 - Em projeto de uma sessão só, a spec aprovada e o código podem ir na mesma worktree e no mesmo PR.
 - Quando uma implementadora depende da mudança de outra, a mudança chega pela `main`, com merge do PR e `git merge origin/main` na worktree. Nunca por arquivo copiado de uma pasta para outra.
@@ -265,6 +304,7 @@ Todo projeto do autor é escrito do zero, só com conhecimento público. Nada ve
 Vale para projeto com aprendizado de máquina, simulação ou pipeline de dados.
 - Experimento reproduzível. Semente, versão do código, versão dos dados, hiperparâmetros e ambiente ficam registrados no rastreador de experimentos, como o MLflow.
 - Dataset versionado, por DVC ou por manifesto com hash. O conjunto de avaliação é fixo e nunca entra no treino.
+- O primeiro modelo é o mais simples que serve, já com o caminho inteiro de dados, treino, avaliação e uso funcionando. Modelo mais sofisticado só entra depois disso, e uma mudança por vez, para a medição mostrar o que cada uma trouxe.
 - Modelo só é promovido com a métrica comparada à versão anterior e a um baseline simples, registrada na spec.
 - Modelo publicado com ficha, contendo dados de treino, métricas, limitações e licença.
 - Artefato pesado, como dataset, checkpoint, modelo exportado e vídeo bruto, fica fora do git, com script que baixa ou gera quando fizer parte do projeto. O pre-commit recusa arquivo acima de 10 MB.
