@@ -1,6 +1,6 @@
 # ADR 0013, origem do carro simulado
 
-Status: Proposta
+Status: Aceita
 Data: 2026-12-31
 Substitui em parte: ADR 0006, só a origem dos coeficientes usados pela corrida enquanto o carro próprio não fica pronto
 
@@ -54,7 +54,9 @@ Com 0,39 m², a prévia dá uma volta de cerca de 79 s, contra a média de 71,4 
 | Assoalho e fundo | 0,32 m², com o centro a 1,05 m do eixo dianteiro | 2,5 m², com o centro a cerca de 2,0 m |
 | Rodas e carroceria | -0,76 m² | -0,76 m² |
 
-- Se o limite de execuções da ADR 0014 acabar antes da meta, fica o melhor carro, com o número real dele. Nada é completado com telemetria nem com fator.
+- **Estabilidade:** só vale o carro que passa no teste de estabilidade do carro, o CA-05 da spec 0.4.0, com os coeficientes por eixo da CFD. Ele é conferido depois de cada ajuste. Não é o CA-05 da spec 0.2.1, que mede se o cálculo da CFD estabilizou.
+- Se o limite de execuções da ADR 0014 acabar antes da meta, fica o carro com mais carga entre os estáveis, com o número real dele. Nada é completado com telemetria nem com fator.
+- Se nenhum carro for estável, a corrida segue com o provisório, o Marco 1 continua aberto e o autor decide.
 - Com o carro próprio, a rede treina de novo e a comparação da 0.4.0 é refeita.
 
 ## Alternativas descartadas

@@ -1,6 +1,6 @@
 # Spec v0.4.0, o carro anda
 
-Status: Draft
+Status: Aprovada em 2026-12-31
 Classificação: Agrupa, com a 0.7.0
 Data: 2026-12-31
 
@@ -85,8 +85,8 @@ Pela velocidade mínima, na média das voltas B a H: **lenta** abaixo de 130 km/
 - **Quebra proposital na revisão:** com o círculo de aderência desligado, o teste do CA-04 tem de reprovar.
 
 ## Decisões
-- **ADR 0013**, que esta spec traz para aprovação: carro provisório de fonte pública e nenhum ajuste pela telemetria.
-- **ADR 0015**, que esta spec traz para aprovação: objetos imutáveis, funções puras e um carro por vez.
+- **ADR 0013**, aprovada com esta spec: carro provisório de fonte pública e nenhum ajuste pela telemetria.
+- **ADR 0015**, aprovada com esta spec: objetos imutáveis, funções puras e um carro por vez.
 - ADR 0003: modelo de bicicleta, em Python. O protótipo do núcleo usou números simples do Python, e não vetores do NumPy.
 - ADR 0004: passo fixo, sem tela e determinístico.
 - ADR 0010: a volta de referência é o conjunto de avaliação.

@@ -1,6 +1,6 @@
 # ADR 0015, desenho do domínio e contextos atuais
 
-Status: Proposta
+Status: Aceita
 Data: 2026-12-31
 Substitui em parte: ADR 0001, só a lista de contextos e a regra dos tipos de `telemetry`
 

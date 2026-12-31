@@ -27,7 +27,7 @@ Cada número aqui é uma meta. Ele só vira afirmação no README depois de medi
 | Independência de malha | Diferença do Cd e do Cl de no máximo 5% do Cd da malha mais fina, conforme o CA-06 da spec 0.2.1 | Duas execuções registradas na spec que rodar a CFD |
 | Tempo de uma execução | Até 2 horas por configuração na instância escolhida | Medido e registrado na spec 0.2.0 |
 | Custo | Estimado antes de cada `apply` e conferido depois. Teto de US$ 25 para o redesenho do carro, conforme a ADR 0014. Alerta de orçamento na conta | Estimativa, gasto acumulado e custo real registrados na spec |
-| Instância que para no meio | A execução retoma do último checkpoint, perdendo no máximo 15 minutos de cálculo | Teste de retomada descrito no runbook |
+| Instância que para no meio | A execução retoma do último checkpoint, perdendo no máximo 15 minutos de cálculo | Provada localmente e com host falso. Na AWS, limite declarado na ADR 0014 |
 | Nada rodando depois | Zero recurso do projeto ativo após o `destroy` | Comando de verificação no runbook |
 
 ## Visualização

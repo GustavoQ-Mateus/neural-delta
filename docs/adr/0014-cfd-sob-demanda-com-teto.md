@@ -1,6 +1,6 @@
 # ADR 0014, CFD sob demanda, com teto de gasto
 
-Status: Proposta
+Status: Aceita
 Data: 2026-12-31
 Substitui: ADR 0011
 Substitui em parte: ADR 0009, só a seção CFD, na forma de compra e nos limites
@@ -32,13 +32,26 @@ O erro é pequeno perto dos 3,4 m² que faltam. Um carro novo pode oscilar mais,
 **Toda CFD roda na AWS, sob demanda. O spot sai do projeto.**
 
 - **Plano do redesenho:** até 5 ajustes curtos, na `standard` do modo de curva com 2000 iterações, e 3 execuções de prova com 7000, que são a `standard` da curva, a `standard` da reta e a `fine` da curva. Estimativa de US$ 23,80.
-- **Teto de US$ 25 no total**, somando ajuste, prova, falha e repetição. A folga é de cerca de US$ 1,20, então uma execução perdida já obriga a parar e perguntar.
+- **Teto de US$ 25 no total**, definido pelo autor em 2026-12-31, somando ajuste, prova, falha e repetição. A folga é de cerca de US$ 1,20, então uma execução perdida já obriga a parar e perguntar.
 - **Antes de cada execução**, o autor vê o gasto acumulado e o custo da próxima, e confirma. Se a próxima puder passar do teto, a sessão para e pergunta.
 - **Antes de gastar**, a geometria passa nas verificações sem custo: medidas do regulamento, sólidos válidos, auto-interseção e `surfaceCheck`.
+- **A primeira execução paga espera o teste de estabilidade do carro**, que nasce na primeira entrega da 0.4.0. O desenho e as verificações sem custo podem começar antes.
 - **Depois do terceiro ajuste**, se o CL·A não chegou a 1,9 m², metade da meta, o autor decide se vale continuar.
 - **Meta atingida**, os ajustes param e começa a prova. Limite atingido, vale a regra da ADR 0013.
 - O alerta de US$ 20 por mês continua. Ele ignora crédito, então pode disparar dentro do teto.
 - O checkpoint fica, para o caso de a instância parar. O `destroy` depois do uso e a conferência de sobras também.
+
+### Pendências da CFD anterior
+Nenhuma tem execução própria, para proteger a folga do teto.
+
+| Critério da 0.2.0 e da 0.2.1 | Como é respondido |
+|---|---|
+| CA-05, convergência | Pelas 3 provas |
+| CA-06, dependência de malha | Pela `standard` e pela `fine` da curva |
+| CA-10, reta contra curva | Pelas duas `standard` |
+| CA-07, retomada na AWS | Não é testado. Sem spot, a interrupção fica rara. A retomada só foi provada localmente e com host falso, e isso é um limite declarado |
+
+O que reprovar nas provas vira limite declarado, com o número, sem terceira malha nem execução extra.
 
 ### O que muda no código e no runbook
 Entra na spec do redesenho, antes da primeira execução paga:

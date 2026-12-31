@@ -1,6 +1,6 @@
 # ADR 0009, onde roda a computação pesada
 
-Status: Aceita, com substituição parcial proposta na ADR 0014, na forma de compra e nos limites da CFD
+Status: Aceita, substituída em parte pela ADR 0014, na forma de compra e nos limites da CFD
 Data: 2026-12-08
 
 ## Contexto

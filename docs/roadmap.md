@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: Draft da revisão de 2026-12-31, sobre a versão aprovada em 2026-12-29
+Status: Aprovada
 Revisado em: 2026-12-31, depois do fechamento da spec 0.3.0
 
 **Núcleo:** uma rede neural pilota um carro com física real numa pista real e melhora sozinha.
@@ -19,7 +19,7 @@ Revisado em: 2026-12-31, depois do fechamento da spec 0.3.0
 | Spec | Entrega | O que do núcleo faz funcionar | Maior dúvida | Pronta quando | Classificação |
 |---|---|---|---|---|---|
 | 0.4.0, o carro anda | Modelo físico versão 1, conforme a ADR 0003, com o carro provisório de fonte pública da ADR 0013. Um controle clássico, sem rede, dá a volta na linha de curvatura mínima. Efeito do relevo e benchmark. Sem tela nova | Física, pista e controle juntos | Um carro sem ajuste pela telemetria anda parecido com o real? | A volta fecha e os erros ficam nas faixas da spec | Agrupa com a 0.7.0 |
-| Redesenho do carro, em paralelo, com o número dado quando a spec for escrita | Conta de carga por parte, geometria nova e CFD sob demanda, com os limites da ADR 0014 | O carro do projeto no lugar do provisório | Cinco ajustes bastam para o assoalho e a asa traseira chegarem à meta? | A prova roda e o carro tem os próprios coeficientes, na meta ou com o número real | A definir |
+| Redesenho do carro, em paralelo, com o número dado quando a spec for escrita | Conta de carga por parte, geometria nova e CFD sob demanda, com os limites da ADR 0014. A primeira execução paga espera a primeira entrega da 0.4.0 | O carro do projeto no lugar do provisório | Cinco ajustes bastam para o assoalho e a asa traseira chegarem à meta? | A prova roda e o carro tem os próprios coeficientes, na meta ou com o número real | A definir |
 | 0.5.0, aprende por imitação | Ambiente Gymnasium, observação, ação e recompensa, e a primeira rede, a mais simples que serve, que aprende a completar a volta copiando a velocidade e os pedais da telemetria. Começa com o carro provisório. Sem tela nova | A rede pilota | A rede aprende com pedais de um carro diferente do simulado? | A rede completa a volta sem sair da pista | Agrupa com a 0.7.0 |
 | 0.6.0, volta rápida, Marco 1 | O piloto melhora sozinho, por neuroevolução ou reforço, decidido na spec, e treina de novo com o carro próprio. Tempo, setores e velocidade ao lado da volta real, e traçado ao lado da linha calculada. A volta simulada aparece na página da pista que já existe, sem redesenho | O núcleo inteiro | A rede melhora além do que imitou? | A meta de pilotagem dos requisitos não funcionais passa com o carro próprio | Agrupa com a 0.7.0 |
 
@@ -29,8 +29,7 @@ Revisado em: 2026-12-31, depois do fechamento da spec 0.3.0
 | O carro de fonte pública anda parecido com o real? | CA-09 a CA-11 da 0.4.0 | Sem resposta ainda. A prévia indica a faixa aproximada | 0.5.0 e 0.6.0 |
 | A física roda 100 vezes mais rápido que o tempo real? | CA-14 da 0.4.0 | Sem resposta ainda. Com a consulta à pista atual, a estimativa é de 20 vezes | Treino da 0.5.0 e da 0.6.0 |
 | 2000 iterações de CFD servem para comparar desenhos? | Média das três execuções da 0.2.1 | Passou, com diferença de até 0,012 m² em CL·A na geometria atual | Custo do redesenho |
-| O redesenho chega a 3,4 m² com 40 a 50% na frente? | Prova final do redesenho | Sem resposta ainda. Hoje são 0,39 m² | Fechamento do Marco 1 |
-| A retomada da CFD funciona na AWS? | Interrupção proposital num ajuste curto do redesenho, se couber no teto | Nunca testada lá | Custo do redesenho |
+| O redesenho chega a 3,4 m² com 40 a 50% na frente, e estável? | Ajustes e prova final do redesenho, com o CA-05 da 0.4.0 depois de cada um | Sem resposta ainda. Hoje são 0,39 m² | Fechamento do Marco 1 |
 
 ## Depois do núcleo
 | Spec | Entrega | Classificação |
@@ -64,11 +63,11 @@ O regulamento manda a FIA informar às equipes, para cada circuito, as zonas de 
 - **Interface da 0.3.0 é provisória.** O autor aprovou a página da pista em 2026-12-23 só como protótipo, porque ela parece um painel de monitoramento. Antes de desenhar a 0.7.0, a orquestradora pergunta ao autor como a tela deve ser. O redesenho também resolve o que ficou aberto: a faixa de trecho interpolado tem contraste de 1,31:1 no claro e 1,35:1 no escuro, abaixo dos 3:1 da WCAG 1.4.11, o texto de notas passa de 15 linhas no celular, e nada indica que o mapa e as linhas da tabela são clicáveis. A lista completa está em `docs/relatorio-0.3.0-web.md`.
 - **Nova sessão de telemetria.** Uma amostra de posição que salta para a frente desloca o instante de partida da volta de comparação sem recusar a volta. As oito voltas da 0.3.0 foram conferidas e não têm o problema. A spec que trouxer outra sessão define uma regra de recusa, a partir da proposta em `docs/relatorio-0.3.0-sim-voltas.md`.
 - **Máquina do autor.** Trocada em dezembro de 2026 por um Intel Core i9-14900HX, com 24 núcleos, 32 GB de RAM e RTX 4060 de 8 GB. O treino continua começando nela, conforme a ADR 0009, e o benchmark da 0.4.0 diz se ela basta.
-- **Correção da CFD.** As specs 0.2.0 e 0.2.1 foram entregues com quatro critérios aceitos pelo autor sem passar. A próxima spec que rodar CFD resolve cada um, com execução nova:
-  - **CA-05, convergência.** A `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078. Rever o teste de estacionariedade e o número de iterações a partir desses dados.
-  - **CA-06, dependência de malha.** Entre a `standard` e a `fine` da curva, o Cd mudou 3,83% e passou, e o Cl mudou o equivalente a 5,95% do Cd, contra 5%. Rever a malha e, se preciso, o critério com uma terceira malha.
+- **Correção da CFD.** As specs 0.2.0 e 0.2.1 foram entregues com quatro critérios aceitos pelo autor sem passar. As 3 provas do redesenho respondem aos três primeiros, e o que reprovar vira limite declarado, conforme a ADR 0014:
+  - **CA-05, convergência.** A `standard` do modo de curva reprovou só na estacionariedade do Cl, com as metades da janela diferindo 0,0119 contra o limite de 0,0078. O teste de estacionariedade pode ser revisto com esses dados, sem execução nova.
+  - **CA-06, dependência de malha.** Entre a `standard` e a `fine` da curva, o Cd mudou 3,83% e passou, e o Cl mudou o equivalente a 5,95% do Cd, contra 5%. Medida de novo com o carro próprio, sem terceira malha.
   - **CA-10, reta contra curva.** Os números passam com folga (arrasto 0,0103 contra o limite de 0,0018 e carga 0,168 contra 0,0059), mas o comando reprova porque a `standard` da curva não passou no CA-05. Passa junto com o CA-05.
-  - **CA-07, retomada depois de interrupção.** Não testado na AWS, por decisão do autor. A retomada a partir do checkpoint só foi provada localmente e com host falso. Testar num ajuste curto do redesenho, se couber no teto da ADR 0014.
+  - **CA-07, retomada depois de interrupção.** Não testado na AWS, por decisão do autor. A retomada a partir do checkpoint só foi provada localmente e com host falso. Não será testada no redesenho, para proteger o teto.
   - **A cena da 0.2.0 usa malhas diferentes por modo**, a curva da `fine` e a reta da `standard`, porque a `standard` da curva não convergiu. A cena nova usa a mesma malha nos dois modos.
 
 ## Depois do Marco 1, ainda sem ordem
