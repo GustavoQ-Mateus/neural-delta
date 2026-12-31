@@ -13,6 +13,7 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 | Linha central | `centerline` | Curva que passa no meio da pista e serve de referência de posição |
 | Distância percorrida | `distance` | Posição ao longo da linha central, em metros a partir da linha de chegada |
 | Setor | `Sector` | Um dos três trechos oficiais em que a volta é dividida para cronometragem |
+| Consulta à pista | `TrackLookup` | Pista preparada uma vez para achar, a cada passo, a posição e a distância até as bordas perto da última posição |
 | Linha de curvatura mínima | `MinimumCurvatureLine` | Linha calculada dentro das bordas que minimiza a curvatura. Não é volta de ninguém, e aparece sempre como calculada |
 | Curvatura | `curvature` | Inverso do raio da curva num ponto, em 1/m. Zero numa reta |
 
@@ -28,6 +29,8 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 | Volta | `Lap` | Uma passagem completa pela linha de chegada |
 | Tempo de volta | `lap_time` | Duração da volta, em segundos |
 | Delta | `delta` | Diferença de tempo entre duas voltas ao longo da distância, positiva quando a volta comparada está mais lenta |
+| Perfil de velocidade | `SpeedProfile` | Maior velocidade possível em cada ponto de uma linha, calculada pelas forças do carro |
+| Seguidor de linha | `LineFollower` | Controle clássico, sem rede, que leva o carro por uma linha. Serve para testar o carro e não é um piloto virtual |
 | Comandos | `Controls` | Acelerador, freio e esterçamento que o piloto aplica a cada passo |
 
 ## Física do carro, contexto `vehicle`
@@ -45,7 +48,11 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 | Escorregamento | `slip` | Diferença entre a velocidade da roda e a do chão, longitudinal como razão e lateral como ângulo |
 | Composto | `Compound` | Tipo de borracha do pneu, de mais macio a mais duro, ou de chuva |
 | Janela de operação | `operating_window` | Faixa de temperatura em que o composto dá a aderência máxima |
-| Desgaste | `wear` | Perda de aderência do pneu com o uso, calibrada pela queda real do tempo de volta |
+| Desgaste | `wear` | Perda de aderência do pneu com o uso |
+| Parâmetros do carro | `CarParameters` | Valores que descrevem o carro para o modelo físico, com versão e a origem de cada um |
+| Carro provisório | `car-1.0.0` | Carro com valores de fonte pública, usado até o carro próprio ficar pronto |
+| Carro próprio | `car-2.0.0` | Carro com os coeficientes calculados pela CFD da geometria do projeto |
+| Fração de uso elétrico | `electric_deployment_fraction` | Parte constante da potência elétrica permitida que o carro usa, enquanto não há bateria no modelo. É a que faz a volta gastar a recarga máxima do regulamento |
 | Stint | `Stint` | Sequência de voltas com o mesmo jogo de pneus, entre duas paradas |
 
 ## Aerodinâmica, contexto `aero`
@@ -56,6 +63,7 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 | Coeficiente de sustentação | `lift_coefficient` | Número adimensional que, com a área e a velocidade, dá a carga aerodinâmica. Negativo quando empurra para baixo |
 | Coeficiente de arrasto | `drag_coefficient` | Número adimensional que, com a área e a velocidade, dá o arrasto |
 | Área de referência | `reference_area` | Área usada junto com os coeficientes, em m² |
+| Divisão da carga | `front_downforce_share` | Parte da carga aerodinâmica que cai no eixo dianteiro |
 | Pressão dinâmica | `dynamic_pressure` | Metade da densidade do ar vezes a velocidade ao quadrado, em Pa |
 | Escoamento | `flow_field` | Velocidade e pressão do ar em volta do carro, resultado da CFD |
 | CFD | `cfd` | Dinâmica dos fluidos computacional. Cálculo numérico do escoamento, pesado e fora do tempo real |
@@ -86,7 +94,7 @@ Nomes de classes, módulos, tabelas, eventos e rotas vêm da coluna **No código
 |---|---|---|
 | Telemetria | `Telemetry` | Série no tempo de velocidade, acelerador, freio, marcha, RPM e posição de um carro real. A posição só diz a distância na volta, não o traçado |
 | Sessão | `Session` | Treino livre, classificação ou corrida de um fim de semana real |
-| Volta de referência | `ReferenceLap` | Volta real usada como professor e como comparação |
+| Volta de referência | `ReferenceLap` | Volta real fixa usada só para avaliar. Nunca entra no treino, e nenhuma volta real ajusta o carro |
 | Manifesto de dados | `DataManifest` | Lista com origem, hash e data de cada dado baixado, que define a versão dos dados |
 | Ligação ao real | `RealIdentity` | Vínculo interno entre um nome fictício e o piloto ou a equipe real que alimenta os dados. Não aparece na interface |
 

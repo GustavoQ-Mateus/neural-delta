@@ -1,6 +1,6 @@
 # ADR 0011, instância sob demanda como reserva do spot
 
-Status: Aceita
+Status: Substituída pela ADR 0014
 Data: 2026-12-08
 Substitui em parte: ADR 0009, só a alternativa descartada "Instância sob demanda em vez de spot"
 

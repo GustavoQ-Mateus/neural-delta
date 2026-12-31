@@ -3,7 +3,9 @@
 Status: Aprovada
 
 ## Em uma frase
-O Neural Delta é um simulador de corrida de Fórmula 1 em que redes neurais pilotam carros com física real calibrada pela telemetria pública, aprendem o próprio traçado e, no fim, simulam a próxima corrida para prever o resultado.
+O Neural Delta é um simulador de corrida de Fórmula 1 em que redes neurais pilotam carros com física real, aprendem o próprio traçado e, no fim, simulam a próxima corrida para prever o resultado.
+
+**Núcleo:** uma rede neural pilota um carro com física real numa pista real e melhora sozinha.
 
 ## Problema
 Previsão de corrida costuma vir de estatística sobre posição de largada, ritmo médio e histórico. Ela diz quem tende a ganhar, mas não explica por quê, e não responde perguntas como "e se esse piloto estivesse naquele carro" ou "qual estratégia de pneu ganha esta corrida".
@@ -29,6 +31,7 @@ A evolução é por marcos. Cada marco funciona sozinho e vira um post.
 ## MVP
 O MVP é o **Marco 1**. Ele está pronto quando:
 - um carro com massa, potência, aerodinâmica e pneu tirados de fonte pública, citada em `docs/referencias.md`, percorre os limites reais de uma pista;
+- esse carro é o do próprio projeto, com os coeficientes calculados pela CFD da geometria dele;
 - uma rede neural aprende a pilotar esse carro, primeiro por imitação da telemetria e depois melhorando sozinha, com liberdade para achar a própria linha;
 - o tempo de volta, os setores e a velocidade simulados aparecem no mesmo gráfico que a volta real, com o erro medido, e o traçado simulado aparece ao lado da linha de curvatura mínima, calculada, porque o traçado real não é público;
 - o experimento é reproduzível, com semente, versão do código, versão dos dados e hiperparâmetros registrados;
@@ -36,7 +39,8 @@ O MVP é o **Marco 1**. Ele está pronto quando:
 
 ## Princípios
 - **Física antes de efeito.** Modelo físico novo entra com o teste que compara o simulado com o dado medido. Visual que não vem de cálculo é marcado como ilustração.
-- **A telemetria é o professor, não o trilho.** A rede aprende com o piloto real e pode encontrar outro traçado.
+- **A telemetria é o professor, não o trilho.** Ela ensina a rede no começo e confere o resultado, e a rede pode encontrar outro traçado. Nunca ajusta o carro, que vem de física e de fonte pública.
+- **Simular, não copiar.** A diferença para a corrida real é medida e mostrada, nunca escondida por ajuste.
 - **Reproduzível.** Toda execução registra semente, versão do código, versão dos dados, edição do regulamento e versão do modelo físico.
 - **Dado real fica fora do repositório.** A telemetria do OpenF1 é baixada por script na máquina de quem roda.
 - **Nomes fictícios.** Pilotos, equipes e campeonato têm nomes próprios do projeto, ligados por dentro ao dado real. Nada de logo, nome ou identidade visual da Fórmula 1, da FIA ou das equipes.

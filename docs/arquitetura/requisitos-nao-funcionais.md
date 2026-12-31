@@ -16,17 +16,18 @@ Cada número aqui é uma meta. Ele só vira afirmação no README depois de medi
 |---|---|---|
 | Velocidade do núcleo de física | Pelo menos 100 vezes mais rápido que o tempo real para um carro, num núcleo de CPU | Benchmark registrado na spec que cria o modelo |
 | Passo fixo de simulação | Intervalo constante e configurável, igual em treino e em visualização | Teste de unidade |
-| Tempo de volta do Marco 1 | Erro de no máximo 3% contra a volta real de referência em Interlagos | Teste de validação com o dado baixado, resultado registrado na spec |
+| Pilotagem do Marco 1 | Volta da rede no máximo 3% mais lenta que o perfil de velocidade do mesmo carro em Interlagos | Teste com o carro próprio, resultado registrado na spec |
+| Diferença para a volta real no Marco 1 | Medida e mostrada, sem reprovar o marco, conforme a ADR 0013 | Comparação com a volta de referência, resultado registrado na spec |
 | Número vindo do regulamento | 100% com seção, artigo, issue e data em `docs/referencias.md` | Revisão no PR |
 
 ## CFD
 | Requisito | Meta | Como verificar |
 |---|---|---|
-| Convergência | Resíduos abaixo de 1e-4 e coeficientes de força variando menos de 1% nas últimas 500 iterações | Log do OpenFOAM processado pela linha de comando |
-| Independência de malha | Coeficientes com diferença de no máximo 5% entre a malha usada e uma malha mais fina | Duas execuções registradas na spec 0.2.0 |
+| Convergência | Coeficientes estacionários e com incerteza dentro do limite do CA-05 da spec 0.2.1. Os resíduos são relatados e não reprovam | Relatório do pós-processamento |
+| Independência de malha | Diferença do Cd e do Cl de no máximo 5% do Cd da malha mais fina, conforme o CA-06 da spec 0.2.1 | Duas execuções registradas na spec que rodar a CFD |
 | Tempo de uma execução | Até 2 horas por configuração na instância escolhida | Medido e registrado na spec 0.2.0 |
-| Custo | Estimado antes de cada `apply` e conferido depois. Alerta de orçamento na conta | Estimativa e custo real registrados na spec |
-| Interrupção do spot | A execução retoma do último checkpoint, perdendo no máximo 15 minutos de cálculo | Teste de retomada descrito no runbook |
+| Custo | Estimado antes de cada `apply` e conferido depois. Teto de US$ 25 para o redesenho do carro, conforme a ADR 0014. Alerta de orçamento na conta | Estimativa, gasto acumulado e custo real registrados na spec |
+| Instância que para no meio | A execução retoma do último checkpoint, perdendo no máximo 15 minutos de cálculo | Provada localmente e com host falso. Na AWS, limite declarado na ADR 0014 |
 | Nada rodando depois | Zero recurso do projeto ativo após o `destroy` | Comando de verificação no runbook |
 
 ## Visualização
