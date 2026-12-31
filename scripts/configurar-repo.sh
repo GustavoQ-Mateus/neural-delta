@@ -25,10 +25,11 @@ for workflow in sorted(Path(sys.argv[1]).glob("*.y*ml")):
         if "matrix." not in name:
             checks.append(name)
             continue
-        languages = re.findall(r"^\s+- (?:\{\s*)?language:\s*([\w-]+)", body, re.MULTILINE)
-        inline = re.search(r"^\s+language:\s*\[(.+?)\]", body, re.MULTILINE)
-        languages += [item.strip() for item in inline.group(1).split(",")] if inline else []
-        checks += [re.sub(r"\$\{\{\s*matrix\.language\s*\}\}", language, name) for language in languages]
+        key = re.search(r"matrix\.([\w-]+)", name).group(1)
+        values = re.findall(rf"^\s+- (?:\{{\s*)?{key}:\s*([\w-]+)", body, re.MULTILINE)
+        inline = re.search(rf"^\s+{key}:\s*\[(.+?)\]", body, re.MULTILINE)
+        values += [item.strip() for item in inline.group(1).split(",")] if inline else []
+        checks += [re.sub(r"\$\{\{\s*matrix\.[\w-]+\s*\}\}", value, name) for value in values]
 print(",".join(dict.fromkeys(checks)))
 PY
 }
